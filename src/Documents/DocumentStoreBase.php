@@ -12,6 +12,7 @@ use RavenDB\Documents\Indexes\AbstractIndexCreationTaskInterface;
 use RavenDB\Documents\Indexes\IndexCreation;
 use RavenDB\Documents\Operations\Indexes\PutIndexesOperation;
 use RavenDB\Documents\Session\InMemoryDocumentSessionOperations;
+use RavenDB\Documents\Smuggler\DatabaseSmuggler;
 use RavenDB\Documents\TimeSeries\TimeSeriesOperations;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Exceptions\IllegalStateException;
@@ -540,8 +541,8 @@ abstract class DocumentStoreBase implements DocumentStoreInterface
 //    public function setTrustStore(KeyStore trustStore) {
 //        $this->_trustStore = trustStore;
 //    }
-//
-//    public abstract DatabaseSmuggler smuggler();
+
+    abstract public function smuggler(): DatabaseSmuggler;
 
     abstract public function getRequestExecutor(?string $database = null): RequestExecutor;
 

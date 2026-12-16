@@ -73,6 +73,10 @@ class Duration
 
     public function format(): string
     {
+        if ($this->intervalInMilliSeconds < 0) {
+            return '-' . Duration::ofMillis(-$this->intervalInMilliSeconds)->format();
+        }
+
         $days = intval(floor($this->intervalInMilliSeconds / self::MILLISECONDS_IN_DAY));
         $hours = intval(floor(($this->intervalInMilliSeconds % self::MILLISECONDS_IN_DAY) / self::MILLISECONDS_IN_HOUR));
         $minutes = intval(floor(($this->intervalInMilliSeconds % self::MILLISECONDS_IN_HOUR) / self::MILLISECONDS_IN_MINUTE));
@@ -103,6 +107,10 @@ class Duration
     {
         // Duration format is: days.hours:minutes:seconds.millis0000
         // and days and millis are optional
+
+        if (str_starts_with($duration, '-')) {
+            return Duration::ofMillis(-Duration::fromString(substr($duration, 1))->toMillis());
+        }
 
         $data = explode(':', $duration);
 

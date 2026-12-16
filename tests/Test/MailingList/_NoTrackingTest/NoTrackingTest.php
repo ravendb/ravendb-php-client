@@ -40,6 +40,52 @@ class NoTrackingTest extends RemoteTestBase
         }
     }
 
+    public function testCanLoadEntities(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $this->createData($store);
+
+            $session = $store->openSession();
+            try {
+                $this->assertNotNull($session->load(AA::class, "a/1"));
+                $this->assertNotNull($session->load(B::class, "b/1"));
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanLoadEntitiesWithoutNoTrackin(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $this->createData($store);
+
+            $session = $store->openSession();
+            try {
+                $result = $session->query(AA::class)
+                    ->include("bs")
+                    ->toList();
+
+                foreach ($result as $res) {
+                    $bs = $session->load(B::class, $res->getBs());
+                    $this->assertCount(1, $bs);
+                    $this->assertNotNull($bs->first());
+                }
+
+                $this->assertNotNull($session->load(AA::class, "a/1"));
+                $this->assertNotNull($session->load(B::class, "b/1"));
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
     private static function createData(DocumentStoreInterface $store): void
     {
         $session = $store->openSession();

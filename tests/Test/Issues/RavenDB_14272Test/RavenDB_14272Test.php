@@ -118,56 +118,48 @@ class RavenDB_14272Test extends RemoteTestBase
         }
     }
 
-//    public function streaming_query_projection(): void {
-//        try (DocumentStore store = getDocumentStore()) {
-//            UserTalk userTalk = saveUserTalk(store);
-//
-//            try (IDocumentSession session = $store->openSession()) {
-//                IDocumentQuery<TalkUserIds> query = $session->query($userTalk->class)
-//                        .selectFields(TalkUserIds.class);
-//
-//                try (CloseableIterator<StreamResult<TalkUserIds>> stream = $session->advanced().stream(query)) {
-//                    while (stream.hasNext()) {
-//                        TalkUserIds projection = stream.next().getDocument();
-//
-//                        assertThat(projection)
-//                                .isNotNull();
-//                        assertThat(projection.getUserDefs())
-//                                .isNotNull()
-//                                .hasSize(2);
-//
-//                        assertThat($userTalk->getUserDefs().keySet())
-//                                .contains(projection.getUserDefs().keySet().toArray(new String[0]));
-//
-//                    }
-//                }
-//            }
-//        }
-//    }
-//
-//    @Test
-//    public function streaming_document_query_projection(): void {
-//        try (DocumentStore store = getDocumentStore()) {
-//            UserTalk userTalk = saveUserTalk(store);
-//
-//            try (IDocumentSession session = $store->openSession()) {
-//                IDocumentQuery<TalkUserIds> query = $session->advanced().documentQuery($userTalk->class)
-//                        .selectFields(TalkUserIds.class, "userDefs");
-//                try (CloseableIterator<StreamResult<TalkUserIds>> stream = $session->advanced().stream(query)) {
-//                    while (stream.hasNext()) {
-//                        TalkUserIds projection = stream.next().getDocument();
-//                        assertThat(projection)
-//                                .isNotNull();
-//                        assertThat(projection.getUserDefs())
-//                                .isNotNull()
-//                                .hasSize(2);
-//                        assertThat($userTalk->getUserDefs().keySet())
-//                                .contains(projection.getUserDefs().keySet().toArray(new String[0]));
-//                    }
-//                }
-//            }
-//        }
-//    }
+    public function testStreaming_Query_Projection(): void
+    {
+        $this->assertStreamedProjections(fn($session) => $session->query(UserTalk::class)
+            ->selectFields(TalkUserIds::class));
+    }
+
+    public function testStreaming_Document_Query_Projection(): void
+    {
+        $this->assertStreamedProjections(fn($session) => $session->advanced()->documentQuery(UserTalk::class)
+            ->selectFields(TalkUserIds::class, 'userDefs'));
+    }
+
+    private function assertStreamedProjections(callable $createQuery): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $userTalk = $this->saveUserTalk($store);
+
+            $session = $store->openSession();
+            try {
+                $count = 0;
+                foreach ($session->advanced()->stream($createQuery($session)) as $result) {
+                    /** @var TalkUserIds $projection */
+                    $projection = $result->getDocument();
+
+                    $this->assertNotNull($projection);
+                    $this->assertNotNull($projection->getUserDefs());
+                    $this->assertCount(2, $projection->getUserDefs());
+                    $this->assertEquals(
+                        array_keys($userTalk->getUserDefs()->getArrayCopy()),
+                        array_keys($projection->getUserDefs()->getArrayCopy())
+                    );
+                    $count++;
+                }
+                $this->assertEquals(1, $count);
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
 
     private function saveUserTalk(DocumentStore $store): UserTalk
     {

@@ -3,7 +3,6 @@
 namespace RavenDB\Documents\Queries;
 
 use RavenDB\Constants\DocumentsIndexingFields;
-use RavenDB\Utils\StringBuilder;
 
 class QueryFieldUtil
 {
@@ -58,14 +57,14 @@ class QueryFieldUtil
             return $name;
         }
 
-        $sb = new StringBuilder($name);
+        $sb = $name;
         $needEndQuote = false;
         $lastTermStart = 0;
 
         for ($i = 0; $i < strlen($sb); $i++) {
             $c = $sb[$i];
             if ($i == 0 && !ctype_alpha($c) && $c != '_' && $c != '@') {
-                $sb->insert($lastTermStart, '\'');
+                $sb = substr_replace($sb, '\'', $lastTermStart, 0);
                 $needEndQuote = true;
                 continue;
             }
@@ -73,7 +72,7 @@ class QueryFieldUtil
             if ($isPath && $c == '.') {
                 if ($needEndQuote) {
                     $needEndQuote = false;
-                    $sb->insert($i, '\'');
+                    $sb = substr_replace($sb, '\'', $i, 0);
                     $i++;
                 }
 
@@ -82,16 +81,16 @@ class QueryFieldUtil
             }
 
             if (!ctype_alnum($c) && $c != '_' && $c != '-' && $c != '@' && $c != '.' && $c != '[' && $c != ']' && !$needEndQuote) {
-                $sb->insert($lastTermStart, '\'');
+                $sb = substr_replace($sb, '\'', $lastTermStart, 0);
                 $needEndQuote = true;
                 continue;
             }
         }
 
         if ($needEndQuote) {
-            $sb->append('\'');
+            $sb .= '\'';
         }
 
-        return $sb->__toString();
+        return $sb;
     }
 }

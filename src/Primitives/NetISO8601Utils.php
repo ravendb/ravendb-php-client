@@ -193,6 +193,14 @@ class NetISO8601Utils
 
     public static function fromString(string $datetime): DateTime
     {
-        return DateTime::createFromFormat(self::ISO_FORMAT, $datetime);
+        $result = DateTime::createFromFormat(self::ISO_FORMAT, $datetime);
+        if ($result !== false) {
+            return $result;
+        }
+
+        // .NET writes 7 fractional digits, PHP parses at most 6
+        $microseconds = preg_replace('/(\.\d{6})\d+/', '$1', $datetime);
+        return DateTime::createFromFormat('Y-m-d\TH:i:s.uP', $microseconds)
+            ?: DateTime::createFromFormat('Y-m-d\TH:i:s.u', $microseconds, new DateTimeZone('UTC'));
     }
 }

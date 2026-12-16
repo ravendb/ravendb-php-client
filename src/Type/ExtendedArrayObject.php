@@ -96,6 +96,10 @@ class ExtendedArrayObject extends \ArrayObject implements \JsonSerializable
 
     public function offsetUnset($key): void
     {
+        if (!$this->offsetExists($key)) {
+            return;
+        }
+
         parent::offsetUnset($this->key($key));
         unset($this->keyMap[strtolower($key)]);
     }

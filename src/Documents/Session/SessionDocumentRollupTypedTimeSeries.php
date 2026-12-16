@@ -2,6 +2,10 @@
 
 namespace RavenDB\Documents\Session;
 
+use DateTimeInterface;
+use RavenDB\Documents\Session\Operations\TimeSeriesStreamOperation;
+use RavenDB\Type\Duration;
+use Generator;
 use DateTime;
 use RavenDB\Constants\PhpClient;
 use RavenDB\Documents\Session\TimeSeries\TimeSeriesEntry;
@@ -40,5 +44,16 @@ class SessionDocumentRollupTypedTimeSeries extends SessionTimeSeriesBase impleme
     {
         $values = $entry->getValuesFromMembers();
         parent::append($entry->getTimestamp(), $values, $entry->getTag());
+    }
+
+    /**
+     * @return Generator<TypedTimeSeriesRollupEntry>
+     */
+    public function stream(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?Duration $offset = null): Generator
+    {
+        $entries = (new TimeSeriesStreamOperation($this->session, $this->docId, $this->name, $from, $to, $offset))->stream();
+        foreach ($entries as $entry) {
+            yield TypedTimeSeriesRollupEntry::fromEntry($this->className, $entry);
+        }
     }
 }

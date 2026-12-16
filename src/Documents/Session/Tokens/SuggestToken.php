@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Session\Tokens;
 
+use RavenDB\Documents\Queries\QueryFieldUtil;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Utils\StringBuilder;
 use RavenDB\Utils\StringUtils;
@@ -31,7 +32,7 @@ class SuggestToken extends QueryToken
 
     public static function create(?string $fieldName, ?string $alias, ?string $termParameterName, ?string $optionsParameterName): SuggestToken
     {
-        return new SuggestToken($fieldName, $alias, $termParameterName, $optionsParameterName);
+        return new SuggestToken($fieldName, QueryFieldUtil::escapeIfNecessary($alias), $termParameterName, $optionsParameterName);
     }
 
     public function getFieldName(): string

@@ -77,6 +77,38 @@ class RavenDB_5669Test extends RemoteTestBase
         }
     }
 
+    public function testFailingTest(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $store->executeIndex(new Animal_Index());
+
+            $this->storeAnimals($store);
+
+            $session = $store->openSession();
+            try {
+                $query = $session->advanced()->documentQuery(Animal::class, Animal_Index::class);
+
+                $query->openSubclause();
+
+                $query = $query->whereEquals("type", "Cat");
+                $query = $query->orElse();
+                $query = $query->search("name", "Pan*");
+                $query = $query->andAlso();
+                $query = $query->search("name", "Peter*");
+
+                $query->closeSubclause();
+
+                $results = $query->toList();
+                $this->assertCount(1, $results);
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
     private function storeAnimals(DocumentStore $store): void
     {
         $session = $store->openSession();

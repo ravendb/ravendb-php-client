@@ -22,6 +22,7 @@ use RavenDB\Http\ReadBalanceBehavior;
 use RavenDB\Http\RequestExecutor;
 use RavenDB\Http\ServerNode;
 use RavenDB\Http\ServerNodeRole;
+use RavenDB\Http\StreamedHttpResponse;
 use RavenDB\Http\Topology;
 use RavenDB\ServerWide\Operations\GetDatabaseNamesOperation;
 use RuntimeException;
@@ -319,6 +320,11 @@ class RequestExecutorTest extends RemoteTestBase
             {
                 $this->requests[] = $request;
                 return ($this->transport)($request);
+            }
+
+            public function stream(HttpRequestInterface $request): StreamedHttpResponse
+            {
+                throw new RuntimeException('Streaming is not supported by this fake client');
             }
         };
 

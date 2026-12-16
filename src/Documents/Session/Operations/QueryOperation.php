@@ -17,6 +17,8 @@ use RavenDB\Primitives\CleanCloseable;
 use RavenDB\Type\Duration;
 use RavenDB\Type\ValueObjectInterface;
 use RavenDB\Utils\Stopwatch;
+use ReflectionNamedType;
+use ReflectionProperty;
 use RuntimeException;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Throwable;
@@ -277,9 +279,24 @@ class QueryOperation
 
         $result = $session->getConventions()->getEntityMapper()->denormalize($document, $className);
 
+        if ($id !== null && is_object($result) && self::hasStringIdentityProperty($session, $result)) {
+            $session->getGenerateEntityIdOnTheClient()->trySetIdentity($result, $id, true);
+        }
+
         $session->onAfterConversionToEntityInvoke($id, $document, $result);
 
         return $result;
+    }
+
+    private static function hasStringIdentityProperty(InMemoryDocumentSessionOperations $session, object $result): bool
+    {
+        $identityProperty = $session->getConventions()->getIdentityProperty(get_class($result));
+        if ($identityProperty === null || !property_exists($result, $identityProperty)) {
+            return false;
+        }
+
+        $type = (new ReflectionProperty($result, $identityProperty))->getType();
+        return $type === null || ($type instanceof ReflectionNamedType && $type->getName() === 'string');
     }
 
     public function isNoTracking(): bool

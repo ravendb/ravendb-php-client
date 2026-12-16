@@ -14,6 +14,7 @@ use RavenDB\Documents\Operations\MaintenanceOperationExecutor;
 use RavenDB\Documents\Session\DocumentSession;
 use RavenDB\Documents\Session\DocumentSessionInterface;
 use RavenDB\Documents\Session\SessionOptions;
+use RavenDB\Documents\Smuggler\DatabaseSmuggler;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Exceptions\IllegalStateException;
 use RavenDB\Extensions\JsonExtensions;
@@ -42,7 +43,7 @@ class DocumentStore extends DocumentStoreBase
     private ?MaintenanceOperationExecutor $maintenanceOperationExecutor = null;
     private ?OperationExecutor $operationExecutor = null;
 
-//    private DatabaseSmuggler _smuggler;
+    private ?DatabaseSmuggler $smuggler = null;
 
     private string $identifier = '';
 
@@ -338,14 +339,10 @@ class DocumentStore extends DocumentStoreBase
         }
     }
 
-//    @Override
-//    public DatabaseSmuggler smuggler() {
-//        if (_smuggler == null) {
-//            _smuggler = new DatabaseSmuggler(this);
-//        }
-//
-//        return _smuggler;
-//    }
+    public function smuggler(): DatabaseSmuggler
+    {
+        return $this->smuggler ??= new DatabaseSmuggler($this);
+    }
 
     /**
      * @throws IllegalStateException

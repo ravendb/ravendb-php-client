@@ -2,6 +2,10 @@
 
 namespace RavenDB\Documents\Session;
 
+use RavenDB\Documents\Session\TimeSeries\TimeSeriesEntry;
+use RavenDB\Documents\Session\Operations\TimeSeriesStreamOperation;
+use RavenDB\Type\Duration;
+use Generator;
 use Closure;
 use DateTimeInterface;
 use RavenDB\Documents\Session\TimeSeries\TimeSeriesEntryArray;
@@ -34,5 +38,13 @@ class SessionDocumentTimeSeries extends SessionTimeSeriesBase
             return null;
         }
         return TimeSeriesEntryArray::fromArray(array_slice($resultsToUser->getArrayCopy(), 0, $pageSize));
+    }
+
+    /**
+     * @return Generator<TimeSeriesEntry>
+     */
+    public function stream(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?Duration $offset = null): Generator
+    {
+        return (new TimeSeriesStreamOperation($this->session, $this->docId, $this->name, $from, $to, $offset))->stream();
     }
 }

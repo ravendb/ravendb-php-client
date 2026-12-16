@@ -61,6 +61,8 @@ class DocumentSession extends InMemoryDocumentSessionOperations implements
     DocumentSessionImplementationInterface,
     DocumentQueryGeneratorInterface
 {
+    use DocumentSessionStreamTrait;
+
     /**
      * Get the accessor for advanced operations
      *
@@ -632,41 +634,6 @@ class DocumentSession extends InMemoryDocumentSessionOperations implements
       return $loadStartingWithOperation->getDocuments($className);
     }
 
-//    @Override
-//    public void loadStartingWithIntoStream(String idPrefix, OutputStream output) {
-//        loadStartingWithIntoStream(idPrefix, output, null, 0, 25, null, null);
-//    }
-//
-//    @Override
-//    public void loadStartingWithIntoStream(String idPrefix, OutputStream output, String matches) {
-//        loadStartingWithIntoStream(idPrefix, output, matches, 0, 25, null, null);
-//    }
-//
-//    @Override
-//    public void loadStartingWithIntoStream(String idPrefix, OutputStream output, String matches, int start) {
-//        loadStartingWithIntoStream(idPrefix, output, matches, start, 25, null, null);
-//    }
-//
-//    @Override
-//    public void loadStartingWithIntoStream(String idPrefix, OutputStream output, String matches, int start, int pageSize) {
-//        loadStartingWithIntoStream(idPrefix, output, matches, start, pageSize, null, null);
-//    }
-//
-//    @Override
-//    public void loadStartingWithIntoStream(String idPrefix, OutputStream output, String matches, int start, int pageSize, String exclude) {
-//        loadStartingWithIntoStream(idPrefix, output, matches, start, pageSize, exclude, null);
-//    }
-//
-//    @Override
-//    public void loadStartingWithIntoStream(String idPrefix, OutputStream output, String matches, int start, int pageSize, String exclude, String startAfter) {
-//        if (output == null) {
-//            throw new IllegalArgumentException("Output cannot be null");
-//        }
-//        if (idPrefix == null) {
-//            throw new IllegalArgumentException("idPrefix cannot be null");
-//        }
-//        loadStartingWithInternal(idPrefix, new LoadStartingWithOperation(this), output, matches, start, pageSize, exclude, startAfter);
-//    }
 
     private function loadStartingWithInternal(
         ?string $idPrefix,
@@ -685,13 +652,7 @@ class DocumentSession extends InMemoryDocumentSessionOperations implements
             $this->requestExecutor->execute($command, $this->sessionInfo);
 
             if ($stream != null) {
-                throw new NotImplementedException('Working with streams not implemented yet');
-//                try {
-//                    GetDocumentsResult result = command.getResult();
-//                    JsonExtensions.getDefaultMapper().writeValue(stream, result);
-//                } catch (IOException e) {
-//                    throw new RuntimeException("Unable to serialize returned value into stream" + e.getMessage(), e);
-//                }
+                self::writeDocumentsResult($command->getResult(), $stream);
             } else {
                 /** @var GetDocumentsResult $result */
                 $result = $command->getResult();
@@ -701,14 +662,6 @@ class DocumentSession extends InMemoryDocumentSessionOperations implements
         return $command;
     }
 
-//    @Override
-//    public void loadIntoStream(Collection<String> ids, OutputStream output) {
-//        if (ids == null) {
-//            throw new IllegalArgumentException("Ids cannot be null");
-//        }
-//
-//        loadInternal(ids.toArray(new String[0]), new LoadOperation(this), output);
-//    }
 
     /**
      * @param object|string|null $idOrEntity
@@ -1125,186 +1078,6 @@ class DocumentSession extends InMemoryDocumentSessionOperations implements
     }
 
 
-//    @Override
-//    public <T> CloseableIterator<StreamResult<T>> stream(IDocumentQuery<T> query) {
-//        StreamOperation streamOperation = new StreamOperation(this);
-//        QueryStreamCommand command = streamOperation.createRequest(query.getIndexQuery());
-//
-//        getRequestExecutor().execute(command, sessionInfo);
-//
-//        CloseableIterator<ObjectNode> result = streamOperation.setResult(command.getResult());
-//        return yieldResults((AbstractDocumentQuery) query, result);
-//    }
-//
-//    @Override
-//    public <T> CloseableIterator<StreamResult<T>> stream(IDocumentQuery<T> query, Reference<StreamQueryStatistics> streamQueryStats) {
-//        StreamQueryStatistics stats = new StreamQueryStatistics();
-//        StreamOperation streamOperation = new StreamOperation(this, stats);
-//        QueryStreamCommand command = streamOperation.createRequest(query.getIndexQuery());
-//
-//        getRequestExecutor().execute(command, sessionInfo);
-//
-//        CloseableIterator<ObjectNode> result = streamOperation.setResult(command.getResult());
-//        streamQueryStats.value = stats;
-//
-//        return yieldResults((AbstractDocumentQuery)query, result);
-//    }
-//
-//    @Override
-//    public <T> CloseableIterator<StreamResult<T>> stream(IRawDocumentQuery<T> query) {
-//        StreamOperation streamOperation = new StreamOperation(this);
-//        QueryStreamCommand command = streamOperation.createRequest(query.getIndexQuery());
-//
-//        getRequestExecutor().execute(command, sessionInfo);
-//
-//        CloseableIterator<ObjectNode> result = streamOperation.setResult(command.getResult());
-//        return yieldResults((AbstractDocumentQuery) query, result);
-//    }
-//
-//    @Override
-//    public <T> CloseableIterator<StreamResult<T>> stream(IRawDocumentQuery<T> query, Reference<StreamQueryStatistics> streamQueryStats) {
-//        StreamQueryStatistics stats = new StreamQueryStatistics();
-//        StreamOperation streamOperation = new StreamOperation(this, stats);
-//        QueryStreamCommand command = streamOperation.createRequest(query.getIndexQuery());
-//
-//        getRequestExecutor().execute(command, sessionInfo);
-//
-//        CloseableIterator<ObjectNode> result = streamOperation.setResult(command.getResult());
-//        streamQueryStats.value = stats;
-//
-//        return yieldResults((AbstractDocumentQuery) query, result);
-//    }
-//
-//    @SuppressWarnings("unchecked")
-//    private <T> CloseableIterator<StreamResult<T>> yieldResults(AbstractDocumentQuery query, CloseableIterator<ObjectNode> enumerator) {
-//        return new StreamIterator<T>(query.getQueryClass(), enumerator, query.fieldsToFetchToken, query.isProjectInto, query::invokeAfterStreamExecuted);
-//    }
-//
-//    @Override
-//    public <T> void streamInto(IRawDocumentQuery<T> query, OutputStream output) {
-//        StreamOperation streamOperation = new StreamOperation(this);
-//        QueryStreamCommand command = streamOperation.createRequest(query.getIndexQuery());
-//
-//        getRequestExecutor().execute(command, sessionInfo);
-//
-//        try {
-//            IOUtils.copy(command.getResult().getStream(), output);
-//        } catch (IOException e) {
-//            throw new RuntimeException("Unable to stream results into OutputStream: " + e.getMessage(), e);
-//        } finally {
-//            EntityUtils.consumeQuietly(command.getResult().getResponse().getEntity());
-//        }
-//    }
-//
-//    @Override
-//    public <T> void streamInto(IDocumentQuery<T> query, OutputStream output) {
-//        StreamOperation streamOperation = new StreamOperation(this);
-//        QueryStreamCommand command = streamOperation.createRequest(query.getIndexQuery());
-//
-//        getRequestExecutor().execute(command, sessionInfo);
-//
-//        try {
-//            IOUtils.copy(command.getResult().getStream(), output);
-//        } catch (IOException e) {
-//            throw new RuntimeException("Unable to stream results into OutputStream: " + e.getMessage(), e);
-//        } finally {
-//            EntityUtils.consumeQuietly(command.getResult().getResponse().getEntity());
-//        }
-//    }
-//
-//    private <T> StreamResult<T> createStreamResult(Class<T> clazz, ObjectNode json, FieldsToFetchToken fieldsToFetch, boolean isProjectInto) throws IOException {
-//
-//        ObjectNode metadata = (ObjectNode) json.get(Constants.Documents.Metadata.KEY);
-//        String changeVector = metadata.get(Constants.Documents.Metadata.CHANGE_VECTOR).asText();
-//        // MapReduce indexes return reduce results that don't have @id property
-//        String id = null;
-//        JsonNode idJson = metadata.get(Constants.Documents.Metadata.ID);
-//        if (idJson != null && !idJson.isNull()) {
-//            id = idJson.asText();
-//        }
-//
-//
-//        T entity = QueryOperation.deserialize(clazz, id, json, metadata, fieldsToFetch, true, this, isProjectInto);
-//
-//        StreamResult<T> streamResult = new StreamResult<>();
-//        streamResult.setChangeVector(changeVector);
-//        streamResult.setId(id);
-//        streamResult.setDocument(entity);
-//        streamResult.setMetadata(new MetadataAsDictionary(metadata));
-//
-//        return streamResult;
-//    }
-//
-//    @Override
-//    public <T> CloseableIterator<StreamResult<T>> stream(Class<T> clazz, String startsWith) {
-//        return stream(clazz, startsWith, null, 0, Integer.MAX_VALUE, null);
-//    }
-//
-//    @Override
-//    public <T> CloseableIterator<StreamResult<T>> stream(Class<T> clazz, String startsWith, String matches) {
-//        return stream(clazz, startsWith, matches, 0, Integer.MAX_VALUE, null);
-//    }
-//
-//    @Override
-//    public <T> CloseableIterator<StreamResult<T>> stream(Class<T> clazz, String startsWith, String matches, int start) {
-//        return stream(clazz, startsWith, matches, start, Integer.MAX_VALUE, null);
-//    }
-//
-//    @Override
-//    public <T> CloseableIterator<StreamResult<T>> stream(Class<T> clazz, String startsWith, String matches, int start, int pageSize) {
-//        return stream(clazz, startsWith, matches, start, pageSize, null);
-//    }
-//
-//    @Override
-//    public <T> CloseableIterator<StreamResult<T>> stream(Class<T> clazz, String startsWith, String matches, int start, int pageSize, String startAfter) {
-//        StreamOperation streamOperation = new StreamOperation(this);
-//
-//        StreamCommand command = streamOperation.createRequest(startsWith, matches, start, pageSize, null, startAfter);
-//        getRequestExecutor().execute(command, sessionInfo);
-//
-//        CloseableIterator<ObjectNode> result = streamOperation.setResult(command.getResult());
-//        return new StreamIterator<>(clazz, result, null, false, null);
-//    }
-//
-//    private class StreamIterator<T> implements CloseableIterator<StreamResult<T>> {
-//
-//        private final Class<T> _clazz;
-//        private final CloseableIterator<ObjectNode> _innerIterator;
-//        private final FieldsToFetchToken _fieldsToFetchToken;
-//        private final boolean _isProjectInto;
-//        private final Consumer<ObjectNode> _onNextItem;
-//
-//        public StreamIterator(Class<T> clazz, CloseableIterator<ObjectNode> innerIterator, FieldsToFetchToken fieldsToFetch, boolean isProjectInto, Consumer<ObjectNode> onNextItem) {
-//            _clazz = clazz;
-//            _innerIterator = innerIterator;
-//            _fieldsToFetchToken = fieldsToFetch;
-//            _isProjectInto = isProjectInto;
-//            _onNextItem = onNextItem;
-//        }
-//
-//        @Override
-//        public boolean hasNext() {
-//            return _innerIterator.hasNext();
-//        }
-//
-//        @Override
-//        public StreamResult<T> next() {
-//            ObjectNode nextValue = _innerIterator.next();
-//            try {
-//                if (_onNextItem != null) {
-//                    _onNextItem.accept(nextValue);
-//                }
-//                return createStreamResult(_clazz, nextValue, _fieldsToFetchToken, _isProjectInto);
-//            } catch (IOException e) {
-//                throw new RuntimeException("Unable to parse stream result: " + e.getMessage(), e);
-//            }
-//        }
-//
-//        @Override
-//        public void close() {
-//            _innerIterator.close();
-//        }
-//    }
 
     public function countersFor(string|object $idOrEntity): SessionDocumentCountersInterface
     {

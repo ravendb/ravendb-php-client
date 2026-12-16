@@ -2,6 +2,9 @@
 
 namespace RavenDB\Documents\Session;
 
+use RavenDB\Documents\Session\Operations\TimeSeriesStreamOperation;
+use RavenDB\Type\Duration;
+use Generator;
 use DateTimeInterface;
 use RavenDB\Documents\Session\TimeSeries\TimeSeriesEntry;
 use RavenDB\Documents\Session\TimeSeries\TimeSeriesEntryArray;
@@ -54,5 +57,16 @@ class SessionDocumentTypedTimeSeries extends SessionTimeSeriesBase
     public function appendEntry(TypedTimeSeriesEntry $entry): void
     {
         $this->append($entry->getTimestamp(), $entry->getValue(), $entry->getTag());
+    }
+
+    /**
+     * @return Generator<TypedTimeSeriesEntry>
+     */
+    public function stream(?DateTimeInterface $from = null, ?DateTimeInterface $to = null, ?Duration $offset = null): Generator
+    {
+        $entries = (new TimeSeriesStreamOperation($this->session, $this->docId, $this->name, $from, $to, $offset))->stream();
+        foreach ($entries as $entry) {
+            yield $entry->asTypedEntry($this->className);
+        }
     }
 }

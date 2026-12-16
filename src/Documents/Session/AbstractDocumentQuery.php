@@ -65,6 +65,7 @@ use RavenDB\Documents\Session\Tokens\IntersectMarkerToken;
 use RavenDB\Documents\Session\Tokens\LoadToken;
 use RavenDB\Documents\Session\Tokens\LoadTokenList;
 use RavenDB\Documents\Session\Tokens\MethodsType;
+use RavenDB\Documents\Queries\RavenDocumentQueryTime;
 use RavenDB\Documents\Session\Tokens\MoreLikeThisToken;
 use RavenDB\Documents\Session\Tokens\NegateToken;
 use RavenDB\Documents\Session\Tokens\OpenSubclauseToken;
@@ -99,7 +100,6 @@ use RavenDB\Type\Stack;
 use RavenDB\Type\StringArray;
 use RavenDB\Type\StringSet;
 use RavenDB\Type\TypedList;
-use RavenDB\Utils\DefaultsUtils;
 use RavenDB\Utils\StringBuilder;
 use RavenDB\Utils\StringUtils;
 use function PHPUnit\Framework\isEmpty;
@@ -208,7 +208,7 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         return ($this->selectTokens->isNotEmpty()) && ($this->selectTokens->offsetGet(0) instanceof DistinctToken);
     }
 
-    public function getFieldsToFetchToken(): FieldsToFetchToken
+    public function getFieldsToFetchToken(): ?FieldsToFetchToken
     {
         return $this->fieldsToFetchToken;
     }
@@ -718,6 +718,8 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
             $type = get_class($mc);
             if ($type == CmpXchg::class) {
                 $token = WhereToken::create($op, $whereParams->getFieldName(), null, new WhereOptions(MethodsType::cmpXChg(), $args, $mc->accessPath, $whereParams->isExact()));
+            } else if ($mc instanceof RavenDocumentQueryTime) {
+                $token = WhereToken::create($op, $whereParams->getFieldName(), null, new WhereOptions($mc->getMethodType(), $args, $mc->accessPath, $whereParams->isExact()));
             } else {
                 throw new IllegalArgumentException("Unknown method " . $type);
             }
@@ -862,8 +864,8 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         $endParams->setValue($end);
         $endParams->setFieldName($fieldName);
 
-        $fromParameterName = $this->addQueryParameter($start == null ? "*" : $this->transformValue($startParams, true));
-        $toParameterName = $this->addQueryParameter($end == null ? "NULL" : $this->transformValue($endParams, true));
+        $fromParameterName = $this->addQueryParameter($start === null ? "*" : $this->transformValue($startParams, true));
+        $toParameterName = $this->addQueryParameter($end === null ? "NULL" : $this->transformValue($endParams, true));
 
         $whereToken = WhereToken::create(WhereOperator::between(), $fieldName, null, new WhereOptions($exact, $fromParameterName, $toParameterName));
         $tokens->append($whereToken);
@@ -886,7 +888,13 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         $whereParams->setValue($value);
         $whereParams->setFieldName($fieldName);
 
-        $parameter = $this->addQueryParameter($value == null ? "*" : $this->transformValue($whereParams, true));
+        $whereParams->setExact($exact);
+
+        if ($this->ifValueIsMethod(WhereOperator::greaterThan(), $whereParams, $tokens)) {
+            return;
+        }
+
+        $parameter = $this->addQueryParameter($value === null ? "*" : $this->transformValue($whereParams, true));
 
         $whereToken = WhereToken::create(WhereOperator::greaterThan(), $fieldName, $parameter, new WhereOptions($exact));
         $tokens->append($whereToken);
@@ -910,7 +918,13 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         $whereParams->setValue($value);
         $whereParams->setFieldName($fieldName);
 
-        $parameter = $this->addQueryParameter($value == null ? "*" : $this->transformValue($whereParams, true));
+        $whereParams->setExact($exact);
+
+        if ($this->ifValueIsMethod(WhereOperator::greaterThanOrEqual(), $whereParams, $tokens)) {
+            return;
+        }
+
+        $parameter = $this->addQueryParameter($value === null ? "*" : $this->transformValue($whereParams, true));
         $whereToken = WhereToken::create(WhereOperator::greaterThanOrEqual(), $fieldName, $parameter, new WhereOptions($exact));
         $tokens->append($whereToken);
     }
@@ -927,7 +941,13 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         $whereParams->setValue($value);
         $whereParams->setFieldName($fieldName);
 
-        $parameter = $this->addQueryParameter($value == null ? "NULL" : $this->transformValue($whereParams, true));
+        $whereParams->setExact($exact);
+
+        if ($this->ifValueIsMethod(WhereOperator::lessThan(), $whereParams, $tokens)) {
+            return;
+        }
+
+        $parameter = $this->addQueryParameter($value === null ? "NULL" : $this->transformValue($whereParams, true));
         $whereToken = WhereToken::create(WhereOperator::lessThan(), $fieldName, $parameter, new WhereOptions($exact));
         $tokens->append($whereToken);
     }
@@ -944,7 +964,13 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         $whereParams->setValue($value);
         $whereParams->setFieldName($fieldName);
 
-        $parameter = $this->addQueryParameter($value == null ? "NULL" : $this->transformValue($whereParams, true));
+        $whereParams->setExact($exact);
+
+        if ($this->ifValueIsMethod(WhereOperator::lessThanOrEqual(), $whereParams, $tokens)) {
+            return;
+        }
+
+        $parameter = $this->addQueryParameter($value === null ? "NULL" : $this->transformValue($whereParams, true));
         $whereToken = WhereToken::create(WhereOperator::lessThanOrEqual(), $fieldName, $parameter, new WhereOptions($exact));
         $tokens->append($whereToken);
     }
@@ -1053,13 +1079,17 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
             $close = $last;
 
             $parameter = $this->addQueryParameter($boost);
-            foreach (array_reverse($tokens->getArrayCopy()) as $token) {
-                $last = $token; // find the previous option
+            $innerSubclausesToSkip = 0;
+            foreach (array_slice(array_reverse($tokens->getArrayCopy()), 1) as $token) {
+                if ($token instanceof CloseSubclauseToken) {
+                    $innerSubclausesToSkip++;
+                } else if ($token instanceof OpenSubclauseToken) {
+                    if ($innerSubclausesToSkip > 0) {
+                        $innerSubclausesToSkip--;
+                        continue;
+                    }
 
-                if ($last instanceof OpenSubclauseToken) {
-                    $open = $last;
-
-                    $open->setBoostParameterName($parameter);
+                    $token->setBoostParameterName($parameter);
                     $close->setBoostParameterName($parameter);
                     return;
                 }
@@ -1114,20 +1144,20 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
 
         $tokens = $this->getCurrentWhereTokens();
         if ($tokens->isEmpty()) {
-            throw new IllegalStateException("Proximity can only be used right after search clause");
+            throw new IllegalStateException("Proximity can only be used right after Search clause");
         }
 
         $whereToken = $tokens->last();
         if (!($whereToken instanceof WhereToken)) {
-            throw new IllegalStateException('Proximity can only be used right after search clause');
+            throw new IllegalStateException('Proximity can only be used right after Search clause');
         }
 
         if (!$whereToken->getWhereOperator()->isSearch()) {
-            throw new IllegalStateException('Proximity can only be used right after search clause');
+            throw new IllegalStateException('Proximity can only be used right after Search clause');
         }
 
-        if ($proximity < 1) {
-            throw new IllegalArgumentException('Proximity distance must be a positive number');
+        if ($proximity < 0) {
+            throw new IllegalArgumentException('Proximity distance must be a number greater than or equal to 0');
         }
 
         $whereToken->getOptions()->setProximity($proximity);
@@ -1206,7 +1236,9 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
 
     public function invokeAfterStreamExecuted($result): void
     {
-        EventHelper::invoke($this->afterStreamExecutedCallback, $result);
+        foreach ($this->afterStreamExecutedCallback as $callback) {
+            $callback($result);
+        }
     }
 
     /**
@@ -1228,7 +1260,7 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         $indexQuery->setTag($this->queryTag);
         $indexQuery->setSkipStatistics(!$this->queryStats->isRequestedByUser());
 
-        if ($this->pageSize != null) {
+        if ($this->pageSize !== null) {
             $indexQuery->setPageSize($this->pageSize);
         }
         return $indexQuery;
@@ -1451,7 +1483,7 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
 
         $array = $this->transformCollection($fieldName, $this->unpackCollection($values));
 
-        if (empty($array)) {
+        if (count($array) === 0) {
             $tokens->append(TrueToken::instance());
             return;
         }
@@ -1641,6 +1673,11 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         }
 
         $lastToken = $tokens->last();
+        if ($lastToken instanceof TrueToken) {
+            $tokens->append($this->defaultOperator->isAnd() ? QueryOperatorToken::and() : QueryOperatorToken::or());
+            return;
+        }
+
         if (!($lastToken instanceof WhereToken) && !($lastToken instanceof CloseSubclauseToken)) {
             return;
         }
@@ -1760,9 +1797,9 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
             return $objValue;
         }
 
-        if (is_bool($whereParams->getValue())) {
-            return $whereParams->getValue() ? 'true' : 'false';
-        }
+//        if (clazz.isEnum()) {
+//            return whereParams.getValue();
+//        }
 
         if (is_object($whereParams->getValue())) {
             $object = $whereParams->getValue();
@@ -2308,7 +2345,7 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         $firstKey = array_key_first($result);
 
         if ($firstKey === null) {
-            return DefaultsUtils::defaultValue($this->className);
+            return null;
         }
 
         return $result[$firstKey];
@@ -2336,7 +2373,7 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
             throw new IllegalStateException("Expected single result, got: " . count($result));
         }
         if (empty($result)) {
-            return DefaultsUtils::defaultValue($this->className);
+            return null;
         }
         return $result[array_key_first($result)];
     }
@@ -2352,7 +2389,7 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
     {
         $this->_take(0);
         $queryResult = $this->getQueryResult();
-        return $queryResult->getLongTotalResults();
+        return $queryResult->getTotalResults();
     }
 
     public function any(): bool

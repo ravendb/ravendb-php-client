@@ -2,6 +2,9 @@
 
 namespace tests\RavenDB\Bugs\Caching\_CachingOfDocumentIncludeTest;
 
+use RavenDB\Documents\Indexes\IndexDefinition;
+use RavenDB\Documents\Operations\Indexes\PutIndexesOperation;
+use RavenDB\Documents\Queries\Query;
 use tests\RavenDB\Infrastructure\Entity\Order;
 use tests\RavenDB\Infrastructure\Entity\OrderLine;
 use tests\RavenDB\Infrastructure\Entity\OrderLineList;
@@ -295,6 +298,76 @@ class CachingOfDocumentIncludeTest extends RemoteTestBase
 
                 $product = $session->load(Product::class, $orders[0]->getLines()[0]->getProduct());
                 $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testNewQueryReturnsCorrectValueWhenCacheIsEnabledAndDataChanges(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                $user = new User();
+                $user->setName("Ayende");
+                $user->setEmail("same.email@example.com");
+                $session->store($user);
+
+                $indexDefinition = new IndexDefinition();
+                $indexDefinition->setName("index");
+                $indexDefinition->setMaps(["from user in docs.Users select new { email = user.email }"]);
+                $store->maintenance()->send(new PutIndexesOperation($indexDefinition));
+
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $session->query(User::class, Query::index("index"))
+                    ->waitForNonStaleResults()
+                    ->whereEquals("email", "same.email@example.com")
+                    ->toArray();
+
+                $results = $session->query(User::class, Query::index("index"))
+                    ->whereEquals("email", "same.email@example.com")
+                    ->toArray();
+                $this->assertCount(1, $results);
+
+                $session->store(new User());
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $other = new User();
+                $other->setName("Other");
+                $other->setEmail("same.email@example.com");
+                $session->store($other);
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $results = $session->query(User::class, Query::index("index"))
+                    ->waitForNonStaleResults()
+                    ->whereEquals("email", "same.email@example.com")
+                    ->toArray();
+                $this->assertCount(2, $results);
+
+                $results = $session->query(User::class, Query::index("index"))
+                    ->whereEquals("email", "same.email@example.com")
+                    ->toArray();
+                $this->assertCount(2, $results);
             } finally {
                 $session->close();
             }

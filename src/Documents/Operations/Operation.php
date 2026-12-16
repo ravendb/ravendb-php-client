@@ -7,6 +7,7 @@ use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Documents\Operations\Revisions\AdoptOrphanedRevisionsResult;
 use RavenDB\Documents\Operations\Revisions\EnforceConfigurationResult;
 use RavenDB\Documents\Operations\Revisions\RevertResult;
+use RavenDB\Documents\Smuggler\SmugglerResult;
 use RavenDB\Exceptions\ExceptionDispatcher;
 use RavenDB\Exceptions\ExceptionSchema;
 use RavenDB\Exceptions\TimeoutException;
@@ -183,6 +184,7 @@ class Operation
         'Raven.Client.Documents.Operations.Revisions.EnforceConfigurationResult, Raven.Client' => EnforceConfigurationResult::class,
         'Raven.Client.Documents.Operations.Revisions.AdoptOrphanedRevisionsResult, Raven.Client' => AdoptOrphanedRevisionsResult::class,
         'Raven.Client.Documents.Operations.Revisions.RevertResult, Raven.Client' => RevertResult::class,
+        'Raven.Client.Documents.Smuggler.SmugglerResult, Raven.Client' => SmugglerResult::class,
     ];
 
     protected function extractResult($data): ?object

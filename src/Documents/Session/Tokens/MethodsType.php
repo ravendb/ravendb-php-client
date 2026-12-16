@@ -7,6 +7,8 @@ use RavenDB\Type\ValueObjectInterface;
 class MethodsType implements ValueObjectInterface
 {
     public const CMP_X_CHG = 'cmp x chg';
+    public const NOW = 'now';
+    public const TODAY = 'today';
 
     public string $value;
 
@@ -38,5 +40,15 @@ class MethodsType implements ValueObjectInterface
     public static function cmpXChg(): MethodsType
     {
         return new MethodsType(self::CMP_X_CHG);
+    }
+
+    public static function now(): MethodsType
+    {
+        return new MethodsType(self::NOW);
+    }
+
+    public static function today(): MethodsType
+    {
+        return new MethodsType(self::TODAY);
     }
 }
