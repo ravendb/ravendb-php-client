@@ -2,6 +2,8 @@
 
 namespace RavenDB\Documents\Session;
 
+use RavenDB\Documents\Queries\Vector\VectorEmbeddingFieldFactoryAccessorInterface;
+use RavenDB\Documents\Queries\Vector\VectorFieldValueFactoryAccessorInterface;
 use RavenDB\Type\Duration;
 
 interface AbstractDocumentQueryInterface
@@ -171,6 +173,14 @@ interface AbstractDocumentQueryInterface
      * Add an OR to the query
      */
     public function _orElse(): void;
+
+    public function _vectorSearch(
+        VectorEmbeddingFieldFactoryAccessorInterface $fieldFactoryAccessor,
+        VectorFieldValueFactoryAccessorInterface $fieldValueFactoryAccessor,
+        ?float $minimumSimilarity = null,
+        ?int $numberOfCandidates = null,
+        bool $isExact = false
+    ): void;
 //
 //    /**
 //     * Specifies a boost weight to the last where clause.

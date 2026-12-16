@@ -6,7 +6,7 @@ use RavenDB\Type\TypedList;
 
 class OngoingTaskPullReplicationAsHubList extends TypedList
 {
-    protected function __construct()
+    public function __construct()
     {
         parent::__construct(OngoingTaskPullReplicationAsHub::class);
     }

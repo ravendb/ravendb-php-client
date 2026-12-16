@@ -3,6 +3,15 @@
 namespace tests\RavenDB;
 
 use RavenDB\Documents\DocumentStoreInterface;
+use RavenDB\Documents\Operations\ConnectionStrings\PutConnectionStringOperation;
+use RavenDB\Documents\Operations\Etl\RavenConnectionString;
+use RavenDB\Documents\Operations\Replication\ExternalReplication;
+use RavenDB\Documents\Operations\Replication\ExternalReplicationBase;
+use RavenDB\Documents\Operations\Replication\PullReplicationAsSink;
+use RavenDB\Documents\Operations\Replication\UpdateExternalReplicationOperation;
+use RavenDB\Documents\Operations\Replication\UpdatePullReplicationAsSinkOperation;
+use RavenDB\Exceptions\IllegalArgumentException;
+use RavenDB\ServerWide\Operations\ModifyOngoingTaskResult;
 use RavenDB\Utils\Stopwatch;
 
 class ReplicationTestBase extends RemoteTestBase
@@ -35,43 +44,38 @@ class ReplicationTestBase extends RemoteTestBase
 //            .isNotNull();
 //    }
 //
-//    protected List<ModifyOngoingTaskResult> setupReplication(IDocumentStore fromStore, IDocumentStore... destinations) {
-//        List<ModifyOngoingTaskResult> result = new ArrayList<>();
-//
-//        for (IDocumentStore store : destinations) {
-//            ExternalReplication databaseWatcher = new ExternalReplication(store.getDatabase(), "ConnectionString-" + store.getIdentifier());
-//            modifyReplicationDestination(databaseWatcher);
-//
-//            result.add(addWatcherToReplicationTopology(fromStore, databaseWatcher));
-//        }
-//
-//        return result;
-//    }
-//
-//    protected ModifyOngoingTaskResult addWatcherToReplicationTopology(IDocumentStore store, ExternalReplicationBase watcher, String... urls) {
-//
-//        RavenConnectionString connectionString = new RavenConnectionString();
-//        connectionString.setName(watcher.getConnectionStringName());
-//        connectionString.setDatabase(watcher.getDatabase());
-//
-//        String[] urlsToUse = urls != null && urls.length > 0 ? urls : store.getUrls();
-//
-//        connectionString.setTopologyDiscoveryUrls(urlsToUse);
-//
-//        store.maintenance().send(new PutConnectionStringOperation<>(connectionString));
-//
-//        IMaintenanceOperation<ModifyOngoingTaskResult> op;
-//
-//        if (watcher instanceof PullReplicationAsSink) {
-//            op = new UpdatePullReplicationAsSinkOperation((PullReplicationAsSink) watcher);
-//        } else if (watcher instanceof ExternalReplication) {
-//            op = new UpdateExternalReplicationOperation((ExternalReplication) watcher);
-//        } else {
-//            throw new IllegalArgumentException("Unrecognized type: " + watcher.getClass());
-//        }
-//
-//        return store.maintenance().send(op);
-//    }
+    /**
+     * @return ModifyOngoingTaskResult[]
+     */
+    protected function setupReplication(DocumentStoreInterface $fromStore, DocumentStoreInterface ...$destinations): array
+    {
+        $result = [];
+
+        foreach ($destinations as $store) {
+            $databaseWatcher = new ExternalReplication($store->getDatabase(), "ConnectionString-" . $store->getIdentifier());
+            $result[] = $this->addWatcherToReplicationTopology($fromStore, $databaseWatcher);
+        }
+
+        return $result;
+    }
+
+    protected function addWatcherToReplicationTopology(DocumentStoreInterface $store, ExternalReplicationBase $watcher, string ...$urls): ModifyOngoingTaskResult
+    {
+        $connectionString = new RavenConnectionString();
+        $connectionString->setName($watcher->getConnectionStringName());
+        $connectionString->setDatabase($watcher->getDatabase());
+        $connectionString->setTopologyDiscoveryUrls(count($urls) > 0 ? $urls : $store->getUrls());
+
+        $store->maintenance()->send(new PutConnectionStringOperation($connectionString));
+
+        $operation = match (true) {
+            $watcher instanceof PullReplicationAsSink => new UpdatePullReplicationAsSinkOperation($watcher),
+            $watcher instanceof ExternalReplication => new UpdateExternalReplicationOperation($watcher),
+            default => throw new IllegalArgumentException("Unrecognized type: " . get_class($watcher)),
+        };
+
+        return $store->maintenance()->send($operation);
+    }
 //
 //    protected static ModifyOngoingTaskResult deleteOngoingTask(DocumentStore store, long taskId, OngoingTaskType taskType) {
 //        DeleteOngoingTaskOperation op = new DeleteOngoingTaskOperation(taskId, taskType);

@@ -61,6 +61,7 @@ class JsonExtensions
             new ValueObjectNormalizer(),
             new DurationNormalizer(),
             new UnitEnumNormalizer(),
+            new RavenVectorNormalizer(),
             new DateTimeNormalizer([
                 DateTimeNormalizer::FORMAT_KEY => 'Y-m-d\TH:i:s.v0000\Z',
                 DateTimeNormalizer::TIMEZONE_KEY => null

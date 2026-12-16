@@ -25,6 +25,7 @@ class WhereOperator implements ValueObjectInterface
     public const SPATIAL_DISJOINT = 'spatial disjoint';
     public const SPATIAL_INTERSECTS = 'spatial intersects';
     public const REGEX = 'regex';
+    public const VECTOR_SEARCH = 'vector search';
 
     private string $value;
 
@@ -236,5 +237,15 @@ class WhereOperator implements ValueObjectInterface
     public static function regex(): WhereOperator
     {
         return new WhereOperator(self::REGEX);
+    }
+
+    public function isVectorSearch(): bool
+    {
+        return $this->value == self::VECTOR_SEARCH;
+    }
+
+    public static function vectorSearch(): WhereOperator
+    {
+        return new WhereOperator(self::VECTOR_SEARCH);
     }
 }

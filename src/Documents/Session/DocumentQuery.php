@@ -3,6 +3,8 @@
 namespace RavenDB\Documents\Session;
 
 use Closure;
+use RavenDB\Documents\Queries\Vector\VectorEmbeddingFieldFactory;
+use RavenDB\Documents\Queries\Vector\VectorFieldValueFactory;
 use InvalidArgumentException;
 use RavenDB\Constants\DocumentsIndexingFields;
 use RavenDB\Constants\DocumentsIndexingSpatial;
@@ -785,6 +787,24 @@ class DocumentQuery extends AbstractDocumentQuery
         } else {
             $this->_spatialWithDynamicField($field, $criteria);
         }
+
+        return $this;
+    }
+
+    public function vectorSearch(
+        Closure $fieldFactory,
+        Closure $valueFactory,
+        ?float $minimumSimilarity = null,
+        ?int $numberOfCandidates = null,
+        bool $isExact = false
+    ): DocumentQueryInterface {
+        $fieldBuilder = new VectorEmbeddingFieldFactory();
+        $valueBuilder = new VectorFieldValueFactory();
+
+        $fieldFactory($fieldBuilder);
+        $valueFactory($valueBuilder);
+
+        $this->_vectorSearch($fieldBuilder, $valueBuilder, $minimumSimilarity, $numberOfCandidates, $isExact);
 
         return $this;
     }

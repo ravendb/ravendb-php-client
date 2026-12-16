@@ -7,9 +7,6 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class PullReplicationDefinition
 {
-    #[SerializedName("Certificates")]
-    private ?array $certificates = null; // <thumbprint, base64 cert>
-
     #[SerializedName("DelayReplicationFor")]
     private ?Duration $delayReplicationFor = null;
 
@@ -23,13 +20,13 @@ class PullReplicationDefinition
     private bool $pinToMentorNode = false;
 
     #[SerializedName("Mode")]
-    private ?array $mode = null;
+    private ?PullReplicationMode $mode = null;
 
     #[SerializedName("Name")]
     private ?string $name = null;
 
     #[SerializedName("TaskId")]
-    private ?int $taskId = null;
+    private int $taskId = 0;
 
     #[SerializedName("WithFiltering")]
     private bool $withFiltering = false;
@@ -37,22 +34,13 @@ class PullReplicationDefinition
     #[SerializedName("PreventDeletionsMode")]
     private ?PreventDeletionsMode $preventDeletionsMode = null;
 
-    public function __construct(?string $name = null)
+    public function __construct(?string $name = null, ?Duration $delay = null, ?string $mentor = null)
     {
         $this->name = $name;
-
-        // todo: check is this good representation for EnumSet
-        $this->mode = [PullReplicationMode::hubToSink()];
-    }
-
-    public function getCertificates(): ?array
-    {
-        return $this->certificates;
-    }
-
-    public function setCertificates(?array $certificates): void
-    {
-        $this->certificates = $certificates;
+        $this->delayReplicationFor = $delay;
+        $this->mentorNode = $mentor;
+        $this->mode = PullReplicationMode::hubToSink();
+        $this->preventDeletionsMode = PreventDeletionsMode::none();
     }
 
     public function getDelayReplicationFor(): ?Duration
@@ -95,12 +83,12 @@ class PullReplicationDefinition
         $this->pinToMentorNode = $pinToMentorNode;
     }
 
-    public function getMode(): ?array
+    public function getMode(): ?PullReplicationMode
     {
         return $this->mode;
     }
 
-    public function setMode(?array $mode): void
+    public function setMode(?PullReplicationMode $mode): void
     {
         $this->mode = $mode;
     }
@@ -115,12 +103,12 @@ class PullReplicationDefinition
         $this->name = $name;
     }
 
-    public function getTaskId(): ?int
+    public function getTaskId(): int
     {
         return $this->taskId;
     }
 
-    public function setTaskId(?int $taskId): void
+    public function setTaskId(int $taskId): void
     {
         $this->taskId = $taskId;
     }
@@ -143,5 +131,25 @@ class PullReplicationDefinition
     public function setPreventDeletionsMode(?PreventDeletionsMode $preventDeletionsMode): void
     {
         $this->preventDeletionsMode = $preventDeletionsMode;
+    }
+
+    public function toJson(): array
+    {
+        return [
+            'Name' => $this->name,
+            'TaskId' => $this->taskId,
+            'Disabled' => $this->disabled,
+            'MentorNode' => $this->mentorNode,
+            'PinToMentorNode' => $this->pinToMentorNode,
+            'DelayReplicationFor' => ($this->delayReplicationFor ?? Duration::zero())->format(),
+            'Mode' => $this->mode?->getValue(),
+            'WithFiltering' => $this->withFiltering,
+            'PreventDeletionsMode' => $this->preventDeletionsMode?->getValue(),
+        ];
+    }
+
+    public function toAuditJson(): array
+    {
+        return $this->toJson();
     }
 }

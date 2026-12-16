@@ -310,5 +310,26 @@ interface FilterDocumentQueryBaseInterface extends QueryBaseInterface
      */
     public function spatial(string|DynamicSpatialField $field, Closure $clause): DocumentQueryInterface;
 
+    /**
+     * Performs vector search.
+     *
+     * Usage:
+     *   - vectorSearch(fn(VectorFieldFactoryInterface $f) => $f->withText("Text"), fn(VectorFieldValueFactoryInterface $v) => $v->byText("query"))
+     *   - vectorSearch(fn($f) => $f->withEmbedding("Embedding", VectorEmbeddingType::int8()), fn($v) => $v->byEmbedding([1, 2]), 0.75, 20, true)
+     *
+     * @param Closure $fieldFactory receives VectorFieldFactoryInterface and selects the searched field
+     * @param Closure $valueFactory receives VectorFieldValueFactoryInterface and defines the queried value
+     * @param float|null $minimumSimilarity minimum similarity between the queried and the stored value
+     * @param int|null $numberOfCandidates number of candidate nodes for the HNSW algorithm
+     * @param bool $isExact whether the search is exact instead of approximate
+     */
+    public function vectorSearch(
+        Closure $fieldFactory,
+        Closure $valueFactory,
+        ?float $minimumSimilarity = null,
+        ?int $numberOfCandidates = null,
+        bool $isExact = false
+    ): DocumentQueryInterface;
+
     //TBD expr IDocumentQuery<T> spatial(Function<SpatialDynamicFieldFactory<T>, DynamicSpatialField> field, Function<SpatialCriteriaFactory, SpatialCriteria> clause);
 }

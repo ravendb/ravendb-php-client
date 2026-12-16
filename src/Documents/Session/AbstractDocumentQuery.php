@@ -14,6 +14,7 @@ use RavenDB\Documents\Indexes\Spatial\SpatialRelation;
 use RavenDB\Documents\Indexes\Spatial\SpatialUnits;
 use RavenDB\Documents\Lazy;
 use RavenDB\Documents\Operations\TimeSeries\AbstractTimeSeriesRange;
+use RavenDB\Documents\RavenVector;
 use RavenDB\Documents\Queries\Explanation\ExplanationOptions;
 use RavenDB\Documents\Queries\Explanation\Explanations;
 use RavenDB\Documents\Queries\Facets\FacetBase;
@@ -36,6 +37,8 @@ use RavenDB\Documents\Queries\Suggestions\SuggestionOptions;
 use RavenDB\Documents\Queries\Suggestions\SuggestionWithTerm;
 use RavenDB\Documents\Queries\Suggestions\SuggestionWithTerms;
 use RavenDB\Documents\Queries\TimeSeries\TimeSeriesQueryBuilder;
+use RavenDB\Documents\Queries\Vector\VectorEmbeddingFieldFactoryAccessorInterface;
+use RavenDB\Documents\Queries\Vector\VectorFieldValueFactoryAccessorInterface;
 use RavenDB\Documents\Queries\Timings\QueryTimings;
 use RavenDB\Documents\Session\Loaders\IncludeBuilderBase;
 use RavenDB\Documents\Session\Operations\Lazy\LazyQueryOperation;
@@ -77,6 +80,7 @@ use RavenDB\Documents\Session\Tokens\TimeSeriesIncludesToken;
 use RavenDB\Documents\Session\Tokens\TimeSeriesIncludesTokenArray;
 use RavenDB\Documents\Session\Tokens\TimingsToken;
 use RavenDB\Documents\Session\Tokens\TrueToken;
+use RavenDB\Documents\Session\Tokens\VectorSearchToken;
 use RavenDB\Documents\Session\Tokens\WhereOperator;
 use RavenDB\Documents\Session\Tokens\WhereOptions;
 use RavenDB\Documents\Session\Tokens\WhereToken;
@@ -2116,6 +2120,46 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         $this->negateIfNeeded($tokens, $fieldName);
 
         $tokens->append($criteria->toQueryToken($fieldName, Closure::fromCallable([$this, 'addQueryParameter'])));
+    }
+
+    public function _vectorSearch(
+        VectorEmbeddingFieldFactoryAccessorInterface $fieldFactoryAccessor,
+        VectorFieldValueFactoryAccessorInterface $fieldValueFactoryAccessor,
+        ?float $minimumSimilarity = null,
+        ?int $numberOfCandidates = null,
+        bool $isExact = false
+    ): void {
+        $this->assertMethodIsCurrentlySupported("vectorSearch");
+
+        $value = $fieldValueFactoryAccessor->getText()
+            ?? $fieldValueFactoryAccessor->getTexts()
+            ?? $fieldValueFactoryAccessor->getEmbeddings()
+            ?? $fieldValueFactoryAccessor->getById();
+
+        if ($value === null) {
+            throw new IllegalStateException("Cannot use vectorSearch without text(s), document id or embedding(s).");
+        }
+
+        if ($value instanceof RavenVector) {
+            $value = $value->getEmbedding();
+        }
+
+        $tokens = $this->getCurrentWhereTokens();
+        $this->appendOperatorIfNeeded($tokens);
+        $this->negateIfNeeded($tokens, $fieldFactoryAccessor->getFieldName());
+
+        $tokens->append(new VectorSearchToken(
+            $fieldFactoryAccessor->getFieldName(),
+            $this->addQueryParameter($value),
+            $fieldFactoryAccessor->getSourceQuantizationType(),
+            $fieldFactoryAccessor->getDestinationQuantizationType(),
+            $minimumSimilarity,
+            $numberOfCandidates,
+            $isExact,
+            $fieldValueFactoryAccessor->getById() !== null,
+            $fieldFactoryAccessor->getEmbeddingsGenerationTaskIdentifier(),
+            $fieldValueFactoryAccessor->getEmbeddingsGenerationTaskIdentifier()
+        ));
     }
 
     public function _orderByDistanceDSFFromPoint(?DynamicSpatialField $field, float $latitude, float $longitude, ?NullsOrdering $nulls = null): void

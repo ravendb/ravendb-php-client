@@ -61,4 +61,14 @@ class PullReplicationMode implements ValueObjectInterface
     {
         return new PullReplicationMode(self::SINK_TO_HUB);
     }
+
+    public static function hubToSinkAndSinkToHub(): PullReplicationMode
+    {
+        return new PullReplicationMode(self::HUB_TO_SINK . ', ' . self::SINK_TO_HUB);
+    }
+
+    public function hasFlag(PullReplicationMode $flag): bool
+    {
+        return in_array($flag->getValue(), array_map('trim', explode(',', $this->value)), true);
+    }
 }
