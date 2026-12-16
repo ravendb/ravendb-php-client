@@ -12,6 +12,9 @@ class RefreshConfiguration
     #[SerializedName("RefreshFrequencyInSec")]
     private ?int $refreshFrequencyInSec = null;
 
+    #[SerializedName("MaxItemsToProcess")]
+    private ?int $maxItemsToProcess = null;
+
     public function isDisabled(): bool
     {
         return $this->disabled;
@@ -30,5 +33,15 @@ class RefreshConfiguration
     public function setRefreshFrequencyInSec(?int $refreshFrequencyInSec): void
     {
         $this->refreshFrequencyInSec = $refreshFrequencyInSec;
+    }
+
+    public function getMaxItemsToProcess(): ?int
+    {
+        return $this->maxItemsToProcess;
+    }
+
+    public function setMaxItemsToProcess(?int $maxItemsToProcess): void
+    {
+        $this->maxItemsToProcess = $maxItemsToProcess;
     }
 }

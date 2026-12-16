@@ -7,6 +7,7 @@ use RavenDB\ServerWide\Operations\DatabasePromotionStatusMap;
 use RavenDB\Type\StringList;
 use RavenDB\Type\StringMap;
 
+use Symfony\Component\Serializer\Attribute\Ignore;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class DatabaseTopology
@@ -167,5 +168,42 @@ class DatabaseTopology
     public function setNodesModifiedAt(?DateTime $nodesModifiedAt): void
     {
         $this->nodesModifiedAt = $nodesModifiedAt;
+    }
+
+    #[Ignore]
+    public function getCount(): int
+    {
+        return count($this->getAllNodes());
+    }
+
+    #[Ignore]
+    public function getAllNodes(): array
+    {
+        return array_merge(
+            $this->members?->getArrayCopy() ?? [],
+            $this->promotables?->getArrayCopy() ?? [],
+            $this->rehabs?->getArrayCopy() ?? []
+        );
+    }
+
+    public function relevantFor(string $nodeTag): bool
+    {
+        return in_array($nodeTag, $this->getAllNodes(), true);
+    }
+
+    public function removeFromTopology(string $delDbFromNode): void
+    {
+        foreach ([$this->members, $this->promotables, $this->rehabs, $this->priorityOrder] as $nodes) {
+            $nodes?->exchangeArray(array_values(array_filter(
+                $nodes->getArrayCopy(),
+                fn(string $node) => $node !== $delDbFromNode
+            )));
+        }
+
+        foreach ([$this->demotionReasons, $this->promotablesStatus, $this->predefinedMentors] as $byNode) {
+            if ($byNode?->offsetExists($delDbFromNode)) {
+                $byNode->offsetUnset($delDbFromNode);
+            }
+        }
     }
 }

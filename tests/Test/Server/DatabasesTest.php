@@ -36,6 +36,66 @@ use Throwable;
 
 class DatabasesTest extends RemoteTestBase
 {
+    public function testUpdatingDatabaseRecordKeepsSectionsReadFromServer(): void
+    {
+        $store = $this->getDocumentStore();
+        $name = $store->getDatabase() . "_record";
+        try {
+            $expiration = new \RavenDB\Documents\Operations\Expiration\ExpirationConfiguration();
+            $expiration->setDeleteFrequencyInSec(200000);
+            $expiration->setMaxItemsToProcess(1234);
+
+            $dbRecord = new DatabaseRecord($name);
+            $dbRecord->setSettings(["Indexing.MapTimeoutInSec" => "77"]);
+            $dbRecord->setExpiration($expiration);
+            $dbRecord->setUnusedDatabaseIds(["abcdefghijklmnopqrstuv"]);
+            $dbRecord->setRavenConnectionStrings([
+                "raven" => ["Name" => "raven", "Database" => "other", "TopologyDiscoveryUrls" => ["http://localhost:9999"], "Type" => "Raven"]
+            ]);
+            $dbRecord->setQueueConnectionStrings([
+                "kafka" => [
+                    "Name" => "kafka",
+                    "BrokerType" => "Kafka",
+                    "KafkaConnectionSettings" => ["BootstrapServers" => "localhost:9092", "ConnectionOptions" => new \stdClass()],
+                    "Type" => "Queue"
+                ]
+            ]);
+            $store->maintenance()->server()->send(new CreateDatabaseOperation($dbRecord));
+
+            /** @var DatabaseRecordWithEtag $record */
+            $record = $store->maintenance()->server()->send(new GetDatabaseRecordOperation($name));
+            $record->setSettings(["Indexing.MapTimeoutInSec" => "88"]);
+            $store->maintenance()->server()->send(new class($record) implements \RavenDB\ServerWide\Operations\ServerOperationInterface {
+                public function __construct(private readonly DatabaseRecordWithEtag $record)
+                {
+                }
+
+                public function getCommand(
+                    \RavenDB\Documents\Conventions\DocumentConventions $conventions
+                ): \RavenDB\Http\RavenCommand
+                {
+                    return new \RavenDB\ServerWide\Operations\CreateDatabaseCommand($conventions, $this->record, 1, $this->record->getEtag());
+                }
+            });
+
+            /** @var DatabaseRecordWithEtag $updated */
+            $updated = $store->maintenance()->server()->send(new GetDatabaseRecordOperation($name));
+            $this->assertSame("88", $updated->getSettings()["Indexing.MapTimeoutInSec"]);
+            $this->assertSame(200000, $updated->getExpiration()->getDeleteFrequencyInSec());
+            $this->assertSame(1234, $updated->getExpiration()->getMaxItemsToProcess());
+            $this->assertSame(["abcdefghijklmnopqrstuv"], $updated->getUnusedDatabaseIds());
+            $this->assertSame("other", $updated->getRavenConnectionStrings()["raven"]["Database"]);
+            $this->assertSame(
+                "localhost:9092",
+                $updated->getQueueConnectionStrings()["kafka"]["KafkaConnectionSettings"]["BootstrapServers"]
+            );
+            $this->assertEquals($record->getSupportedFeatures(), $updated->getSupportedFeatures());
+        } finally {
+            $store->maintenance()->server()->send(new DeleteDatabasesOperation($name, true));
+            $store->close();
+        }
+    }
+
     public function testCanDisableAndEnableDatabase(): void
     {
         $store = $this->getDocumentStore();

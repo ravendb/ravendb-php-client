@@ -27,9 +27,12 @@ class CommandType
 
     const BATCH_PATCH = 'BatchPATCH';
 
-    const JSON_PATCH = 'JsonPATCH';
-    const CLIENT_ANY_COMMAND = 'ClientAndCommand';
+    const JSON_PATCH = 'JsonPatch';
+    const CLIENT_ANY_COMMAND = 'ClientAnyCommand';
     const CLIENT_MODIFY_DOCUMENT_COMMAND = 'ClientModifyDocumentCommand';
+    const HEART_BEAT = 'HeartBeat';
+
+    const BATCH_TRACK_CHANGES = 'BatchTrackChanges';
 
     private static array $allowedValues = [
         self::NONE,
@@ -49,8 +52,11 @@ class CommandType
         self::TIME_SERIES_BULK_INSERT,
         self::TIME_SERIES_COPY,
         self::BATCH_PATCH,
+        self::JSON_PATCH,
         self::CLIENT_ANY_COMMAND,
         self::CLIENT_MODIFY_DOCUMENT_COMMAND,
+        self::HEART_BEAT,
+        self::BATCH_TRACK_CHANGES,
     ];
 
     private string $value = '';
@@ -170,6 +176,21 @@ class CommandType
         return $this->value == self::BATCH_PATCH;
     }
 
+    public function isJsonPatch(): bool
+    {
+        return $this->value == self::JSON_PATCH;
+    }
+
+    public function isHeartBeat(): bool
+    {
+        return $this->value == self::HEART_BEAT;
+    }
+
+    public function isBatchTrackChanges(): bool
+    {
+        return $this->value == self::BATCH_TRACK_CHANGES;
+    }
+
     public function isClientAndCommand(): bool
     {
         return $this->value == self::CLIENT_ANY_COMMAND;
@@ -253,6 +274,18 @@ class CommandType
     public static function batchPatch(): CommandType
     {
         return new CommandType(self::BATCH_PATCH);
+    }
+    public static function jsonPatch(): CommandType
+    {
+        return new CommandType(self::JSON_PATCH);
+    }
+    public static function heartBeat(): CommandType
+    {
+        return new CommandType(self::HEART_BEAT);
+    }
+    public static function batchTrackChanges(): CommandType
+    {
+        return new CommandType(self::BATCH_TRACK_CHANGES);
     }
     public static function clientAnyCommand(): CommandType
     {

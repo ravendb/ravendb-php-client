@@ -2,11 +2,66 @@
 
 namespace tests\RavenDB\Test\Client\_WhatChangedTest;
 
+use RavenDB\Constants\DocumentsMetadata;
+use RavenDB\Documents\Commands\GetDocumentsCommand;
+use RavenDB\Documents\DocumentStore;
 use tests\RavenDB\Infrastructure\Entity\User;
 use tests\RavenDB\RemoteTestBase;
 
 class WhatChangedTest extends RemoteTestBase
 {
+    private bool $preserveDocumentPropertiesNotFoundOnModel = false;
+
+    protected function customizeStore(DocumentStore &$store): void
+    {
+        if ($this->preserveDocumentPropertiesNotFoundOnModel) {
+            $store->getConventions()->setPreserveDocumentPropertiesNotFoundOnModel(true);
+        }
+    }
+
+    public function testWhatChangedPreservesDocumentPropertiesNotFoundOnModel(): void
+    {
+        $this->preserveDocumentPropertiesNotFoundOnModel = true;
+        $store = $this->getDocumentStore();
+        try {
+            $newSession = $store->openSession();
+            try {
+                $nameAndAge = new NameAndAge();
+                $nameAndAge->setAge(5);
+                $nameAndAge->setName("Toli");
+
+                $newSession->store($nameAndAge, "users/1");
+                $newSession->saveChanges();
+            } finally {
+                $newSession->close();
+            }
+
+            $newSession = $store->openSession();
+            try {
+                $basicAge = $newSession->load(BasicAge::class, "users/1");
+
+                $this->assertEmpty($newSession->advanced()->whatChanged());
+
+                $basicAge->setAge(6);
+                $changes = $newSession->advanced()->whatChanged();
+                $this->assertCount(1, $changes['users/1']);
+                $this->assertTrue($changes['users/1']->offsetGet(0)->getChange()->isFieldChanged());
+
+                $newSession->saveChanges();
+            } finally {
+                $newSession->close();
+            }
+
+            $command = GetDocumentsCommand::forSingleDocument("users/1");
+            $store->getRequestExecutor()->execute($command);
+            $document = $command->getResult()->getResults()[0];
+            unset($document[DocumentsMetadata::KEY]);
+            $this->assertEquals(["age" => 6, "name" => "Toli"], $document);
+        } finally {
+            $store->close();
+        }
+    }
+
     public function testWhatChangedNewField(): void
     {
         $store = $this->getDocumentStore();

@@ -15,11 +15,10 @@ use RavenDB\Primitives\CleanCloseable;
 use RavenDB\Type\Duration;
 use RavenDB\Utils\TimeUtils;
 use Symfony\Component\Mime\Part\Multipart\FormDataPart;
+use Symfony\Component\Mime\Part\TextPart;
 
-// @todo: implement this
 class SingleNodeBatchCommand extends RavenCommand implements CleanCloseable
 {
-    private bool $supportsAtomicWrites = false;
     private array $attachmentStreams = [];
     private ?DocumentConventions $conventions;
     private array $commands = [];
@@ -69,9 +68,10 @@ class SingleNodeBatchCommand extends RavenCommand implements CleanCloseable
                 }
             }
         }
+
+        $this->timeout = $options?->getRequestTimeout();
     }
 
-    // @todo: remove all the comments at the moment when we figure out what we are gonna do with atomic writes - should we ignore that or implement it
     public function createRequest(ServerNode $serverNode): HttpRequestInterface
     {
         $request = new HttpRequest($this->createUrl($serverNode), HttpRequest::POST);
@@ -79,7 +79,11 @@ class SingleNodeBatchCommand extends RavenCommand implements CleanCloseable
         $commands = [];
         /** @var CommandDataInterface $command */
         foreach ($this->commands as $command) {
-            $commands[] = $command->serialize($this->conventions);
+            $json = $command->serialize($this->conventions);
+            if (!$serverNode->isSupportsAtomicClusterWrites()) {
+                unset($json['OriginalChangeVector']);
+            }
+            $commands[] = $json;
         }
 
         $options = [
@@ -95,46 +99,6 @@ class SingleNodeBatchCommand extends RavenCommand implements CleanCloseable
             $options['json']['TransactionMode'] = 'ClusterWide';
         }
 
-//        request.setEntity(new ContentProviderHttpEntity(outputStream -> {
-//            try (JsonGenerator generator = mapper.getFactory().createGenerator(outputStream)) {
-//                if (_supportsAtomicWrites == null || node.isSupportsAtomicClusterWrites() != _supportsAtomicWrites) {
-//                    _supportsAtomicWrites = node.isSupportsAtomicClusterWrites();
-//                }
-//
-//                generator.writeStartObject();
-//                generator.writeFieldName("Commands");
-//                generator.writeStartArray();
-//
-//                if (_supportsAtomicWrites) {
-//                    for (ICommandData command : _commands) {
-//                        command.serialize(generator, _conventions);
-//                    }
-//                } else {
-//                    for (ICommandData command : _commands) {
-//                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-//                        try (JsonGenerator itemGenerator = mapper.createGenerator(baos)) {
-//                            command.serialize(itemGenerator, _conventions);
-//                        }
-//
-//                        ObjectNode itemNode = (ObjectNode) mapper.readTree(baos.toByteArray());
-//                        itemNode.remove("OriginalChangeVector");
-//                        generator.writeObject(itemNode);
-//                    }
-//                }
-//
-//                generator.writeEndArray();
-//
-//                if (_mode == TransactionMode.CLUSTER_WIDE) {
-//                    generator.writeStringField("TransactionMode", "ClusterWide");
-//                }
-//
-//                generator.writeEndObject();
-//            } catch (IOException e) {
-//                throw new RuntimeException(e);
-//            }
-//        }, ContentType.APPLICATION_JSON));
-//
-
         if (!empty($this->attachmentStreams)) {
             $formFields = [
                 'main' => $this->getMapper()->serialize($options['json'], 'json')
@@ -143,40 +107,17 @@ class SingleNodeBatchCommand extends RavenCommand implements CleanCloseable
 
             $nameCounter = 1;
             foreach ($this->attachmentStreams as $stream) {
-                $partName = "attachment" . $nameCounter++;
-                $formFields[$partName] = $stream;
+                $part = $stream instanceof TextPart ? $stream : new TextPart($stream, 'utf-8', 'plain', '8bit');
+                if (!$part->getHeaders()->has('Command-Type')) {
+                    $part->getHeaders()->addTextHeader('Command-Type', 'AttachmentStream');
+                }
+                $formFields["attachment" . $nameCounter++] = $part;
             }
 
             $formData = new FormDataPart($formFields);
             $options['headers'] = $formData->getPreparedHeaders()->toArray();
             $options['body'] = $formData->bodyToIterable();
         }
-
-//        if (_attachmentStreams != null && _attachmentStreams.size() > 0) {
-//            MultipartEntityBuilder entityBuilder = MultipartEntityBuilder.create();
-//
-//            HttpEntity entity = request.getEntity();
-//
-//            try {
-//                ByteArrayOutputStream baos = new ByteArrayOutputStream();
-//                entity.writeTo(baos);
-//
-//                entityBuilder.addBinaryBody("main", new ByteArrayInputStream(baos.toByteArray()));
-//            } catch (IOException e) {
-//                throw new RavenException("Unable to serialize BatchCommand", e);
-//            }
-//
-//            int nameCounter = 1;
-//
-//            for (InputStream stream : _attachmentStreams) {
-//                InputStreamBody inputStreamBody = new InputStreamBody(stream, (String) null);
-//                FormBodyPart part = FormBodyPartBuilder.create("attachment" + nameCounter++, inputStreamBody)
-//                        .addField("Command-Type", "AttachmentStream")
-//                        .build();
-//                entityBuilder.addPart(part);
-//            }
-//            request.setEntity(entityBuilder.build());
-//        }
 
         $request->setOptions($options);
 

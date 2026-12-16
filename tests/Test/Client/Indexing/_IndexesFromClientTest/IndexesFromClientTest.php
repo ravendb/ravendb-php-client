@@ -10,6 +10,7 @@ use RavenDB\Documents\Indexes\IndexDefinition;
 use RavenDB\Documents\Indexes\IndexDefinitionArray;
 use RavenDB\Documents\Indexes\IndexingStatus;
 use RavenDB\Documents\Indexes\IndexLockMode;
+use RavenDB\Documents\Indexes\IndexPerformanceStats;
 use RavenDB\Documents\Indexes\IndexPriority;
 use RavenDB\Documents\Indexes\IndexStats;
 use RavenDB\Documents\Operations\DatabaseStatistics;
@@ -18,6 +19,7 @@ use RavenDB\Documents\Operations\Indexes\DeleteIndexOperation;
 use RavenDB\Documents\Operations\Indexes\GetIndexesOperation;
 use RavenDB\Documents\Operations\Indexes\GetIndexingStatusOperation;
 use RavenDB\Documents\Operations\Indexes\GetIndexNamesOperation;
+use RavenDB\Documents\Operations\Indexes\GetIndexPerformanceStatisticsOperation;
 use RavenDB\Documents\Operations\Indexes\GetIndexStatisticsOperation;
 use RavenDB\Documents\Operations\Indexes\GetTermsOperation;
 use RavenDB\Documents\Operations\Indexes\ResetIndexOperation;
@@ -355,6 +357,62 @@ class IndexesFromClientTest extends RemoteTestBase
             } finally {
                 $session->close();
             }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testPerformance(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                $user1 = new User();
+                $user1->setName("Fitzchak");
+                $session->store($user1);
+
+                $user2 = new User();
+                $user2->setName("Arek");
+                $session->store($user2);
+
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $stats = new QueryStatistics();
+                $session->query(User::class)
+                    ->waitForNonStaleResults()
+                    ->statistics($stats)
+                    ->whereEquals("name", "Arek")
+                    ->toList();
+                $indexName1 = $stats->getIndexName();
+
+                $session->query(User::class)
+                    ->waitForNonStaleResults()
+                    ->statistics($stats)
+                    ->whereEquals("lastName", "Arek")
+                    ->toList();
+                $indexName2 = $stats->getIndexName();
+            } finally {
+                $session->close();
+            }
+
+            $performanceStats = $store->maintenance()->send(new GetIndexPerformanceStatisticsOperation())->getArrayCopy();
+            usort($performanceStats, fn(IndexPerformanceStats $x, IndexPerformanceStats $y) => strlen($x->getName()) - strlen($y->getName()));
+            $this->assertCount(2, $performanceStats);
+            $this->assertEquals($indexName1, $performanceStats[0]->getName());
+            $this->assertNotEmpty($performanceStats[0]->getPerformance());
+
+            $this->assertEquals($indexName2, $performanceStats[1]->getName());
+            $this->assertNotEmpty($performanceStats[1]->getPerformance());
+
+            $performanceStats = $store->maintenance()->send(new GetIndexPerformanceStatisticsOperation([$indexName1]));
+            $this->assertCount(1, $performanceStats);
+            $this->assertEquals($indexName1, $performanceStats[0]->getName());
         } finally {
             $store->close();
         }

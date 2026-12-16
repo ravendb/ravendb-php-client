@@ -13,6 +13,7 @@ use RavenDB\Constants\Headers;
 use RavenDB\Documents\Operations\OperationExecutor;
 use RavenDB\Documents\Commands\Batches\BatchOptions;
 use RavenDB\Documents\Commands\Batches\IndexBatchOptions;
+use RavenDB\Documents\Commands\Batches\ReplicationBatchOptions;
 use RavenDB\Documents\Operations\SessionOperationExecutor;
 use RavenDB\Documents\Commands\Batches\BatchPatchCommandData;
 use RavenDB\Documents\Commands\Batches\CommandDataInterface;
@@ -378,7 +379,29 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
         $this->maxNumberOfRequestsPerSession = $maxNumberOfRequestsPerSession;
     }
 
-    protected bool $useOptimisticConcurrency = false;
+    private OptimisticConcurrencyMode $optimisticConcurrencyMode;
+    private bool $useOptimisticConcurrencyWasSet = false;
+    private bool $optimisticConcurrencyModeWasSet = false;
+
+    private TrackedEntitiesHolder $trackedEntities;
+
+    public function getOptimisticConcurrencyMode(): OptimisticConcurrencyMode
+    {
+        return $this->optimisticConcurrencyMode;
+    }
+
+    /**
+     * @throws IllegalStateException when useOptimisticConcurrency was already set on this session
+     */
+    public function setOptimisticConcurrencyMode(OptimisticConcurrencyMode $optimisticConcurrencyMode): void
+    {
+        if ($this->useOptimisticConcurrencyWasSet) {
+            throw new IllegalStateException("OptimisticConcurrencyMode cannot be set when UseOptimisticConcurrency was set. Please use OptimisticConcurrencyMode instead of UseOptimisticConcurrency.");
+        }
+
+        $this->optimisticConcurrencyModeWasSet = true;
+        $this->optimisticConcurrencyMode = $optimisticConcurrencyMode;
+    }
 
     /**
      * Gets value indicating whether the session should use optimistic concurrency.
@@ -386,10 +409,11 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
      * and raise ConcurrencyException
      *
      * @return bool true if optimistic concurrency should be used
+     * @deprecated use getOptimisticConcurrencyMode()
      */
     public function isUseOptimisticConcurrency(): bool
     {
-        return $this->useOptimisticConcurrency;
+        return !$this->optimisticConcurrencyMode->isNone();
     }
 
     /**
@@ -398,10 +422,40 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
      * and raise ConcurrencyException
      *
      * @param bool $useOptimisticConcurrency sets the value
+     * @throws IllegalStateException when OptimisticConcurrencyMode was already set on this session
+     * @deprecated use setOptimisticConcurrencyMode()
      */
     public function setUseOptimisticConcurrency(bool $useOptimisticConcurrency): void
     {
-        $this->useOptimisticConcurrency = $useOptimisticConcurrency;
+        if ($this->optimisticConcurrencyModeWasSet) {
+            throw new IllegalStateException("UseOptimisticConcurrency cannot be set when OptimisticConcurrencyMode was set. Please use OptimisticConcurrencyMode instead of UseOptimisticConcurrency.");
+        }
+
+        $this->useOptimisticConcurrencyWasSet = true;
+        $this->optimisticConcurrencyMode = $useOptimisticConcurrency ? OptimisticConcurrencyMode::writes() : OptimisticConcurrencyMode::none();
+    }
+
+    public function getTrackedEntitiesHolder(): TrackedEntitiesHolder
+    {
+        return $this->trackedEntities;
+    }
+
+    /**
+     * Registers an explicit optimistic concurrency check for a document, without loading it and without a remote call.
+     * The next saveChanges verifies the document against the server and throws ConcurrencyException if it no longer
+     * matches, regardless of the session's OptimisticConcurrencyMode. A non-empty change vector requires the document
+     * to still have it, an empty string asserts the document does not exist and null disables the check for this id.
+     * The registration is consumed by a successful saveChanges.
+     *
+     * @throws IllegalArgumentException
+     */
+    public function registerForConcurrencyCheck(?string $id, ?string $changeVector): void
+    {
+        if (empty($id)) {
+            throw new IllegalArgumentException("Id cannot be null or empty");
+        }
+
+        $this->trackedEntities->forceRegister($id, $changeVector);
     }
 
     // @todo: CommandDataArray
@@ -493,7 +547,18 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
 
         $this->noTracking = $options->isNoTracking();
 
-        $this->useOptimisticConcurrency = $this->requestExecutor->getConventions()->isUseOptimisticConcurrency();
+        $this->optimisticConcurrencyMode = $options->getOptimisticConcurrencyMode()
+            ?? $this->requestExecutor->getConventions()->getOptimisticConcurrencyMode();
+
+        if ($options->getOptimisticConcurrencyMode() !== null) {
+            $this->optimisticConcurrencyModeWasSet = true;
+        }
+
+        if ($this->noTracking && !$this->optimisticConcurrencyMode->isNone()) {
+            throw new IllegalStateException("OptimisticConcurrencyMode cannot be set to " . $this->optimisticConcurrencyMode . " when NoTracking is true.");
+        }
+
+        $this->trackedEntities = new TrackedEntitiesHolder($this->optimisticConcurrencyMode->isWritesAndReads());
         $this->maxNumberOfRequestsPerSession =
             $this->requestExecutor->getConventions()->getMaxNumberOfRequestsPerSession();
 
@@ -815,6 +880,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
                     $this->includedDocumentsById->offsetUnset($id);
                 }
                 $this->documentsByEntity->put($docInfo->getEntity(), $docInfo);
+                $this->trackedEntities->set($id, $docInfo->getChangeVector());
             }
 
             return $docInfo->getEntity();
@@ -830,6 +896,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
                 unset($this->includedDocumentsById[$id]);
                 $this->documentsById->add($docInfo);
                 $this->documentsByEntity->put($docInfo->getEntity(), $docInfo);
+                $this->trackedEntities->set($id, $docInfo->getChangeVector());
             }
 
             return $docInfo->getEntity();
@@ -852,6 +919,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
 
             $this->documentsById->add($newDocumentInfo);
             $this->documentsByEntity->put($entity, $newDocumentInfo);
+            $this->trackedEntities->set($id, $changeVector);
         }
 
         return $entity;
@@ -920,6 +988,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
             }
         }
         $this->knownMissingIds[] = $value->getId();
+        $this->trackedEntities->tryUpdate($value->getId(), $value->getChangeVector());
     }
 
     /**
@@ -953,10 +1022,13 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
 
             $this->documentsById->remove($id);
             $changeVector = $documentInfo->getChangeVector();
+            $this->trackedEntities->tryUpdate($id, $changeVector);
+        } else {
+            $this->trackedEntities->tryRemove($id);
         }
 
         $this->knownMissingIds[] = $id;
-        $changeVector = $this->isUseOptimisticConcurrency() ? $changeVector : null;
+        $changeVector = $this->optimisticConcurrencyMode->isNone() ? null : $changeVector;
         if ($this->countersByDocId !== null) {
             if (array_key_exists($id, $this->countersByDocId)) {
                 unset($this->countersByDocId[$id]);
@@ -1121,6 +1193,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
         if ($id != null) {
             $this->documentsById->add($documentInfo);
         }
+        $this->trackedEntities->tryAdd($id, $changeVector);
     }
 
     /**
@@ -1169,6 +1242,8 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
             $deferredCommand->onBeforeSaveChanges($this);
         }
 
+        $this->trackedEntities->prepareForEntitiesTrack($result);
+
         return $result;
     }
 
@@ -1178,8 +1253,8 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
             return;
         }
 
-        if ($this->isUseOptimisticConcurrency()) {
-            throw new IllegalStateException("useOptimisticConcurrency is not supported with TransactionMode set to " . TransactionMode::CLUSTER_WIDE);
+        if (!$this->optimisticConcurrencyMode->isNone()) {
+            throw new IllegalStateException("OptimisticConcurrencyMode is not supported with TransactionMode set to " . TransactionMode::CLUSTER_WIDE);
         }
 
         /** @var  CommandDataInterface $commandData */
@@ -1194,6 +1269,8 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
                 case CommandType::COMPARE_EXCHANGE_DELETE :
                 case CommandType::COMPARE_EXCHANGE_PUT :
                     break;
+                case CommandType::BATCH_TRACK_CHANGES :
+                    throw new IllegalStateException("registerForConcurrencyCheck is not supported when using a cluster transaction.");
                 default:
                     throw new IllegalStateException("The command '" . $commandData->getType()->getValue() . "' is not supported in a cluster session.");
             }
@@ -1320,8 +1397,12 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
                         $result->getOnSuccess()->removeDocumentById($documentInfo->getId());
                     }
 
-                    if (!$this->useOptimisticConcurrency) {
+                    if ($this->optimisticConcurrencyMode->isNone()) {
                         $changeVector = null;
+                    }
+
+                    if ($changeVector !== null) {
+                        $result->addIdAlreadyCheckedForConcurrency($documentInfo->getId());
                     }
 
                     $this->onBeforeDeleteInvoke(new BeforeDeleteEventArgs($this, $documentInfo->getId(), $documentInfo->getEntity()));
@@ -1405,7 +1486,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
                 $result->getOnSuccess()->updateEntityDocumentInfo($entity->getValue(), $document);
 
                 $changeVector = null;
-                if ($this->useOptimisticConcurrency) {
+                if (!$this->optimisticConcurrencyMode->isNone()) {
                     if (!$entity->getValue()->getConcurrencyCheckMode()->isDisabled()) {
                         // if the user didn't provide a change vector, we'll test for an empty one
                         $changeVector = $entity->getValue()->getChangeVector() ?? "";
@@ -1429,6 +1510,10 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
                             $forceRevisionCreationStrategy = $creationStrategy;
                         }
                     }
+                }
+
+                if ($changeVector !== null) {
+                    $result->addIdAlreadyCheckedForConcurrency($entity->getValue()->getId());
                 }
 
                 $result->addSessionCommand(
@@ -1609,27 +1694,22 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
         return $this->isEntityChanged($document, $documentInfo);
     }
 
-//    public void waitForReplicationAfterSaveChanges() {
-//        waitForReplicationAfterSaveChanges(options -> {
-//        });
-//    }
-//
-//    public void waitForReplicationAfterSaveChanges(Consumer<ReplicationWaitOptsBuilder> options) {
-//        ReplicationWaitOptsBuilder builder = new ReplicationWaitOptsBuilder();
-//        options.accept(builder);
-//
-//        BatchOptions builderOptions = builder.getOptions();
-//        ReplicationBatchOptions replicationOptions = builderOptions.getReplicationOptions();
-//        if (replicationOptions == null) {
-//            builderOptions.setReplicationOptions(replicationOptions = new ReplicationBatchOptions());
-//        }
-//
-//        if (replicationOptions.getWaitForReplicasTimeout() == null) {
-//            replicationOptions.setWaitForReplicasTimeout(getConventions().getWaitForReplicationAfterSaveChangesTimeout());
-//        }
-//
-//        replicationOptions.setWaitForReplicas(true);
-//    }
+    public function waitForReplicationAfterSaveChanges(?Closure $options = null): void
+    {
+        $replicationOptions = new ReplicationBatchOptions();
+        $replicationOptions->setWaitForReplicas(true);
+        $replicationOptions->setNumberOfReplicasToWaitFor(1);
+        $replicationOptions->setWaitForReplicasTimeout($this->getConventions()->getWaitForReplicationAfterSaveChangesTimeout());
+
+        if ($options) {
+            $options(new ReplicationWaitOptsBuilder($replicationOptions));
+        }
+
+        if ($this->saveChangesOptions == null) {
+            $this->saveChangesOptions = new BatchOptions();
+        }
+        $this->saveChangesOptions->setReplicationOptions($replicationOptions);
+    }
 
 //    public function waitForIndexesAfterSaveChanges(): void
 //    {
@@ -1717,6 +1797,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
             if (array_key_exists($documentInfo->getId(), $this->timeSeriesByDocId)) {
                 unset($this->timeSeriesByDocId[$documentInfo->getId()]);
             }
+            $this->trackedEntities->tryRemove($documentInfo->getId());
         }
         $this->deletedEntities->evict($entity);
         $this->entityToJson->removeFromMissing($entity);
@@ -1741,6 +1822,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
         $this->clearClusterSession();
 //        $this->pendingLazyOperations->clear();
         $this->entityToJson->clear();
+        $this->trackedEntities->clear();
     }
 
     /**
@@ -1891,6 +1973,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
         }
 
         $this->knownMissingIds[] = $id;
+        $this->trackedEntities->tryAdd($id, '');
     }
 
     private function _registerMissingIds(StringArray $ids): void
@@ -1900,6 +1983,9 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
         }
 
         $this->knownMissingIds = array_merge($this->knownMissingIds, $ids->getArrayCopy());
+        foreach ($ids as $id) {
+            $this->trackedEntities->tryAdd($id, '');
+        }
     }
 
     public function registerIncludes(array $includes): void
@@ -1919,6 +2005,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
             }
 
             $this->includedDocumentsById->offsetSet($newDocumentInfo->getId(), $newDocumentInfo);
+            $this->trackedEntities->tryAdd($newDocumentInfo->getId(), $newDocumentInfo->getChangeVector());
         }
     }
 
@@ -2761,6 +2848,8 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
         if ($documentInfoById != null) {
             $documentInfoById->setEntity($entity);
         }
+
+        $this->trackedEntities->tryUpdate($documentInfo->getId(), $documentInfo->getChangeVector());
     }
 
     protected static function getOperationResult(?string $className, mixed $result): mixed
@@ -2984,42 +3073,6 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
 //            public void clearDeletedEntities() {
 //                _clearDeletedEntities = true;
 //            }
-//        }
-//    }
-//
-//
-//    public class ReplicationWaitOptsBuilder {
-//
-//        private BatchOptions getOptions() {
-//            if (InMemoryDocumentSessionOperations.this._saveChangesOptions == null) {
-//                InMemoryDocumentSessionOperations.this._saveChangesOptions = new BatchOptions();
-//            }
-//
-//            if (InMemoryDocumentSessionOperations.this._saveChangesOptions.getReplicationOptions() == null) {
-//                InMemoryDocumentSessionOperations.this._saveChangesOptions.setReplicationOptions(new ReplicationBatchOptions());
-//            }
-//
-//            return InMemoryDocumentSessionOperations.this._saveChangesOptions;
-//        }
-//
-//        public ReplicationWaitOptsBuilder withTimeout(Duration timeout) {
-//            getOptions().getReplicationOptions().setWaitForReplicasTimeout(timeout);
-//            return this;
-//        }
-//
-//        public ReplicationWaitOptsBuilder throwOnTimeout(boolean shouldThrow) {
-//            getOptions().getReplicationOptions().setThrowOnTimeoutInWaitForReplicas(shouldThrow);
-//            return this;
-//        }
-//
-//        public ReplicationWaitOptsBuilder numberOfReplicas(int replicas) {
-//            getOptions().getReplicationOptions().setNumberOfReplicasToWaitFor(replicas);
-//            return this;
-//        }
-//
-//        public ReplicationWaitOptsBuilder majority(boolean waitForMajority) {
-//            getOptions().getReplicationOptions().setMajority(waitForMajority);
-//            return this;
 //        }
 //    }
 

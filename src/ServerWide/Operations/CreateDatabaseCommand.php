@@ -14,6 +14,7 @@ use RavenDB\Http\VoidRavenCommand;
 use RavenDB\ServerWide\DatabaseRecord;
 use RavenDB\ServerWide\Operations\DatabasePutResult;
 use RavenDB\Utils\RaftIdGenerator;
+use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 
 class CreateDatabaseCommand extends RavenCommand implements RaftCommandInterface
 {
@@ -52,10 +53,15 @@ class CreateDatabaseCommand extends RavenCommand implements RaftCommandInterface
 
     public function createRequest(ServerNode $serverNode): HttpRequestInterface
     {
-        $databaseDocument = $this->getMapper()->normalize($this->databaseRecord, 'json');
+        $databaseDocument = $this->getMapper()->normalize(
+            $this->databaseRecord,
+            'json',
+            [AbstractObjectNormalizer::PRESERVE_EMPTY_OBJECTS => true]
+        );
+        $databaseDocument['Settings'] = $databaseDocument['Settings'] ?: new \stdClass();
 
         $options = [
-            'json' => $databaseDocument,
+            'body' => json_encode($databaseDocument, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
             'headers' => [
                 'Content-Type' => 'application/json'
             ]

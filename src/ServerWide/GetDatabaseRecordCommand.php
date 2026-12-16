@@ -41,6 +41,25 @@ class GetDatabaseRecordCommand extends RavenCommand
             return;
         }
 
-        $this->result = $this->getMapper()->deserialize($response, $this->getResultClass(), 'json');
+        $record = $this->getMapper()->deserialize($response, $this->getResultClass(), 'json');
+
+        foreach (get_object_vars(json_decode($response)) as $name => $value) {
+            $value = self::keepEmptyObjects($value);
+            if (is_array($value) && $value && method_exists($record, 'get' . $name) && is_array($record->{'get' . $name}())) {
+                $record->{'set' . $name}($value);
+            }
+        }
+
+        $this->result = $record;
+    }
+
+    private static function keepEmptyObjects(mixed $value): mixed
+    {
+        if ($value instanceof \stdClass) {
+            $properties = get_object_vars($value);
+            return $properties ? array_map(self::keepEmptyObjects(...), $properties) : $value;
+        }
+
+        return is_array($value) ? array_map(self::keepEmptyObjects(...), $value) : $value;
     }
 }

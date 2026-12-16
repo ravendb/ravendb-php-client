@@ -17,6 +17,9 @@ class BuildNumber
     #[SerializedName("FullVersion")]
     private ?string $fullVersion = null;
 
+    #[SerializedName("AssemblyVersion")]
+    private ?string $assemblyVersion = null;
+
     public function getProductVersion(): ?string
     {
         return $this->productVersion;
@@ -55,5 +58,15 @@ class BuildNumber
     public function setFullVersion(?string $fullVersion): void
     {
         $this->fullVersion = $fullVersion;
+    }
+
+    public function getAssemblyVersion(): ?string
+    {
+        return $this->assemblyVersion;
+    }
+
+    public function setAssemblyVersion(?string $assemblyVersion): void
+    {
+        $this->assemblyVersion = $assemblyVersion;
     }
 }

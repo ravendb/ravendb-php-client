@@ -8,10 +8,12 @@ use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Exceptions\IllegalStateException;
 use RavenDB\Extensions\EntityMapper;
+use RavenDB\Extensions\UnitEnumNormalizer;
 use Symfony\Component\Serializer\Exception\ExceptionInterface;
 use Symfony\Component\Serializer\Serializer;
 
 use Ds\Map as DSMap;
+use stdClass;
 use Throwable;
 
 // @todo: rewrite this class
@@ -56,6 +58,10 @@ class EntityToJson
 
         $document = $this->convertEntityToJsonInternal($entity, $this->session->getConventions(), $documentInfo);
 
+        if ($this->missingDictionary->hasKey($entity)) {
+            $document += $this->missingDictionary->get($entity);
+        }
+
         if ($documentInfo != null) {
             $this->session->onAfterConversionToDocumentInvoke($documentInfo->getId(), $entity,$document);
         }
@@ -71,12 +77,14 @@ class EntityToJson
     ) {
         $mapper = $conventions->getEntityMapper();
 
-        $jsonNode = $mapper->normalize($entity);
+        $jsonNode = $mapper->normalize($entity, null, [
+            UnitEnumNormalizer::SAVE_ENUMS_AS_INTEGERS => $conventions->isSaveEnumsAsIntegers()
+        ]);
 
         self::writeMetadata($mapper, $jsonNode, $documentInfo);
 
         if ($removeIdentityProperty) {
-            self::tryRemoveIdentityProperty($jsonNode, get_class($entity), $conventions);
+            self::tryRemoveIdentityProperty($jsonNode, get_class($entity), $conventions, $entity instanceof stdClass);
         }
 
         return $jsonNode;
@@ -166,8 +174,16 @@ class EntityToJson
                 }
             }
 
+            if ($entity == $defaultValue && $entityType === stdClass::class) {
+                $entity = (object) array_diff_key($document, [DocumentsMetadata::KEY => null]);
+            }
+
             if ($entity == $defaultValue) {
                 $entity = $this->session->getConventions()->getEntityMapper()->denormalize($document, $entityType, 'json');
+            }
+
+            if ($trackEntity && $this->session->getConventions()->isPreserveDocumentPropertiesNotFoundOnModel()) {
+                $this->registerMissingProperties($entity, $document);
             }
 
             $projectionNode = array_key_exists(DocumentsMetadata::PROJECTION, $document) ? $document[DocumentsMetadata::PROJECTION] : null;
@@ -215,11 +231,15 @@ class EntityToJson
         }
     }
 
-    private static function tryRemoveIdentityProperty(array &$document, string $className, DocumentConventions $conventions): bool
+    private static function tryRemoveIdentityProperty(array &$document, string $className, DocumentConventions $conventions, bool $isDynamicObject): bool
     {
         $identityProperty = $conventions->getIdentityProperty($className);
 
         if ($identityProperty == null) {
+            if ($conventions->isAddIdFieldToDynamicObjects() && $isDynamicObject) {
+                unset($document['Id']);
+                return true;
+            }
             return false;
         }
 
@@ -263,6 +283,16 @@ class EntityToJson
             return $entity;
         } catch (Throwable $e) {
             throw new IllegalStateException('Could not convert document ' . $id . ' to entity of type ' . $entityClass, $e);
+        }
+    }
+
+    private function registerMissingProperties(object $entity, array $document): void
+    {
+        $entityProperties = $this->session->getConventions()->getEntityMapper()->normalize($entity);
+        $missing = array_diff_key($document, $entityProperties, [DocumentsMetadata::KEY => null]);
+
+        if (!empty($missing)) {
+            $this->missingDictionary->put($entity, $missing);
         }
     }
 

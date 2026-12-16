@@ -5,7 +5,7 @@ namespace RavenDB\Documents\Operations;
 use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Http\RavenCommand;
 
-class GetDetailedCollectionStatisticsOperation
+class GetDetailedCollectionStatisticsOperation implements MaintenanceOperationInterface
 {
     public function getCommand(DocumentConventions $conventions): RavenCommand
     {

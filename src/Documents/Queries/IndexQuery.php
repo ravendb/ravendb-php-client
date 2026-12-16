@@ -15,6 +15,7 @@ class IndexQuery extends IndexQueryWithParameters
     }
 
     private bool $disableCaching = false;
+    private bool $skipStatistics = false;
 
     /**
      * Indicates if query results should be read from cache (if cached previously) or added to cache (if there were no cached items prior)
@@ -34,6 +35,16 @@ class IndexQuery extends IndexQueryWithParameters
         $this->disableCaching = $disableCaching;
     }
 
+    public function isSkipStatistics(): bool
+    {
+        return $this->skipStatistics;
+    }
+
+    public function setSkipStatistics(bool $skipStatistics): void
+    {
+        $this->skipStatistics = $skipStatistics;
+    }
+
     public function getQueryHash(EntityMapper $serializer): string
     {
         $hasher = new HashCalculator();
@@ -41,6 +52,7 @@ class IndexQuery extends IndexQueryWithParameters
             $hasher->write($this->getQuery());
             $hasher->write($this->isWaitForNonStaleResults());
             $hasher->write($this->isSkipDuplicateChecking());
+            $hasher->write($this->skipStatistics);
             $hasher->write($this->getWaitForNonStaleResultsTimeout() ? $this->getWaitForNonStaleResultsTimeout()->toMillis() : 0);
             $hasher->write($this->getStart());
             $hasher->write($this->getPageSize());
@@ -60,7 +72,8 @@ class IndexQuery extends IndexQueryWithParameters
         /** @var IndexQuery $that */
         $that = $o;
 
-        return $this->disableCaching == $that->disableCaching;
+        return $this->disableCaching == $that->disableCaching
+            && $this->skipStatistics == $that->skipStatistics;
     }
 
 //    @todo: ignore this method

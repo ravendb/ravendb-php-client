@@ -17,6 +17,8 @@ class SaveChangesData
     private array $entities = [];
     private ?BatchOptions $options;
     private ActionsToRunOnSuccess $onSuccess;
+    /** @var array<string, bool> lower-cased ids whose own PUT/DELETE carries a change vector */
+    private array $idsAlreadyCheckedForConcurrency = [];
 
     public function __construct(InMemoryDocumentSessionOperations $session)
     {
@@ -55,6 +57,21 @@ class SaveChangesData
     public function addSessionCommand($command): void
     {
         $this->sessionCommands[] = $command;
+    }
+
+    public function insertSessionCommandAtStart($command): void
+    {
+        array_unshift($this->sessionCommands, $command);
+    }
+
+    public function getIdsAlreadyCheckedForConcurrency(): array
+    {
+        return $this->idsAlreadyCheckedForConcurrency;
+    }
+
+    public function addIdAlreadyCheckedForConcurrency(string $id): void
+    {
+        $this->idsAlreadyCheckedForConcurrency[strtolower($id)] = true;
     }
 
     public function getEntities(): array

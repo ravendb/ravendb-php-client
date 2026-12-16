@@ -194,6 +194,7 @@ class RequestExecutor implements CleanCloseable
 
 
     protected int $topologyEtag = -2;
+    protected ?string $topologyHash = null;
 
     public function getTopologyEtag(): int
     {
@@ -330,7 +331,16 @@ class RequestExecutor implements CleanCloseable
             }
         }
 
-        return new HttpClient($clientOptions);
+        $createHttpClient = $this->conventions->getCreateHttpClient();
+        if ($createHttpClient !== null) {
+            return $createHttpClient($clientOptions);
+        }
+
+        return new HttpClient(
+            $clientOptions,
+            $this->conventions->isUseHttpCompression() ? $this->conventions->getHttpCompressionAlgorithm() : null,
+            $this->conventions->isUseHttpDecompression()
+        );
     }
 
 //    private function getHttpClientName(): string
@@ -543,6 +553,8 @@ class RequestExecutor implements CleanCloseable
 
                 $this->execute($command, null, $options);
                 $topology = $command->getResult();
+
+                $this->trySavingTopologyToCache($topology);
 
                 if ($this->nodeSelector == null) {
                     $this->nodeSelector = new NodeSelector($topology, $this->timerClock());
@@ -911,6 +923,9 @@ class RequestExecutor implements CleanCloseable
     protected function firstTopologyUpdate(UrlArray $inputUrls, ?string $applicationIdentifier = null): void
     {
         $initialUrls = $this->validateUrls($inputUrls, $this->authOptions);
+        $this->topologyHash = TopologyLocalCache::getTopologyHash(
+            array_map(fn(Url $url) => $url->getValue(), $initialUrls->getArrayCopy())
+        );
 
         $list = [];
 
@@ -951,6 +966,10 @@ class RequestExecutor implements CleanCloseable
                 }
             }
 
+            if ($this->tryLoadTopologyFromCache()) {
+                return;
+            }
+
             $topology = new Topology();
             $topology->setEtag($this->topologyEtag);
 
@@ -982,6 +1001,30 @@ class RequestExecutor implements CleanCloseable
                 $details[] = $url . ' -> ' . ($exception != null ? $exception->getMessage() : '');
             }
             $this->throwExceptions(implode(", ", $details));
+    }
+
+    protected function getTopologyCacheFileName(): string
+    {
+        return $this->databaseName . '.' . $this->topologyHash . '.' . TopologyLocalCache::DATABASE_EXTENSION;
+    }
+
+    protected function trySavingTopologyToCache(?Topology $topology): void
+    {
+        if ($this->topologyHash !== null) {
+            TopologyLocalCache::trySaving($this->getTopologyCacheFileName(), $topology, $this->conventions);
+        }
+    }
+
+    private function tryLoadTopologyFromCache(): bool
+    {
+        $cachedTopology = TopologyLocalCache::tryLoad($this->getTopologyCacheFileName(), $this->conventions);
+        if ($cachedTopology === null) {
+            return false;
+        }
+
+        $this->nodeSelector = new NodeSelector($cachedTopology);
+        $this->topologyEtag = self::$INITIAL_TOPOLOGY_ETAG;
+        return true;
     }
 
     protected function throwExceptions(?string $details): void

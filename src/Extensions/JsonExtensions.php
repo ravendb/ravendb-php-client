@@ -60,6 +60,7 @@ class JsonExtensions
             new ExtendedObjectArrayNormalizer(),
             new ValueObjectNormalizer(),
             new DurationNormalizer(),
+            new UnitEnumNormalizer(),
             new DateTimeNormalizer([
                 DateTimeNormalizer::FORMAT_KEY => 'Y-m-d\TH:i:s.v0000\Z',
                 DateTimeNormalizer::TIMEZONE_KEY => null
@@ -125,6 +126,10 @@ class JsonExtensions
 
         if ($query->isSkipDuplicateChecking()) {
             $data["SkipDuplicateChecking"] = $query->isSkipDuplicateChecking();
+        }
+
+        if ($query->isSkipStatistics()) {
+            $data["SkipStatistics"] = true;
         }
 
         $data["QueryParameters"] = [];

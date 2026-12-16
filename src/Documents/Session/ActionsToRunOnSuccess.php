@@ -55,6 +55,7 @@ class ActionsToRunOnSuccess
 
         $this->session->deferredCommands = [];
         $this->session->deferredCommandsMap->clear();
+        $this->session->getTrackedEntitiesHolder()->clearForcedRegistrations();
     }
 
     public function clearDeletedEntities(): void

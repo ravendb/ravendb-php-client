@@ -36,6 +36,16 @@ class PutCompareExchangeCommandData implements CommandDataInterface
         return $this->changeVector;
     }
 
+    public function getIndex(): ?int
+    {
+        return $this->index;
+    }
+
+    public function getDocument(): ?array
+    {
+        return $this->document;
+    }
+
     public function getType(): CommandType
     {
         return CommandType::compareExchangePut();

@@ -2,10 +2,23 @@
 
 namespace RavenDB\Documents\Commands\Batches;
 
+use RavenDB\Type\Duration;
+
 class BatchOptions
 {
+    private ?Duration $requestTimeout = null;
     private ?ReplicationBatchOptions $replicationOptions = null;
     private ?IndexBatchOptions $indexOptions = null;
+
+    public function getRequestTimeout(): ?Duration
+    {
+        return $this->requestTimeout;
+    }
+
+    public function setRequestTimeout(?Duration $requestTimeout): void
+    {
+        $this->requestTimeout = $requestTimeout;
+    }
 
     public function getReplicationOptions(): ?ReplicationBatchOptions
     {

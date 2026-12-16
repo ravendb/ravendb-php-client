@@ -232,12 +232,12 @@ class ExceptionDispatcher
         }
 
         $expectedChangeVectorNode = array_key_exists('ExpectedChangeVector', $json) ? strval($json['ExpectedChangeVector']) : null;
-        if ($expectedChangeVectorNode != null) {
+        if ($expectedChangeVectorNode !== null) {
             $concurrencyException->setExpectedChangeVector($expectedChangeVectorNode);
         }
 
         $actualChangeVectorNode = array_key_exists('ActualChangeVector', $json) ? strval($json['ActualChangeVector']) : null;
-        if ($actualChangeVectorNode != null) {
+        if ($actualChangeVectorNode !== null) {
             $concurrencyException->setActualChangeVector($actualChangeVectorNode);
         }
 

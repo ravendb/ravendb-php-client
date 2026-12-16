@@ -100,6 +100,9 @@ class PatchTest extends RemoteTestBase
                 $session->saveChanges();
 
                 $this->assertEquals(1, $session->query(User::class)->countLazily()->getValue());
+                $this->assertEquals(1, $session->query(User::class)->longCountLazily()->getValue());
+                $this->assertTrue($session->query(User::class)->any());
+                $this->assertFalse($session->query(User::class)->whereEquals("name", "Missing")->any());
             } finally {
                 $session->close();
             }

@@ -10,6 +10,7 @@ class NextBackup
     private ?Duration $timeSpan = null;
     private ?DateTime $dateTime = null;
     private bool $isFull = false;
+    private ?DateTime $originalBackupTime = null;
 
     public function getTimeSpan(): ?Duration
     {
@@ -39,5 +40,15 @@ class NextBackup
     public function setIsFull(bool $isFull): void
     {
         $this->isFull = $isFull;
+    }
+
+    public function getOriginalBackupTime(): ?DateTime
+    {
+        return $this->originalBackupTime;
+    }
+
+    public function setOriginalBackupTime(?DateTime $originalBackupTime): void
+    {
+        $this->originalBackupTime = $originalBackupTime;
     }
 }

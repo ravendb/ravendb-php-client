@@ -71,11 +71,11 @@ class PatchRequest
         return $request;
     }
 
-    public function serialize(EntityMapper $entityMapper): array
+    public function serialize(EntityMapper $entityMapper, array $context = []): array
     {
         $data = [];
         $data['Script'] = $this->script;
-        $data['Values'] = $this->values->isNotEmpty() ? $entityMapper->normalize($this->values) : null;
+        $data['Values'] = $this->values->isNotEmpty() ? $entityMapper->normalize($this->values, null, $context) : null;
         return $data;
     }
 }

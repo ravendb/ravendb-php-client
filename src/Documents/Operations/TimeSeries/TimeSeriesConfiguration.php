@@ -62,7 +62,7 @@ class TimeSeriesConfiguration
 
     public function getNamedValues(): ?array
     {
-        return $this->namedValues->getArrayCopy();
+        return count($this->namedValues) ? $this->namedValues->getArrayCopy() : null;
     }
 
     public function setNamedValues(null|array $namedValues): void

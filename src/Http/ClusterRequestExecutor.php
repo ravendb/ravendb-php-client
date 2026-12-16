@@ -174,6 +174,8 @@ class ClusterRequestExecutor extends RequestExecutor
                 $newTopology->setNodes($nodes);
                 $newTopology->setEtag($results->getEtag());
 
+                $this->trySavingTopologyToCache($newTopology);
+
                 if ($this->nodeSelector == null) {
                     $this->nodeSelector = new NodeSelector($newTopology, $this->timerClock());
 
@@ -208,6 +210,11 @@ class ClusterRequestExecutor extends RequestExecutor
     /**
      * @throws IllegalStateException
      */
+    protected function getTopologyCacheFileName(): string
+    {
+        return $this->topologyHash . '.' . TopologyLocalCache::CLUSTER_EXTENSION;
+    }
+
     protected function throwExceptions(?string $details): void {
         throw new IllegalStateException("Failed to retrieve cluster topology from all known nodes" . PHP_EOL . $details);
     }

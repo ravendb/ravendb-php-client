@@ -24,6 +24,7 @@ class QueryStatistics
     private ?DateTimeInterface $lastQueryTime = null;
     private ?int $resultEtag = null;
     private ?string $nodeTag = null;
+    private bool $requestedByUser = false;
 
     /**
      * Whether the query returned potentially stale results
@@ -182,5 +183,15 @@ class QueryStatistics
         $this->lastQueryTime = $qr->getLastQueryTime();
         $this->resultEtag = $qr->getResultEtag();
         $this->nodeTag = $qr->getNodeTag();
+    }
+
+    public function isRequestedByUser(): bool
+    {
+        return $this->requestedByUser;
+    }
+
+    public function setRequestedByUser(bool $requestedByUser): void
+    {
+        $this->requestedByUser = $requestedByUser;
     }
 }

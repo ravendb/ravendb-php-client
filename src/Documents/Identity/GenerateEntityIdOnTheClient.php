@@ -3,6 +3,7 @@
 namespace RavenDB\Documents\Identity;
 
 use RavenDB\Type\StringArray;
+use stdClass;
 use Throwable;
 use InvalidArgumentException;
 
@@ -112,6 +113,18 @@ class GenerateEntityIdOnTheClient
      */
     public function generateDocumentKeyForStorage(object $entity): string
     {
+        if ($this->conventions->isAddIdFieldToDynamicObjects() && $entity instanceof stdClass) {
+            if (isset($entity->Id) && is_string($entity->Id)) {
+                return $entity->Id;
+            }
+
+            $id = call_user_func($this->generateId, $entity);
+            if ($id != null) {
+                $entity->Id = $id;
+            }
+            return $id;
+        }
+
         $id = $this->getOrGenerateDocumentId($entity);
         $this->trySetIdentity($entity, $id);
         return $id;
@@ -135,6 +148,9 @@ class GenerateEntityIdOnTheClient
         $identityProperty = $this->conventions->getIdentityProperty($entityType);
 
         if ($identityProperty == null) {
+            if ($this->conventions->isAddIdFieldToDynamicObjects() && $entity instanceof stdClass) {
+                $entity->Id = $id;
+            }
             return;
         }
 

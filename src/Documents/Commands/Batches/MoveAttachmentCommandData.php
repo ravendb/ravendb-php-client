@@ -55,6 +55,16 @@ class MoveAttachmentCommandData implements CommandDataInterface
         return $this->changeVector;
     }
 
+    public function getDestinationId(): ?string
+    {
+        return $this->destinationId;
+    }
+
+    public function getDestinationName(): ?string
+    {
+        return $this->destinationName;
+    }
+
     public function getType(): ?CommandType
     {
         return CommandType::attachmentMove();

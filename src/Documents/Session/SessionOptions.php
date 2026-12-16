@@ -2,12 +2,14 @@
 
 namespace RavenDB\Documents\Session;
 
+use RavenDB\Exceptions\IllegalStateException;
 use RavenDB\Http\RequestExecutor;
 
 class SessionOptions
 {
     private ?string $database = null;
     private bool $noTracking = false;
+    private ?OptimisticConcurrencyMode $optimisticConcurrencyMode = null;
     private bool $noCaching = false;
     private ?RequestExecutor $requestExecutor = null;
     private TransactionMode $transactionMode;
@@ -35,7 +37,36 @@ class SessionOptions
 
     public function setNoTracking(bool $noTracking): void
     {
+        if ($noTracking && $this->optimisticConcurrencyMode !== null && !$this->optimisticConcurrencyMode->isNone()) {
+            throw new IllegalStateException("NoTracking cannot be set to true when OptimisticConcurrencyMode is " . $this->optimisticConcurrencyMode . ".");
+        }
+
         $this->noTracking = $noTracking;
+    }
+
+    public function getOptimisticConcurrencyMode(): ?OptimisticConcurrencyMode
+    {
+        return $this->optimisticConcurrencyMode;
+    }
+
+    /**
+     * Overrides DocumentConventions::getOptimisticConcurrencyMode() for this session.
+     *
+     * @throws IllegalStateException when the mode is not None and the session is cluster-wide or NoTracking
+     */
+    public function setOptimisticConcurrencyMode(?OptimisticConcurrencyMode $optimisticConcurrencyMode): void
+    {
+        if ($optimisticConcurrencyMode !== null && !$optimisticConcurrencyMode->isNone()) {
+            if ($this->transactionMode->isClusterWide()) {
+                throw new IllegalStateException("OptimisticConcurrencyMode cannot be set to " . $optimisticConcurrencyMode . " when TransactionMode is ClusterWide.");
+            }
+
+            if ($this->noTracking) {
+                throw new IllegalStateException("OptimisticConcurrencyMode cannot be set to " . $optimisticConcurrencyMode . " when NoTracking is true.");
+            }
+        }
+
+        $this->optimisticConcurrencyMode = $optimisticConcurrencyMode;
     }
 
     public function isNoCaching(): bool
@@ -65,6 +96,10 @@ class SessionOptions
 
     public function setTransactionMode(TransactionMode $transactionMode): void
     {
+        if ($transactionMode->isClusterWide() && $this->optimisticConcurrencyMode !== null && !$this->optimisticConcurrencyMode->isNone()) {
+            throw new IllegalStateException("OptimisticConcurrencyMode cannot be set to " . $this->optimisticConcurrencyMode . " when TransactionMode is ClusterWide.");
+        }
+
         $this->transactionMode = $transactionMode;
     }
 

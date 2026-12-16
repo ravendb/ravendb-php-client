@@ -6,6 +6,7 @@ use Exception;
 use InvalidArgumentException;
 use RavenDB\Extensions\JsonExtensions;
 use RavenDB\Http\HttpClientInterface;
+use RavenDB\Http\HttpCompressionAlgorithm;
 use RavenDB\Http\HttpRequestInterface;
 use RavenDB\Http\HttpResponseInterface;
 
@@ -21,8 +22,11 @@ class HttpClient implements HttpClientInterface
 
     private array $clientOptions;
 
-    public function __construct(array $options = [])
-    {
+    public function __construct(
+        array $options = [],
+        private ?HttpCompressionAlgorithm $requestCompression = null,
+        private bool $useDecompression = true
+    ) {
         $this->clientOptions = $options;
     }
 
@@ -47,6 +51,7 @@ class HttpClient implements HttpClientInterface
         }
 
         $this->updateRequestBody($options);
+        $this->applyCompression($options);
 
 //        print_r($request->getUrl());
 //        if (array_key_exists('body', $options)) {
@@ -78,6 +83,21 @@ class HttpClient implements HttpClientInterface
             $options['body'] = $json;
             $options['headers']['Content-type'] = 'application/json; charset=utf8';
         }
+    }
+
+    private function applyCompression(array &$options): void
+    {
+        if (!$this->useDecompression) {
+            $options['headers']['Accept-Encoding'] = 'identity';
+        }
+
+        $body = $options['body'] ?? null;
+        if ($this->requestCompression === null || !is_string($body) || $body === '') {
+            return;
+        }
+
+        $options['body'] = $this->requestCompression->compress($body);
+        $options['headers']['Content-Encoding'] = $this->requestCompression->getContentEncoding();
     }
 
     public static function useProxy(string $proxy): void

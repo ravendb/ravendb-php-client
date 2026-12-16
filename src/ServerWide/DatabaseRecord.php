@@ -2,19 +2,20 @@
 
 namespace RavenDB\ServerWide;
 
-use RavenDB\Documents\Indexes\AutoIndexDefinition;
+use RavenDB\Documents\Indexes\Analysis\AnalyzerDefinitionArray;
 use RavenDB\Documents\Indexes\AutoIndexDefinitionMap;
 use RavenDB\Documents\Indexes\RollingIndex;
 use RavenDB\Documents\Indexes\RollingIndexArray;
+use RavenDB\Documents\Operations\Configuration\ClientConfiguration;
+use RavenDB\Documents\Operations\Expiration\ExpirationConfiguration;
+use RavenDB\Documents\Operations\Refresh\RefreshConfiguration;
 use RavenDB\Documents\Operations\Revisions\RevisionsCollectionConfiguration;
 use RavenDB\Documents\Operations\Revisions\RevisionsConfiguration;
 use RavenDB\Documents\Operations\TimeSeries\TimeSeriesConfiguration;
-
+use RavenDB\Documents\Queries\Sorting\SorterDefinitionArray;
+use Symfony\Component\Serializer\Attribute\Ignore;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
-// @todo: Add serialized names to properties
-
-// !status: IN PROGRESS
 class DatabaseRecord
 {
     #[SerializedName("DatabaseName")]
@@ -32,7 +33,7 @@ class DatabaseRecord
     private ?DeletionInProgressStatusArray $deletionInProgress = null;
 
     #[SerializedName("RollingIndexes")]
-    private RollingIndexArray $rollingIndexes;
+    private ?RollingIndexArray $rollingIndexes = null;
 
     #[SerializedName("DatabaseState")]
     private DatabaseStateStatus $databaseState;
@@ -47,10 +48,6 @@ class DatabaseRecord
     private ?ConflictSolver $conflictSolverConfig = null;
     #[SerializedName("DocumentsCompression")]
     private ?DocumentsCompressionConfiguration $documentsCompression = null;
-//    private Map<String, SorterDefinition> sorters = new HashMap<>();
-//    private Map<String, AnalyzerDefinition> analyzers = new HashMap<>();
-//    private Map<String, IndexDefinition> indexes;
-//    private Map<String, List<IndexHistoryEntry>> indexesHistory;
 
     #[SerializedName("AutoIndexes")]
     private ?AutoIndexDefinitionMap $autoIndexes =  null;
@@ -62,29 +59,123 @@ class DatabaseRecord
     private ?TimeSeriesConfiguration $timeSeries = null;
     #[SerializedName("RevisionsForConflicts")]
     private ?RevisionsCollectionConfiguration $revisionsForConflicts = null;
-//    private ExpirationConfiguration expiration;
-//    private RefreshConfiguration refresh;
-//    private IntegrationConfigurations integrations;
-//    private List<PeriodicBackupConfiguration> periodicBackups = new ArrayList<>();
-//    private List<ExternalReplication> externalReplications = new ArrayList<>();
-//    private List<PullReplicationAsSink> sinkPullReplications = new ArrayList<>();
-//    private List<PullReplicationDefinition> hubPullReplications = new ArrayList<>();
-//    private Map<String, RavenConnectionString> ravenConnectionStrings = new HashMap<>();
-//    private Map<String, SqlConnectionString> sqlConnectionStrings = new HashMap<>();
-//    private Map<String, OlapConnectionString> olapConnectionStrings = new HashMap<>();
 
-//    private Map<String, ElasticSearchConnectionString> elasticSearchConnectionStrings = new HashMap<>();
-//    private Map<String, QueueConnectionString> queueConnectionStrings = new HashMap<>();
-//    private List<RavenEtlConfiguration> ravenEtls = new ArrayList<>();
-//    private List<SqlEtlConfiguration> sqlEtls = new ArrayList<>();
-//    private List<ElasticSearchEtlConfiguration> elasticSearchEtls = new ArrayList<>();
-//    private List<OlapEtlConfiguration> olapEtls = new ArrayList<>();
-//    private List<QueueEtlConfiguration> queueEtls = new ArrayList<>();
-//    private ClientConfiguration client;
-//    private StudioConfiguration studio;
-//    private long truncatedClusterTransactionCommandsCount;
-//    private Set<String> unusedDatabaseIds = new HashSet<>();
+    #[SerializedName("Sorters")]
+    private ?SorterDefinitionArray $sorters = null;
 
+    #[SerializedName("Analyzers")]
+    private ?AnalyzerDefinitionArray $analyzers = null;
+
+    #[SerializedName("Indexes")]
+    private ?array $indexes = null;
+
+    #[SerializedName("IndexesHistory")]
+    private ?array $indexesHistory = null;
+
+    #[SerializedName("Expiration")]
+    private ?ExpirationConfiguration $expiration = null;
+
+    #[SerializedName("Refresh")]
+    private ?RefreshConfiguration $refresh = null;
+
+    #[SerializedName("Client")]
+    private ?ClientConfiguration $client = null;
+
+    #[SerializedName("Sharding")]
+    private ?array $sharding = null;
+
+    #[SerializedName("SchemaValidation")]
+    private ?array $schemaValidation = null;
+
+    #[SerializedName("RevisionsBin")]
+    private ?array $revisionsBin = null;
+
+    #[SerializedName("DataArchival")]
+    private ?array $dataArchival = null;
+
+    #[SerializedName("RemoteAttachments")]
+    private ?array $remoteAttachments = null;
+
+    #[SerializedName("Integrations")]
+    private ?array $integrations = null;
+
+    #[SerializedName("RavenConnectionStrings")]
+    private ?array $ravenConnectionStrings = null;
+
+    #[SerializedName("SqlConnectionStrings")]
+    private ?array $sqlConnectionStrings = null;
+
+    #[SerializedName("OlapConnectionStrings")]
+    private ?array $olapConnectionStrings = null;
+
+    #[SerializedName("ElasticSearchConnectionStrings")]
+    private ?array $elasticSearchConnectionStrings = null;
+
+    #[SerializedName("QueueConnectionStrings")]
+    private ?array $queueConnectionStrings = null;
+
+    #[SerializedName("SnowflakeConnectionStrings")]
+    private ?array $snowflakeConnectionStrings = null;
+
+    #[SerializedName("AiConnectionStrings")]
+    private ?array $aiConnectionStrings = null;
+
+    #[SerializedName("Studio")]
+    private ?array $studio = null;
+
+    #[SerializedName("PeriodicBackups")]
+    private array $periodicBackups = [];
+
+    #[SerializedName("ExternalReplications")]
+    private array $externalReplications = [];
+
+    #[SerializedName("SinkPullReplications")]
+    private array $sinkPullReplications = [];
+
+    #[SerializedName("HubPullReplications")]
+    private array $hubPullReplications = [];
+
+    #[SerializedName("AiAgents")]
+    private array $aiAgents = [];
+
+    #[SerializedName("RavenEtls")]
+    private array $ravenEtls = [];
+
+    #[SerializedName("SqlEtls")]
+    private array $sqlEtls = [];
+
+    #[SerializedName("ElasticSearchEtls")]
+    private array $elasticSearchEtls = [];
+
+    #[SerializedName("OlapEtls")]
+    private array $olapEtls = [];
+
+    #[SerializedName("QueueEtls")]
+    private array $queueEtls = [];
+
+    #[SerializedName("QueueSinks")]
+    private array $queueSinks = [];
+
+    #[SerializedName("CdcSinks")]
+    private array $cdcSinks = [];
+
+    #[SerializedName("SnowflakeEtls")]
+    private array $snowflakeEtls = [];
+
+    #[SerializedName("EmbeddingsGenerations")]
+    private array $embeddingsGenerations = [];
+
+    #[SerializedName("GenAis")]
+    private array $genAis = [];
+
+    #[SerializedName("UnusedDatabaseIds")]
+    private array $unusedDatabaseIds = [];
+
+    #[SerializedName("TruncatedClusterTransactionCommandsCount")]
+    private int $truncatedClusterTransactionCommandsCount = 0;
+
+    #[SerializedName("SupportedFeatures")]
+    private ?array $supportedFeatures = null;
 
     public function __construct(string $databaseName = '')
     {
@@ -187,7 +278,7 @@ class DatabaseRecord
         $this->deletionInProgress = $deletionInProgress;
     }
 
-    public function getRollingIndexes(): RollingIndexArray
+    public function getRollingIndexes(): ?RollingIndexArray
     {
         return $this->rollingIndexes;
     }
@@ -218,30 +309,6 @@ class DatabaseRecord
         $this->topology = $topology;
     }
 
-//    public Map<String, SorterDefinition> getSorters() {
-//        return sorters;
-//    }
-//
-//    public void setSorters(Map<String, SorterDefinition> sorters) {
-//        this.sorters = sorters;
-//    }
-//
-//    public Map<String, AnalyzerDefinition> getAnalyzers() {
-//        return analyzers;
-//    }
-//
-//    public void setAnalyzers(Map<String, AnalyzerDefinition> analyzers) {
-//        this.analyzers = analyzers;
-//    }
-//
-//    public Map<String, IndexDefinition> getIndexes() {
-//        return indexes;
-//    }
-//
-//    public void setIndexes(Map<String, IndexDefinition> indexes) {
-//        this.indexes = indexes;
-//    }
-//
     public function getAutoIndexes(): ?AutoIndexDefinitionMap
     {
         return $this->autoIndexes;
@@ -271,118 +338,6 @@ class DatabaseRecord
         $this->timeSeries = $timeSeries;
     }
 
-//    public ExpirationConfiguration getExpiration() {
-//        return expiration;
-//    }
-//
-//    public void setExpiration(ExpirationConfiguration expiration) {
-//        this.expiration = expiration;
-//    }
-//
-//    public List<PeriodicBackupConfiguration> getPeriodicBackups() {
-//        return periodicBackups;
-//    }
-//
-//    public void setPeriodicBackups(List<PeriodicBackupConfiguration> periodicBackups) {
-//        this.periodicBackups = periodicBackups;
-//    }
-//
-//    public List<ExternalReplication> getExternalReplications() {
-//        return externalReplications;
-//    }
-//
-//    public void setExternalReplications(List<ExternalReplication> externalReplications) {
-//        this.externalReplications = externalReplications;
-//    }
-//
-//    public List<PullReplicationAsSink> getSinkPullReplications() {
-//        return sinkPullReplications;
-//    }
-//
-//    public void setSinkPullReplications(List<PullReplicationAsSink> sinkPullReplications) {
-//        this.sinkPullReplications = sinkPullReplications;
-//    }
-//
-//    public List<PullReplicationDefinition> getHubPullReplications() {
-//        return hubPullReplications;
-//    }
-//
-//    public void setHubPullReplications(List<PullReplicationDefinition> hubPullReplications) {
-//        this.hubPullReplications = hubPullReplications;
-//    }
-//
-//    public Map<String, RavenConnectionString> getRavenConnectionStrings() {
-//        return ravenConnectionStrings;
-//    }
-//
-//    public void setRavenConnectionStrings(Map<String, RavenConnectionString> ravenConnectionStrings) {
-//        this.ravenConnectionStrings = ravenConnectionStrings;
-//    }
-//
-//    public Map<String, SqlConnectionString> getSqlConnectionStrings() {
-//        return sqlConnectionStrings;
-//    }
-//
-//    public void setSqlConnectionStrings(Map<String, SqlConnectionString> sqlConnectionStrings) {
-//        this.sqlConnectionStrings = sqlConnectionStrings;
-//    }
-//
-//    public Map<String, OlapConnectionString> getOlapConnectionStrings() {
-//        return olapConnectionStrings;
-//    }
-//
-//    public void setOlapConnectionStrings(Map<String, OlapConnectionString> olapConnectionStrings) {
-//        this.olapConnectionStrings = olapConnectionStrings;
-//    }
-//
-//    public List<RavenEtlConfiguration> getRavenEtls() {
-//        return ravenEtls;
-//    }
-//
-//    public void setRavenEtls(List<RavenEtlConfiguration> ravenEtls) {
-//        this.ravenEtls = ravenEtls;
-//    }
-//
-//    public List<SqlEtlConfiguration> getSqlEtls() {
-//        return sqlEtls;
-//    }
-//
-//    public void setSqlEtls(List<SqlEtlConfiguration> sqlEtls) {
-//        this.sqlEtls = sqlEtls;
-//    }
-//
-//    public List<OlapEtlConfiguration> getOlapEtls() {
-//        return olapEtls;
-//    }
-//
-//    public void setOlapEtls(List<OlapEtlConfiguration> olapEtls) {
-//        this.olapEtls = olapEtls;
-//    }
-//
-//    public ClientConfiguration getClient() {
-//        return client;
-//    }
-//
-//    public void setClient(ClientConfiguration client) {
-//        this.client = client;
-//    }
-//
-//    public StudioConfiguration getStudio() {
-//        return studio;
-//    }
-//
-//    public void setStudio(StudioConfiguration studio) {
-//        this.studio = studio;
-//    }
-//
-//    public long getTruncatedClusterTransactionCommandsCount() {
-//        return truncatedClusterTransactionCommandsCount;
-//    }
-//
-//    public void setTruncatedClusterTransactionCommandsCount(long truncatedClusterTransactionCommandsCount) {
-//        this.truncatedClusterTransactionCommandsCount = truncatedClusterTransactionCommandsCount;
-//    }
-
     public function getDatabaseState(): DatabaseStateStatus
     {
         return $this->databaseState;
@@ -403,14 +358,6 @@ class DatabaseRecord
         $this->lockMode = $lockMode;
     }
 
-//    public Map<String, List<IndexHistoryEntry>> getIndexesHistory() {
-//        return indexesHistory;
-//    }
-//
-//    public void setIndexesHistory(Map<String, List<IndexHistoryEntry>> indexesHistory) {
-//        this.indexesHistory = indexesHistory;
-//    }
-
     public function getRevisionsForConflicts(): ?RevisionsCollectionConfiguration {
         return $this->revisionsForConflicts;
     }
@@ -419,97 +366,405 @@ class DatabaseRecord
         $this->revisionsForConflicts = $revisionsForConflicts;
     }
 
-//    public RefreshConfiguration getRefresh() {
-//        return refresh;
-//    }
-//
-//    public void setRefresh(RefreshConfiguration refresh) {
-//        this.refresh = refresh;
-//    }
-//
-//    public IntegrationConfigurations getIntegrations() {
-//        return integrations;
-//    }
-//
-//    public void setIntegrations(IntegrationConfigurations integrations) {
-//        this.integrations = integrations;
-//    }
-//
-//    public Set<String> getUnusedDatabaseIds() {
-//        return unusedDatabaseIds;
-//    }
-//
-//    public void setUnusedDatabaseIds(Set<String> unusedDatabaseIds) {
-//        this.unusedDatabaseIds = unusedDatabaseIds;
-//    }
-//    public Map<String, ElasticSearchConnectionString> getElasticSearchConnectionStrings() {
-//        return elasticSearchConnectionStrings;
-//    }
-//
-//    public void setElasticSearchConnectionStrings(Map<String, ElasticSearchConnectionString> elasticSearchConnectionStrings) {
-//        this.elasticSearchConnectionStrings = elasticSearchConnectionStrings;
-//    }
-//
-//    public Map<String, QueueConnectionString> getQueueConnectionStrings() {
-//        return queueConnectionStrings;
-//    }
-//
-//    public void setQueueConnectionStrings(Map<String, QueueConnectionString> queueConnectionStrings) {
-//        this.queueConnectionStrings = queueConnectionStrings;
-//    }
-//
-//    public List<ElasticSearchEtlConfiguration> getElasticSearchEtls() {
-//        return elasticSearchEtls;
-//    }
-//
-//    public void setElasticSearchEtls(List<ElasticSearchEtlConfiguration> elasticSearchEtls) {
-//        this.elasticSearchEtls = elasticSearchEtls;
-//    }
-//
-//    public List<QueueEtlConfiguration> getQueueEtls() {
-//        return queueEtls;
-//    }
-//
-//    public void setQueueEtls(List<QueueEtlConfiguration> queueEtls) {
-//        this.queueEtls = queueEtls;
-//    }
-//
-//    public static class IndexHistoryEntry {
-//        private IndexDefinition definition;
-//        private String source;
-//        private Date createdAt;
-//        private Map<String, RollingIndexDeployment> rollingDeployment;
-//
-//        public IndexDefinition getDefinition() {
-//            return definition;
-//        }
-//
-//        public void setDefinition(IndexDefinition definition) {
-//            this.definition = definition;
-//        }
-//
-//        public String getSource() {
-//            return source;
-//        }
-//
-//        public void setSource(String source) {
-//            this.source = source;
-//        }
-//
-//        public Date getCreatedAt() {
-//            return createdAt;
-//        }
-//
-//        public void setCreatedAt(Date createdAt) {
-//            this.createdAt = createdAt;
-//        }
-//
-//        public Map<String, RollingIndexDeployment> getRollingDeployment() {
-//            return rollingDeployment;
-//        }
-//
-//        public void setRollingDeployment(Map<String, RollingIndexDeployment> rollingDeployment) {
-//            this.rollingDeployment = rollingDeployment;
-//        }
-//    }
+    public function getSorters(): ?SorterDefinitionArray
+    {
+        return $this->sorters;
+    }
+
+    public function setSorters(?SorterDefinitionArray $sorters): void
+    {
+        $this->sorters = $sorters;
+    }
+
+    public function getAnalyzers(): ?AnalyzerDefinitionArray
+    {
+        return $this->analyzers;
+    }
+
+    public function setAnalyzers(?AnalyzerDefinitionArray $analyzers): void
+    {
+        $this->analyzers = $analyzers;
+    }
+
+    public function getIndexes(): ?array
+    {
+        return $this->indexes;
+    }
+
+    public function setIndexes(?array $indexes): void
+    {
+        $this->indexes = $indexes ?: null;
+    }
+
+    public function getIndexesHistory(): ?array
+    {
+        return $this->indexesHistory;
+    }
+
+    public function setIndexesHistory(?array $indexesHistory): void
+    {
+        $this->indexesHistory = $indexesHistory ?: null;
+    }
+
+    public function getExpiration(): ?ExpirationConfiguration
+    {
+        return $this->expiration;
+    }
+
+    public function setExpiration(?ExpirationConfiguration $expiration): void
+    {
+        $this->expiration = $expiration;
+    }
+
+    public function getRefresh(): ?RefreshConfiguration
+    {
+        return $this->refresh;
+    }
+
+    public function setRefresh(?RefreshConfiguration $refresh): void
+    {
+        $this->refresh = $refresh;
+    }
+
+    public function getClient(): ?ClientConfiguration
+    {
+        return $this->client;
+    }
+
+    public function setClient(?ClientConfiguration $client): void
+    {
+        $this->client = $client;
+    }
+
+    public function getSharding(): ?array
+    {
+        return $this->sharding;
+    }
+
+    public function setSharding(?array $sharding): void
+    {
+        $this->sharding = $sharding ?: null;
+    }
+
+    public function getSchemaValidation(): ?array
+    {
+        return $this->schemaValidation;
+    }
+
+    public function setSchemaValidation(?array $schemaValidation): void
+    {
+        $this->schemaValidation = $schemaValidation ?: null;
+    }
+
+    public function getRevisionsBin(): ?array
+    {
+        return $this->revisionsBin;
+    }
+
+    public function setRevisionsBin(?array $revisionsBin): void
+    {
+        $this->revisionsBin = $revisionsBin ?: null;
+    }
+
+    public function getDataArchival(): ?array
+    {
+        return $this->dataArchival;
+    }
+
+    public function setDataArchival(?array $dataArchival): void
+    {
+        $this->dataArchival = $dataArchival ?: null;
+    }
+
+    public function getRemoteAttachments(): ?array
+    {
+        return $this->remoteAttachments;
+    }
+
+    public function setRemoteAttachments(?array $remoteAttachments): void
+    {
+        $this->remoteAttachments = $remoteAttachments ?: null;
+    }
+
+    public function getIntegrations(): ?array
+    {
+        return $this->integrations;
+    }
+
+    public function setIntegrations(?array $integrations): void
+    {
+        $this->integrations = $integrations ?: null;
+    }
+
+    public function getRavenConnectionStrings(): ?array
+    {
+        return $this->ravenConnectionStrings;
+    }
+
+    public function setRavenConnectionStrings(?array $ravenConnectionStrings): void
+    {
+        $this->ravenConnectionStrings = $ravenConnectionStrings ?: null;
+    }
+
+    public function getSqlConnectionStrings(): ?array
+    {
+        return $this->sqlConnectionStrings;
+    }
+
+    public function setSqlConnectionStrings(?array $sqlConnectionStrings): void
+    {
+        $this->sqlConnectionStrings = $sqlConnectionStrings ?: null;
+    }
+
+    public function getOlapConnectionStrings(): ?array
+    {
+        return $this->olapConnectionStrings;
+    }
+
+    public function setOlapConnectionStrings(?array $olapConnectionStrings): void
+    {
+        $this->olapConnectionStrings = $olapConnectionStrings ?: null;
+    }
+
+    public function getElasticSearchConnectionStrings(): ?array
+    {
+        return $this->elasticSearchConnectionStrings;
+    }
+
+    public function setElasticSearchConnectionStrings(?array $elasticSearchConnectionStrings): void
+    {
+        $this->elasticSearchConnectionStrings = $elasticSearchConnectionStrings ?: null;
+    }
+
+    public function getQueueConnectionStrings(): ?array
+    {
+        return $this->queueConnectionStrings;
+    }
+
+    public function setQueueConnectionStrings(?array $queueConnectionStrings): void
+    {
+        $this->queueConnectionStrings = $queueConnectionStrings ?: null;
+    }
+
+    public function getSnowflakeConnectionStrings(): ?array
+    {
+        return $this->snowflakeConnectionStrings;
+    }
+
+    public function setSnowflakeConnectionStrings(?array $snowflakeConnectionStrings): void
+    {
+        $this->snowflakeConnectionStrings = $snowflakeConnectionStrings ?: null;
+    }
+
+    public function getAiConnectionStrings(): ?array
+    {
+        return $this->aiConnectionStrings;
+    }
+
+    public function setAiConnectionStrings(?array $aiConnectionStrings): void
+    {
+        $this->aiConnectionStrings = $aiConnectionStrings ?: null;
+    }
+
+    public function getStudio(): ?array
+    {
+        return $this->studio;
+    }
+
+    public function setStudio(?array $studio): void
+    {
+        $this->studio = $studio ?: null;
+    }
+
+    public function getPeriodicBackups(): array
+    {
+        return $this->periodicBackups;
+    }
+
+    public function setPeriodicBackups(?array $periodicBackups): void
+    {
+        $this->periodicBackups = $periodicBackups ?? [];
+    }
+
+    public function getExternalReplications(): array
+    {
+        return $this->externalReplications;
+    }
+
+    public function setExternalReplications(?array $externalReplications): void
+    {
+        $this->externalReplications = $externalReplications ?? [];
+    }
+
+    public function getSinkPullReplications(): array
+    {
+        return $this->sinkPullReplications;
+    }
+
+    public function setSinkPullReplications(?array $sinkPullReplications): void
+    {
+        $this->sinkPullReplications = $sinkPullReplications ?? [];
+    }
+
+    public function getHubPullReplications(): array
+    {
+        return $this->hubPullReplications;
+    }
+
+    public function setHubPullReplications(?array $hubPullReplications): void
+    {
+        $this->hubPullReplications = $hubPullReplications ?? [];
+    }
+
+    public function getAiAgents(): array
+    {
+        return $this->aiAgents;
+    }
+
+    public function setAiAgents(?array $aiAgents): void
+    {
+        $this->aiAgents = $aiAgents ?? [];
+    }
+
+    public function getRavenEtls(): array
+    {
+        return $this->ravenEtls;
+    }
+
+    public function setRavenEtls(?array $ravenEtls): void
+    {
+        $this->ravenEtls = $ravenEtls ?? [];
+    }
+
+    public function getSqlEtls(): array
+    {
+        return $this->sqlEtls;
+    }
+
+    public function setSqlEtls(?array $sqlEtls): void
+    {
+        $this->sqlEtls = $sqlEtls ?? [];
+    }
+
+    public function getElasticSearchEtls(): array
+    {
+        return $this->elasticSearchEtls;
+    }
+
+    public function setElasticSearchEtls(?array $elasticSearchEtls): void
+    {
+        $this->elasticSearchEtls = $elasticSearchEtls ?? [];
+    }
+
+    public function getOlapEtls(): array
+    {
+        return $this->olapEtls;
+    }
+
+    public function setOlapEtls(?array $olapEtls): void
+    {
+        $this->olapEtls = $olapEtls ?? [];
+    }
+
+    public function getQueueEtls(): array
+    {
+        return $this->queueEtls;
+    }
+
+    public function setQueueEtls(?array $queueEtls): void
+    {
+        $this->queueEtls = $queueEtls ?? [];
+    }
+
+    public function getQueueSinks(): array
+    {
+        return $this->queueSinks;
+    }
+
+    public function setQueueSinks(?array $queueSinks): void
+    {
+        $this->queueSinks = $queueSinks ?? [];
+    }
+
+    public function getCdcSinks(): array
+    {
+        return $this->cdcSinks;
+    }
+
+    public function setCdcSinks(?array $cdcSinks): void
+    {
+        $this->cdcSinks = $cdcSinks ?? [];
+    }
+
+    public function getSnowflakeEtls(): array
+    {
+        return $this->snowflakeEtls;
+    }
+
+    public function setSnowflakeEtls(?array $snowflakeEtls): void
+    {
+        $this->snowflakeEtls = $snowflakeEtls ?? [];
+    }
+
+    public function getEmbeddingsGenerations(): array
+    {
+        return $this->embeddingsGenerations;
+    }
+
+    public function setEmbeddingsGenerations(?array $embeddingsGenerations): void
+    {
+        $this->embeddingsGenerations = $embeddingsGenerations ?? [];
+    }
+
+    public function getGenAis(): array
+    {
+        return $this->genAis;
+    }
+
+    public function setGenAis(?array $genAis): void
+    {
+        $this->genAis = $genAis ?? [];
+    }
+
+    public function getUnusedDatabaseIds(): array
+    {
+        return $this->unusedDatabaseIds;
+    }
+
+    public function setUnusedDatabaseIds(?array $unusedDatabaseIds): void
+    {
+        $this->unusedDatabaseIds = $unusedDatabaseIds ?? [];
+    }
+
+    public function getTruncatedClusterTransactionCommandsCount(): int
+    {
+        return $this->truncatedClusterTransactionCommandsCount;
+    }
+
+    public function setTruncatedClusterTransactionCommandsCount(int $truncatedClusterTransactionCommandsCount): void
+    {
+        $this->truncatedClusterTransactionCommandsCount = $truncatedClusterTransactionCommandsCount;
+    }
+
+    public function getSupportedFeatures(): ?array
+    {
+        return $this->supportedFeatures;
+    }
+
+    public function setSupportedFeatures(?array $supportedFeatures): void
+    {
+        $this->supportedFeatures = $supportedFeatures;
+    }
+
+    #[Ignore]
+    public function isSharded(): bool
+    {
+        return !empty($this->sharding['Shards']);
+    }
+
+    #[Ignore]
+    public function getIndexesCount(): int
+    {
+        return count($this->indexes ?? []) + count($this->autoIndexes ?? []);
+    }
 }

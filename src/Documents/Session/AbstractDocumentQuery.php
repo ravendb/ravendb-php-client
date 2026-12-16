@@ -8,6 +8,8 @@ use RavenDB\Constants\DocumentsIndexingFields;
 use RavenDB\Constants\PhpClient;
 use RavenDB\Constants\TimeSeries;
 use RavenDB\Documents\Conventions\DocumentConventions;
+use RavenDB\Extensions\UnitEnumNormalizer;
+use UnitEnum;
 use RavenDB\Documents\Indexes\Spatial\SpatialRelation;
 use RavenDB\Documents\Indexes\Spatial\SpatialUnits;
 use RavenDB\Documents\Lazy;
@@ -1181,6 +1183,7 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
     public function _statistics(QueryStatistics &$stats): void
     {
         $stats = $this->getStats();
+        $stats->setRequestedByUser(true);
     }
 
     /**
@@ -1219,6 +1222,7 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         $indexQuery->setDisableCaching($this->disableCaching);
         $indexQuery->setProjectionBehavior($this->projectionBehavior);
         $indexQuery->setTag($this->queryTag);
+        $indexQuery->setSkipStatistics(!$this->queryStats->isRequestedByUser());
 
         if ($this->pageSize != null) {
             $indexQuery->setPageSize($this->pageSize);
@@ -1746,52 +1750,24 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
             return "";
         }
 
-//        Reference<Object> objValueReference = new Reference<>();
-//        if (_conventions.tryConvertValueToObjectForQuery(whereParams.getFieldName(), whereParams.getValue(), forRange, objValueReference)) {
-//            return objValueReference.value;
-//        }
-//
-//        Class< ? > clazz = whereParams.getValue().getClass();
-//        if (Date.class.equals(clazz)) {
-//            return whereParams.getValue();
-//        }
-//
-//        if (String.class.equals(clazz)) {
-//            return whereParams.getValue();
-//        }
-//
-//        if (Integer.class.equals(clazz)) {
-//            return whereParams.getValue();
-//        }
-//
-//        if (Long.class.equals(clazz)) {
-//            return whereParams.getValue();
-//        }
-//
-//        if (Float.class.equals(clazz)) {
-//            return whereParams.getValue();
-//        }
-//
-//        if (Double.class.equals(clazz)) {
-//            return whereParams.getValue();
-//        }
-//
-//        if (Duration.class.equals(clazz)) {
-//            return ((Duration) whereParams.getValue()).toNanos() / 100;
-//        }
+        $objValue = null;
+        if ($this->conventions->tryConvertValueToObjectForQuery($whereParams->getFieldName(), $whereParams->getValue(), $forRange, $objValue)) {
+            return $objValue;
+        }
 
         if (is_bool($whereParams->getValue())) {
             return $whereParams->getValue() ? 'true' : 'false';
         }
 
-//        if (clazz.isEnum()) {
-//            return whereParams.getValue();
-//        }
-
         if (is_object($whereParams->getValue())) {
             $object = $whereParams->getValue();
             if ($object instanceof Duration) {
                 return $object->toNanos() / 100;
+            }
+            if ($object instanceof UnitEnum) {
+                return $this->conventions->getEntityMapper()->normalize($object, null, [
+                    UnitEnumNormalizer::SAVE_ENUMS_AS_INTEGERS => $this->conventions->isSaveEnumsAsIntegers()
+                ]);
             }
         }
 
@@ -2334,16 +2310,16 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         return $queryResult->getLongTotalResults();
     }
 
-//    public boolean any() {
-//        if (isDistinct()) {
-//            // for distinct it is cheaper to do count 1
-//            return executeQueryOperation(1).iterator().hasNext();
-//        }
-//
-//        _take(0);
-//        QueryResult queryResult = getQueryResult();
-//        return queryResult.getTotalResults() > 0;
-//    }
+    public function any(): bool
+    {
+        if ($this->isDistinct()) {
+            // for distinct it is cheaper to do count 1
+            return !empty($this->executeQueryOperation(1));
+        }
+
+        $this->_take(0);
+        return $this->getQueryResult()->getTotalResults() > 0;
+    }
 
     private function executeQueryOperation(?int $take = null): array
     {
@@ -2403,6 +2379,11 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
 
         $lazyQueryOperation = new LazyQueryOperation($this->className, $this->theSession, $this->queryOperation, $this->afterQueryExecutedCallback);
         return $this->theSession->addLazyCountOperation($lazyQueryOperation);
+    }
+
+    public function longCountLazily(): Lazy
+    {
+        return $this->countLazily();
     }
 
 

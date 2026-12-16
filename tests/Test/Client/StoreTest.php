@@ -3,6 +3,9 @@
 namespace tests\RavenDB\Test\Client;
 
 use RavenDB\Documents\Session\MetadataDictionaryInterfaceArray;
+use RavenDB\Documents\Session\Operations\BatchOperation;
+use RavenDB\Documents\Session\ReplicationWaitOptsBuilder;
+use RavenDB\Type\Duration;
 use tests\RavenDB\Infrastructure\Entity\User;
 use tests\RavenDB\RemoteTestBase;
 
@@ -136,6 +139,31 @@ class StoreTest extends RemoteTestBase
             foreach ($iMetadataDictionary as $key => $value) {
                 $this->assertNotNull($key);
                 $this->assertNotNull($value);
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testWaitForReplicationAfterSaveChangesSendsReplicationOptions(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                $session->advanced()->waitForReplicationAfterSaveChanges(function (ReplicationWaitOptsBuilder $builder) {
+                    $builder->withTimeout(Duration::ofSeconds(2))->throwOnTimeout(false);
+                });
+
+                $user = new User();
+                $user->setName("RavenDB");
+                $session->store($user, "users/1");
+
+                $url = (new BatchOperation($session))->createRequest()->createUrl($session->getCurrentSessionNode());
+
+                $this->assertStringContainsString("waitForReplicasTimeout=00:00:02&throwOnTimeoutInWaitForReplicas=false&numberOfReplicasToWaitFor=1", $url);
+            } finally {
+                $session->close();
             }
         } finally {
             $store->close();

@@ -65,10 +65,11 @@ class MultiGetCommand extends RavenCommand implements CleanCloseable
 
     public function createRequest(ServerNode $serverNode): HttpRequestInterface
     {
-//        if (($this->sessionInfo == null || !$this->sessionInfo->isNoCaching()) && maybeReadAllFromCache($this->requestExecutor->aggressiveCaching))
-//            $this->aggressivelyCached = true;
-//            return null; // aggressively cached
-//        }
+        $url = $this->createUrl($serverNode);
+
+        if ($this->sessionInfo == null || !$this->sessionInfo->isNoCaching()) {
+            $this->addCachedChangeVectors();
+        }
 
         $data = [];
         $data['Requests'] = [];
@@ -97,70 +98,32 @@ class MultiGetCommand extends RavenCommand implements CleanCloseable
             ]
         ];
 
-        return new HttpRequest($this->createUrl($serverNode), HttpRequest::POST, $options);
+        return new HttpRequest($url, HttpRequest::POST, $options);
     }
 
-    private function maybeReadAllFromCache(?AggressiveCacheOptions $options): bool
+    private function addCachedChangeVectors(): void
     {
-        return false;
+        $this->closeCache();
 
-//        closeCache();
-//
-//        boolean readAllFromCache = options != null;
-//        boolean trackChanges = readAllFromCache && options.getMode() == AggressiveCacheMode.TRACK_CHANGES;
-//
-//        for (int i = 0; i < _commands.size(); i++) {
-//            GetRequest command = _commands.get(i);
-//
-//            if (command.getHeaders().containsKey(Constants.Headers.IF_NONE_MATCH)) {
-//                continue; // command already explicitly handling setting this, let's not touch it.
-//            }
-//
-//            String cacheKey = getCacheKey(command, new Reference<>());
-//
-//            Reference<String> changeVectorRef = new Reference<>();
-//            Reference<String> cachedRef = new Reference<>();
-//
-//            HttpCache.ReleaseCacheItem cachedItem = _httpCache.get(cacheKey, changeVectorRef, cachedRef);
-//            if (cachedItem.item == null) {
-//                try {
-//                    readAllFromCache = false;
-//                    continue;
-//                } finally {
-//                    cachedItem.close();
-//                }
-//            }
-//
-//            if (readAllFromCache && (trackChanges && cachedItem.getMightHaveBeenModified() || cachedItem.getAge().compareTo(options.getDuration()) > 0) || !command.isCanCacheAggressively()) {
-//                readAllFromCache = false;
-//            }
-//
-//            command.getHeaders().put(Constants.Headers.IF_NONE_MATCH, changeVectorRef.value);
-//            if (_cached == null) {
-//                _cached = new Cached(_commands.size());
-//            }
-//
-//            _cached.values[i] = Tuple.create(cachedItem, cachedRef.value);
-//        }
-//
-//        if (readAllFromCache) {
-//            try (CleanCloseable context = _cached) {
-//                result = new ArrayList<>(_commands.size());
-//
-//                for (int i = 0; i < _commands.size(); i++) {
-//                    Tuple<HttpCache.ReleaseCacheItem, String> itemAndCached = _cached.values[i];
-//                    GetResponse getResponse = new GetResponse();
-//                    getResponse.setResult(itemAndCached.second);
-//                    getResponse.setStatusCode(HttpStatus.SC_NOT_MODIFIED);
-//
-//                    result.add(getResponse);
-//                }
-//            }
-//
-//            _cached = null;
-//        }
-//
-//        return readAllFromCache;
+        foreach ($this->commands as $i => $command) {
+            if ($command->getHeaders()->offsetExists(Headers::IF_NONE_MATCH)) {
+                continue;
+            }
+
+            $requestUrl = '';
+            $cacheKey = $this->getCacheKey($command, $requestUrl);
+
+            $changeVector = null;
+            $cachedValue = null;
+            $cachedItem = $this->httpCache->get($cacheKey, $changeVector, $cachedValue);
+            if ($cachedItem->getItem() == null) {
+                continue;
+            }
+
+            $command->getHeaders()->offsetSet(Headers::IF_NONE_MATCH, '"' . trim($changeVector, '"') . '"');
+            $this->cached ??= new Cached(count($this->commands));
+            $this->cached->values[$i] = [$cachedItem, $cachedValue];
+        }
     }
 
     private function getCacheKey(?GetRequest $command, string &$requestUrl): string
@@ -187,9 +150,10 @@ class MultiGetCommand extends RavenCommand implements CleanCloseable
                 $command = $this->commands[$i];
                 $this->maybeSetCache($getResponse, $command, $i);
 
-                if ($this->cached != null && $getResponse->getStatusCode() == HttpStatusCode::NOT_MODIFIED) {
+                $cachedValue = $this->cached?->values[$i] ?? null;
+                if ($cachedValue !== null && $getResponse->getStatusCode() == HttpStatusCode::NOT_MODIFIED) {
                     $clonedResponse = new GetResponse();
-                    $clonedResponse->setResult($this->cached->values[$i][1]);
+                    $clonedResponse->setResult($cachedValue[1] !== null ? json_decode($cachedValue[1], true) : null);
                     $clonedResponse->setStatusCode(HttpStatusCode::NOT_MODIFIED);
                     $this->result->append($clonedResponse);
                 } else {
@@ -297,9 +261,7 @@ class MultiGetCommand extends RavenCommand implements CleanCloseable
     {
         if ($getResponse->getStatusCode() == HttpStatusCode::NOT_MODIFIED) {
             // if not modified - update age
-            if ($this->cached !== null) {
-                $this->cached->values[$cachedIndex][0]->notModified();
-            }
+            ($this->cached?->values[$cachedIndex][0] ?? null)?->notModified();
             return;
         }
 
@@ -348,7 +310,9 @@ class MultiGetCommand extends RavenCommand implements CleanCloseable
 
             /** @var GetRequest $command */
             foreach ($this->commands as $command) {
-                $command->getHeaders()->offsetUnset(Headers::IF_NONE_MATCH);
+                if ($command->getHeaders()->offsetExists(Headers::IF_NONE_MATCH)) {
+                    $command->getHeaders()->offsetUnset(Headers::IF_NONE_MATCH);
+                }
             }
         }
     }

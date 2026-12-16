@@ -15,6 +15,13 @@ interface DocumentQueryBaseSingleInterface
     function countLazily(): Lazy;
 
     /**
+     * Register the query as a lazy-count query in the session and return a lazy
+     * instance that will evaluate the query only when needed.
+     * @return Lazy count for query (as long)
+     */
+    function longCountLazily(): Lazy;
+
+    /**
      * Returns first element or throws if sequence is empty.
      *
      * @return mixed first result
@@ -44,11 +51,11 @@ interface DocumentQueryBaseSingleInterface
     function singleOrDefault(): mixed;
 
 
-//    /**
-//     * Checks if the given query matches any records
-//     * @return true if the given query matches any records
-//     */
-//    boolean any();
+    /**
+     * Checks if the given query matches any records
+     * @return bool true if the given query matches any records
+     */
+    function any(): bool;
 
     /**
      * Gets the total count of records for this query

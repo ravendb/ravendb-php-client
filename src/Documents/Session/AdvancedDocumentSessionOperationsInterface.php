@@ -107,6 +107,17 @@ interface AdvancedDocumentSessionOperationsInterface
      */
     function setUseOptimisticConcurrency(bool $useOptimisticConcurrency): void;
 
+    function getOptimisticConcurrencyMode(): OptimisticConcurrencyMode;
+
+    function setOptimisticConcurrencyMode(OptimisticConcurrencyMode $optimisticConcurrencyMode): void;
+
+    /**
+     * Registers an explicit optimistic concurrency check for a document, without loading it and without a remote call.
+     * A non-empty change vector requires the document to still have it, an empty string asserts the document does not
+     * exist and null disables the check for this id. Honored regardless of OptimisticConcurrencyMode.
+     */
+    function registerForConcurrencyCheck(?string $id, ?string $changeVector): void;
+
     /**
      * Clears this instance.
      * Remove all entities from the delete queue and stops tracking changes for all entities.
@@ -230,16 +241,12 @@ interface AdvancedDocumentSessionOperationsInterface
 //    Map<String, List<DocumentsChanges>> whatChanged();
     public function whatChanged(): array;
 
-//    /**
-//     * SaveChanges will wait for the changes made to be replicates to `replicas` nodes
-//     */
-//    void waitForReplicationAfterSaveChanges();
-//
-//    /**
-//     * SaveChanges will wait for the changes made to be replicates to `replicas` nodes
-//     * @param options Configuration options
-//     */
-//    void waitForReplicationAfterSaveChanges(Consumer<InMemoryDocumentSessionOperations.ReplicationWaitOptsBuilder> options);
+    /**
+     * SaveChanges will wait for the changes made to be replicated to `replicas` nodes
+     *
+     * @param Closure|null $options receives a ReplicationWaitOptsBuilder
+     */
+    public function waitForReplicationAfterSaveChanges(?Closure $options = null): void;
 
     /**
      * SaveChanges will wait for the indexes to catch up with the saved changes

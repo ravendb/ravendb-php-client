@@ -106,6 +106,7 @@ class BatchOperation
             }
         }
 
+        $skip = 0;
         for ($i = 0; $i < $this->sessionCommandsCount; $i++) {
             if ($i >= count($result->getResults())) {
                 continue;
@@ -119,10 +120,13 @@ class BatchOperation
 
             switch ($type->getValue()) {
                 case CommandType::PUT:
-                    $this->handlePut($i, $batchResult, false);
+                    $this->handlePut($i - $skip, $batchResult, false);
                     break;
                 case CommandType::FORCE_REVISION_CREATION:
 //                    handleForceRevisionCreation(batchResult);
+                    break;
+                case CommandType::BATCH_TRACK_CHANGES:
+                    $skip++;
                     break;
                 case CommandType::DELETE:
                     $this->handleDelete($batchResult);
@@ -185,6 +189,7 @@ class BatchOperation
                 case CommandType::TIME_SERIES_COPY:
                     break;
                 case CommandType::BATCH_PATCH:
+                case CommandType::BATCH_TRACK_CHANGES:
                     break;
                 default:
                     throw new IllegalStateException("Command " . $type . " is not supported");
@@ -433,6 +438,7 @@ class BatchOperation
         }
 
         $this->session->documentsById->remove($id);
+        $this->session->getTrackedEntitiesHolder()->tryRemove($id);
 
         if ($documentInfo->getEntity() != null) {
             $this->session->documentsByEntity->remove($documentInfo->getEntity());
@@ -521,6 +527,7 @@ class BatchOperation
         }
         $documentInfo->setId($id);
         $documentInfo->setChangeVector($changeVector);
+        $this->session->getTrackedEntitiesHolder()->tryUpdate($id, $changeVector);
 
         $this->applyMetadataModifications($id, $documentInfo);
     }

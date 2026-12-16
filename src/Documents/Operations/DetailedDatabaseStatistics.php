@@ -10,6 +10,7 @@ class DetailedDatabaseStatistics extends DatabaseStatistics implements ResultInt
     private ?int $countOfCompareExchange = null;
     private ?int $countOfCompareExchangeTombstones = null;
     private ?int $countOfTimeSeriesDeletedRanges = null;
+    private ?int $countOfRemoteAttachments = null;
 
     public function getCountOfIdentities(): ?int
     {
@@ -49,5 +50,15 @@ class DetailedDatabaseStatistics extends DatabaseStatistics implements ResultInt
     public function setCountOfTimeSeriesDeletedRanges(?int $countOfTimeSeriesDeletedRanges): void
     {
         $this->countOfTimeSeriesDeletedRanges = $countOfTimeSeriesDeletedRanges;
+    }
+
+    public function getCountOfRemoteAttachments(): ?int
+    {
+        return $this->countOfRemoteAttachments;
+    }
+
+    public function setCountOfRemoteAttachments(?int $countOfRemoteAttachments): void
+    {
+        $this->countOfRemoteAttachments = $countOfRemoteAttachments;
     }
 }

@@ -6,6 +6,7 @@ use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Documents\Operations\PatchRequest;
 use RavenDB\Documents\Session\InMemoryDocumentSessionOperations;
 use RavenDB\Exceptions\IllegalArgumentException;
+use RavenDB\Extensions\UnitEnumNormalizer;
 
 class PatchCommandData implements CommandDataInterface
 {
@@ -89,12 +90,13 @@ class PatchCommandData implements CommandDataInterface
         $data['Id'] = $this->id;
         $data['ChangeVector'] = $this->changeVector;
 
-        $data['Patch'] = $this->patch->serialize($conventions->getEntityMapper());
+        $context = [UnitEnumNormalizer::SAVE_ENUMS_AS_INTEGERS => $conventions->isSaveEnumsAsIntegersForPatching()];
+        $data['Patch'] = $this->patch->serialize($conventions->getEntityMapper(), $context);
 
         $data['Type'] = "PATCH";
 
         if ($this->patchIfMissing != null) {
-            $data["PatchIfMissing"] = $this->patchIfMissing->serialize($conventions->getEntityMapper());
+            $data["PatchIfMissing"] = $this->patchIfMissing->serialize($conventions->getEntityMapper(), $context);
         }
 
         if ($this->createIfMissing != null) {
