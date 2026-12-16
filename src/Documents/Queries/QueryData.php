@@ -17,6 +17,7 @@ class QueryData
     private bool $mapReduce = false;
     private bool $isProjectInto = false;
     private ?ProjectionBehavior $projectionBehavior = null;
+    private bool $hadAnyInclude = false;
 
     public function isMapReduce(): bool
     {
@@ -102,7 +103,8 @@ class QueryData
         ?string            $fromAlias = null,
         ?DeclareTokenArray $declareTokens = null,
         ?LoadTokenList     $loadTokens = null,
-        bool               $isCustomFunction = false
+        bool               $isCustomFunction = false,
+        bool               $hadAnyInclude = false
     )
     {
         $this->fields = is_array($fields) ? StringArray::fromArray($fields) : $fields;
@@ -111,6 +113,7 @@ class QueryData
         $this->declareTokens = $declareTokens;
         $this->loadTokens = $loadTokens;
         $this->isCustomFunction = $isCustomFunction;
+        $this->hadAnyInclude = $hadAnyInclude;
     }
 
     public static function customFunction(string $alias, string $func): QueryData
@@ -131,6 +134,16 @@ class QueryData
     public function setProjectInto(bool $projectInto)
     {
         $this->isProjectInto = $projectInto;
+    }
+
+    public function isHadAnyInclude(): bool
+    {
+        return $this->hadAnyInclude;
+    }
+
+    public function setHadAnyInclude(bool $hadAnyInclude): void
+    {
+        $this->hadAnyInclude = $hadAnyInclude;
     }
 
     public function getProjectionBehavior(): ?ProjectionBehavior

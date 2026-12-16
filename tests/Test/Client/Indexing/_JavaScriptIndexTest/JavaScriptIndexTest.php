@@ -4,6 +4,7 @@ namespace tests\RavenDB\Test\Client\Indexing\_JavaScriptIndexTest;
 
 use tests\RavenDB\Infrastructure\Entity\User;
 use tests\RavenDB\RemoteTestBase;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 class JavaScriptIndexTest extends RemoteTestBase
 {
@@ -41,7 +42,7 @@ class JavaScriptIndexTest extends RemoteTestBase
         }
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testCanUseJavaScriptIndexWithAdditionalSources(): void
     {
         $store = $this->getDocumentStore();
@@ -69,7 +70,7 @@ class JavaScriptIndexTest extends RemoteTestBase
         }
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testCanIndexMapReduceWithFanout(): void
     {
         $store = $this->getDocumentStore();
@@ -103,7 +104,7 @@ class JavaScriptIndexTest extends RemoteTestBase
         }
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testCanUseJavaScriptIndexWithDynamicFields(): void
     {
         $store = $this->getDocumentStore();
@@ -131,7 +132,7 @@ class JavaScriptIndexTest extends RemoteTestBase
         }
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testCanUseJavaScriptMultiMapIndex(): void
     {
         $store = $this->getDocumentStore();
@@ -164,7 +165,7 @@ class JavaScriptIndexTest extends RemoteTestBase
         }
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testCanUseJavaScriptMapReduceIndex(): void
     {
         $store = $this->getDocumentStore();

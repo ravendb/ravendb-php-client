@@ -55,6 +55,28 @@ class RavenDB_9676Test extends RemoteTestBase
 
                 $this->assertEquals("Item2", $items[0]->getName());
                 $this->assertEquals("Item1", $items[1]->getName());
+
+                $items = $session->query(Item::class)
+                        ->waitForNonStaleResults()
+                        ->spatial(new PointField("latitude", "longitude"), function($f) { return $f->withinRadius(1000, 10, 10); })
+                        ->orderByDistance(new PointField("latitude", "longitude"), "POINT(10 10)")
+                        ->toList();
+
+                $this->assertCount(2, $items);
+
+                $this->assertEquals("Item1", $items[0]->getName());
+                $this->assertEquals("Item2", $items[1]->getName());
+
+                $items = $session->query(Item::class)
+                        ->waitForNonStaleResults()
+                        ->spatial(new PointField("latitude", "longitude"), function($f) { return $f->withinRadius(1000, 10, 10); })
+                        ->orderByDistanceDescending(new PointField("latitude", "longitude"), "POINT(10 10)")
+                        ->toList();
+
+                $this->assertCount(2, $items);
+
+                $this->assertEquals("Item2", $items[0]->getName());
+                $this->assertEquals("Item1", $items[1]->getName());
             } finally {
                 $session->close();
             }

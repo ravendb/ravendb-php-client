@@ -6,11 +6,11 @@ use RavenDB\Type\ValueObjectInterface;
 
 class FacetAggregation implements ValueObjectInterface
 {
-    public const NONE = "NONE";
-    public const MAX  = "MAX";
-    public const MIN = "MIN";
-    public const AVERAGE = "AVERAGE";
-    public const SUM = "SUM";
+    public const NONE = "None";
+    public const MAX = "Max";
+    public const MIN = "Min";
+    public const AVERAGE = "Average";
+    public const SUM = "Sum";
 
     private string $value;
 

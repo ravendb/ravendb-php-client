@@ -9,6 +9,7 @@ use RavenDB\Documents\Operations\Attachments\DeleteAttachmentOperation;
 use RavenDB\Exceptions\IllegalStateException;
 use tests\RavenDB\Infrastructure\Entity\User;
 use tests\RavenDB\RemoteTestBase;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 class AttachmentsSessionTest extends RemoteTestBase
 {
@@ -258,7 +259,7 @@ class AttachmentsSessionTest extends RemoteTestBase
         }
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testGetAttachmentReleasesResources(): void
     {
         $count = 30;
@@ -303,7 +304,7 @@ class AttachmentsSessionTest extends RemoteTestBase
         }
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testDeleteDocumentAndThanItsAttachments_ThisIsNoOpButShouldBeSupported(): void
     {
         $store = $this->getDocumentStore();
@@ -339,7 +340,7 @@ class AttachmentsSessionTest extends RemoteTestBase
         }
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testDeleteDocumentByCommandAndThanItsAttachments_ThisIsNoOpButShouldBeSupported(): void
     {
         $store = $this->getDocumentStore();

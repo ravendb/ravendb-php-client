@@ -18,13 +18,13 @@ class GenericQueryResult extends QueryResultBase
     private int $longTotalResults = 0;
 
     #[SerializedName("CappedMaxResults")]
-    private int $cappedMaxResults = 0;
+    private ?int $cappedMaxResults = null;
 
     #[SerializedName("SkippedResults")]
     private int $skippedResults = 0;
 
     #[SerializedName("ScannedResults")]
-    private int $scannedResults = 0;
+    private ?int $scannedResults = null;
 
     /** @var array<array<array<string>>>|null  */
     private ?array $highlightings = null;
@@ -77,9 +77,9 @@ class GenericQueryResult extends QueryResultBase
     /**
      * Gets the total results for the query, taking into account the
      * offset / limit clauses for this query
-     * @return int Total results
+     * @return int|null Total results
      */
-    public function getCappedMaxResults(): int
+    public function getCappedMaxResults(): ?int
     {
         return $this->cappedMaxResults;
     }
@@ -87,9 +87,9 @@ class GenericQueryResult extends QueryResultBase
     /**
      * Sets the total results for the query, taking into account the
      * offset / limit clauses for this query
-     * @param int $cappedMaxResults total results
+     * @param int|null $cappedMaxResults total results
      */
-    public function setCappedMaxResults(int $cappedMaxResults): void
+    public function setCappedMaxResults(?int $cappedMaxResults): void
     {
         $this->cappedMaxResults = $cappedMaxResults;
     }
@@ -112,12 +112,12 @@ class GenericQueryResult extends QueryResultBase
         $this->skippedResults = $skippedResults;
     }
 
-    public function getScannedResults(): int
+    public function getScannedResults(): ?int
     {
         return $this->scannedResults;
     }
 
-    public function setScannedResults(int $scannedResults): void
+    public function setScannedResults(?int $scannedResults): void
     {
         $this->scannedResults = $scannedResults;
     }

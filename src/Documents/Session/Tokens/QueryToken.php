@@ -34,6 +34,6 @@ abstract class QueryToken
 
     public static function isKeyword(string $field): bool
     {
-        return in_array($field, self::$RQL_KEYWORDS);
+        return in_array(strtolower($field), self::$RQL_KEYWORDS);
     }
 }

@@ -4,6 +4,9 @@ namespace RavenDB\Documents\Operations;
 
 use Closure;
 use RavenDB\Documents\Conventions\DocumentConventions;
+use RavenDB\Documents\Operations\Revisions\AdoptOrphanedRevisionsResult;
+use RavenDB\Documents\Operations\Revisions\EnforceConfigurationResult;
+use RavenDB\Documents\Operations\Revisions\RevertResult;
 use RavenDB\Exceptions\ExceptionDispatcher;
 use RavenDB\Exceptions\ExceptionSchema;
 use RavenDB\Exceptions\TimeoutException;
@@ -120,14 +123,21 @@ class Operation
         }
     }
 
-    protected function extractResult($data): ?BulkOperationResult
+    private const RESULT_TYPES = [
+        'Raven.Client.Documents.Operations.BulkOperationResult, Raven.Client' => BulkOperationResult::class,
+        'Raven.Client.Documents.Operations.Revisions.EnforceConfigurationResult, Raven.Client' => EnforceConfigurationResult::class,
+        'Raven.Client.Documents.Operations.Revisions.AdoptOrphanedRevisionsResult, Raven.Client' => AdoptOrphanedRevisionsResult::class,
+        'Raven.Client.Documents.Operations.Revisions.RevertResult, Raven.Client' => RevertResult::class,
+    ];
+
+    protected function extractResult($data): ?object
     {
-        if (array_key_exists('$type', $data) &&  $data['$type'] != 'Raven.Client.Documents.Operations.BulkOperationResult, Raven.Client') {
+        $resultClass = array_key_exists('$type', $data) ? (self::RESULT_TYPES[$data['$type']] ?? null) : BulkOperationResult::class;
+        if ($resultClass === null) {
             return null;
         }
 
-        $entityMapper = $this->conventions->getEntityMapper();
-        return $entityMapper->denormalize($data, BulkOperationResult::class);
+        return $this->conventions->getEntityMapper()->denormalize($data, $resultClass);
     }
 
 }

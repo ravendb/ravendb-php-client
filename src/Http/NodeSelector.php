@@ -2,26 +2,31 @@
 
 namespace RavenDB\Http;
 
+use Closure;
+use RavenDB\Exceptions\AllTopologyNodesDownException;
 use RavenDB\Exceptions\Database\DatabaseDoesNotExistException;
 use RavenDB\Exceptions\RequestedNodeUnavailableException;
 use RavenDB\Primitives\CleanCloseable;
 use RavenDB\Primitives\Timer;
-use RavenDB\Utils\StringUtils;
+use RavenDB\Utils\AtomicInteger;
 
 class NodeSelector implements CleanCloseable
 {
-//    private ExecutorService $executorService;
+    private const SPEED_TEST_PERIOD_IN_MS = 60_000;
+
     private ?Timer $updateFastestNodeTimer = null;
     private NodeSelectorState $state;
+    private Closure $clock;
 
     public function getTopology(): ?Topology
     {
         return $this->state->topology;
     }
 
-    public function __construct(?Topology $topology)
+    public function __construct(?Topology $topology, ?Closure $clock = null)
     {
         $this->state = new NodeSelectorState($topology);
+        $this->clock = $clock ?? Timer::monotonicClock();
     }
 
     public function onFailedRequest(int $nodeIndex): void
@@ -31,6 +36,16 @@ class NodeSelector implements CleanCloseable
         }
 
         $this->state->failures[$nodeIndex]->incrementAndGet();
+    }
+
+    public function restoreNodeIndex(ServerNode $node): void
+    {
+        $nodeIndex = array_search($node, $this->state->nodes->getArrayCopy(), true);
+        if ($nodeIndex === false) {
+            return;
+        }
+
+        $this->state->failures[$nodeIndex] = new AtomicInteger(0);
     }
 
     public function onUpdateTopology(?Topology $topology, bool $forceUpdate = false): bool
@@ -46,9 +61,7 @@ class NodeSelector implements CleanCloseable
             return false;
         }
 
-        $state = new NodeSelectorState($topology);
-
-        $this->state = $state;
+        $this->state = new NodeSelectorState($topology, $this->state);
         return true;
     }
 
@@ -128,140 +141,132 @@ class NodeSelector implements CleanCloseable
 
     public function getNodeBySessionId(int $sessionId): CurrentIndexAndNode
     {
-//        NodeSelectorState state = _state;
-//
-//        if (state.topology.getNodes().size() == 0) {
-//            throw new AllTopologyNodesDownException("There are no nodes in the topology at all");
-//        }
-//
-//        int index = Math.abs(sessionId % state.topology.getNodes().size());
-//
-//        for (int i = index; i < state.failures.length; i++) {
-//            if (state.failures[i].get() == 0 && state.nodes.get(i).getServerRole() == ServerNode.Role.MEMBER) {
-//                return new CurrentIndexAndNode(i, state.nodes.get(i));
-//            }
-//        }
-//
-//        for (int i = 0; i < index; i++) {
-//            if (state.failures[i].get() == 0 && state.nodes.get(i).getServerRole() == ServerNode.Role.MEMBER) {
-//                return new CurrentIndexAndNode(i, state.nodes.get(i));
-//            }
-//        }
-//
+        $state = $this->state;
+        $count = count($state->nodes);
+
+        if ($count == 0) {
+            throw new AllTopologyNodesDownException("There are no nodes in the topology at all");
+        }
+
+        $index = abs($sessionId % $count);
+
+        foreach ([range($index, $count - 1), $index > 0 ? range(0, $index - 1) : []] as $indexes) {
+            foreach ($indexes as $i) {
+                if ($this->isAvailableMember($state, $i)) {
+                    return new CurrentIndexAndNode($i, $state->nodes[$i]);
+                }
+            }
+        }
+
         return $this->getPreferredNode();
     }
 
     public function getFastestNode(): CurrentIndexAndNode
     {
-//        NodeSelectorState state = _state;
-//        if (state.failures[state.fastest].get() == 0 && state.nodes.get(state.fastest).getServerRole() == ServerNode.Role.MEMBER) {
-//            return new CurrentIndexAndNode(state.fastest, state.nodes.get(state.fastest));
-//        }
-//
-//        // if the fastest node has failures, we'll immediately schedule
-//        // another run of finding who the fastest node is, in the meantime
-//        // we'll just use the server preferred node or failover as usual
-//
-//        switchToSpeedTestPhase();
+        $state = $this->state;
+        if ($this->isAvailableMember($state, $state->fastest)) {
+            return new CurrentIndexAndNode($state->fastest, $state->nodes[$state->fastest]);
+        }
+
+        // until new fastest node is selected, we'll just use the server preferred node or failover as usual
+        $this->scheduleSpeedTest();
         return $this->getPreferredNode();
     }
 
-//    public void restoreNodeIndex(int nodeIndex) {
-//        NodeSelectorState state = _state;
-//        if (state.failures.length <= nodeIndex) {
-//            return; // the state was changed and we no longer have it?
-//        }
-//
-//        state.failures[nodeIndex].set(0);
-//    }
-//
-//    protected static void throwEmptyTopology() {
-//        throw new IllegalStateException("Empty database topology, this shouldn't happen.");
-//    }
+    private function isAvailableMember(NodeSelectorState $state, int $index): bool
+    {
+        return $index < count($state->failures)
+            && $state->failures[$index]->get() == 0
+            && $state->nodes[$index]->getServerRole()->isMember();
+    }
 
     private function switchToSpeedTestPhase(): void
     {
-//        NodeSelectorState state = _state;
-//
-//        if (!state.speedTestMode.compareAndSet(0, 1)) {
-//            return;
-//        }
-//
-//        Arrays.fill(state.fastestRecords, 0);
-//
-//        state.speedTestMode.incrementAndGet();
+        $state = $this->state;
+        if ($state->speedTestMode != 0) {
+            return;
+        }
+
+        $state->speedTestMode = 1;
+        $state->fastestRecords = array_fill(0, count($state->failures), 0);
+        $state->speedTestMode++;
     }
 
-//    public boolean inSpeedTestPhase() {
-//        return _state.speedTestMode.get() > 1;
-//    }
-//
-//    public void recordFastest(int index, ServerNode node) {
-//        NodeSelectorState state = _state;
-//        int[] stateFastest = state.fastestRecords;
-//
-//        // the following two checks are to verify that things didn't move
-//        // while we were computing the fastest node, we verify that the index
-//        // of the fastest node and the identity of the node didn't change during
-//        // our check
-//        if (index < 0 || index >= stateFastest.length)
-//            return;
-//
-//        if (node != state.nodes.get(index)) {
-//            return;
-//        }
-//
-//        if (++stateFastest[index] >= 10) {
-//            selectFastest(state, index);
-//        }
-//
-//        if (state.speedTestMode.incrementAndGet() <= state.nodes.size() * 10) {
-//            return;
-//        }
-//
-//        //too many concurrent speed tests are happening
-//        int maxIndex = findMaxIndex(state);
-//        selectFastest(state, maxIndex);
-//    }
-//
-//    private static int findMaxIndex(NodeSelectorState state) {
-//        int[] stateFastest = state.fastestRecords;
-//        int maxIndex = 0;
-//        int maxValue = 0;
-//
-//        for (int i = 0; i < stateFastest.length; i++) {
-//            if (maxValue >= stateFastest[i]) {
-//                continue;
-//            }
-//
-//            maxIndex = i;
-//            maxValue = stateFastest[i];
-//        }
-//
-//        return maxIndex;
-//    }
-//
-//    private void selectFastest(NodeSelectorState state, int index) {
-//        state.fastest = index;
-//        state.speedTestMode.set(0);
-//
-//        if (_updateFastestNodeTimer != null) {
-//            _updateFastestNodeTimer.change(Duration.ofMinutes(1));
-//        } else {
-//            _updateFastestNodeTimer = new Timer(this::switchToSpeedTestPhase, Duration.ofMinutes(1), executorService);
-//        }
-//    }
+    public function inSpeedTestPhase(): bool
+    {
+        return $this->state->speedTestMode > 1;
+    }
+
+    public function recordFastest(int $index, ServerNode $node): void
+    {
+        $state = $this->state;
+
+        if ($index < 0 || $index >= count($state->fastestRecords)) {
+            return;
+        }
+
+        if ($node !== $state->nodes[$index]) {
+            return;
+        }
+
+        if (++$state->fastestRecords[$index] >= 10) {
+            $this->selectFastest($state, $index);
+            return;
+        }
+
+        if (++$state->speedTestMode <= count($state->nodes) * 10) {
+            return;
+        }
+
+        $this->selectFastest($state, self::findMaxIndex($state));
+    }
+
+    private static function findMaxIndex(NodeSelectorState $state): int
+    {
+        $maxIndex = 0;
+        $maxValue = 0;
+
+        foreach ($state->fastestRecords as $i => $value) {
+            if ($maxValue >= $value) {
+                continue;
+            }
+
+            $maxIndex = $i;
+            $maxValue = $value;
+        }
+
+        return $maxIndex;
+    }
+
+    private function selectFastest(NodeSelectorState $state, int $index): void
+    {
+        $state->fastest = $index;
+        $state->speedTestMode = 0;
+        $this->scheduleSpeedTest();
+    }
 
     public function scheduleSpeedTest(): void
     {
+        if ($this->updateFastestNodeTimer !== null) {
+            return;
+        }
+
         $this->switchToSpeedTestPhase();
+        $this->updateFastestNodeTimer = new Timer(
+            fn() => $this->switchToSpeedTestPhase(),
+            self::SPEED_TEST_PERIOD_IN_MS,
+            self::SPEED_TEST_PERIOD_IN_MS,
+            $this->clock
+        );
+    }
+
+    public function runDueTimers(): void
+    {
+        $this->updateFastestNodeTimer?->runIfDue();
     }
 
     public function close(): void
     {
-        if ($this->updateFastestNodeTimer != null) {
-            $this->updateFastestNodeTimer->close();
-        }
+        $this->updateFastestNodeTimer?->close();
     }
-
 }

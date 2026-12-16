@@ -7,8 +7,8 @@ use RavenDB\Type\ValueObjectInterface;
 
 class LoadBalanceBehavior implements ValueObjectInterface
 {
-    const NONE = 'NONE';
-    const USE_SESSION_CONTEXT = 'USE_SESSION_CONTEXT';
+    const NONE = 'None';
+    const USE_SESSION_CONTEXT = 'UseSessionContext';
 
     const NAME = 'LoadBalanceBehavior';
 
@@ -41,9 +41,8 @@ class LoadBalanceBehavior implements ValueObjectInterface
      */
     public function setValue(string $value): void
     {
-        $upperCaseValue = strtoupper($value);
         $this->validate($value);
-        $this->value = $upperCaseValue;
+        $this->value = $value;
     }
 
     /**

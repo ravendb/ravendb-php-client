@@ -30,11 +30,7 @@ class Highlightings
      */
     public function getFragments(?string $key): array
     {
-        $result = array_key_exists($key, $this->highlightings) ? $this->highlightings[$key] : null;
-        if ($result == null) {
-            return [];
-        }
-        return $result;
+        return array_change_key_case($this->highlightings)[strtolower($key ?? '')] ?? [];
     }
 
     /**

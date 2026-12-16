@@ -4,7 +4,7 @@ namespace RavenDB\Documents\Queries\Explanation;
 
 class ExplanationOptions
 {
-    private ?string $groupKey;
+    private ?string $groupKey = null;
 
     public function getGroupKey(): ?string
     {

@@ -55,6 +55,12 @@ class RawDocumentQuery extends AbstractDocumentQuery implements RawDocumentQuery
         return $this;
     }
 
+    public function withTag(?string $tag): RawDocumentQueryInterface
+    {
+        $this->_withTag($tag);
+        return $this;
+    }
+
     public function usingDefaultOperator(QueryOperator $queryOperator): RawDocumentQueryInterface
     {
         $this->_usingDefaultOperator($queryOperator);

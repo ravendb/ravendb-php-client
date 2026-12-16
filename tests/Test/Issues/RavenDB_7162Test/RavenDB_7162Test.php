@@ -10,6 +10,7 @@ use tests\RavenDB\DatabaseCommands;
 use tests\RavenDB\Infrastructure\Entity\Person;
 use tests\RavenDB\RemoteTestBase;
 use Throwable;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 class RavenDB_7162Test extends RemoteTestBase
 {
@@ -52,7 +53,7 @@ class RavenDB_7162Test extends RemoteTestBase
         }
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testRequestWithTimeoutShouldWork(): void
     {
         $store = $this->getDocumentStore();

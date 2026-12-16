@@ -45,7 +45,24 @@ class PatchByQueryCommand extends RavenCommand
                 $path .= "&staleTimeout=" . TimeUtils::durationToTimeSpan($this->options->getStaleTimeout());
             }
 
-            return $path;
+            return $path . self::indexPatchOptionsToQueryString($this->options);
+    }
+
+    public static function indexPatchOptionsToQueryString(QueryOperationOptions $options): string
+    {
+        $indexPatchOptions = $options->getIndexPatchOptions();
+        if ($indexPatchOptions == null) {
+            return '';
+        }
+
+        $result = '&waitForIndexesTimeout=' . TimeUtils::durationToTimeSpan($indexPatchOptions->getWaitForIndexesTimeout())
+            . '&throwOnTimeoutInWaitForIndexes=' . ($indexPatchOptions->isThrowOnTimeoutInWaitForIndexes() ? 'true' : 'false');
+
+        foreach ($indexPatchOptions->getWaitForSpecificIndexes() ?? [] as $specificIndex) {
+            $result .= '&waitForSpecificIndexes=' . rawurlencode($specificIndex);
+        }
+
+        return $result;
     }
 
     public function createRequest(ServerNode $serverNode): HttpRequestInterface

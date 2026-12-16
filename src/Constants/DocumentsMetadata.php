@@ -27,4 +27,13 @@ class DocumentsMetadata
     public const ALL_DOCUMENTS_COLLECTION = "@all_docs";
 
     public const EMPTY_COLLECTION = "@empty";
+    public const EDGES = "@edges";
+    public const TIME_SERIES_NAMED_VALUES = "@timeseries-named-values";
+    public const LEGACY_ATTACHMENTS_METADATA = "@legacy-attachment-metadata";
+    public const RAVEN_CLR_TYPE = "Raven-Clr-Type";
+    public const ARCHIVE_AT = "@archive-at";
+    public const ARCHIVED = "@archived";
+    public const HAS_VALUE = "HasValue";
+    public const ETAG = "@etag";
+    public const QUANTIZATION = "@quantization";
 }

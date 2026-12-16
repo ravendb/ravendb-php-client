@@ -7,13 +7,19 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 class FacetSetup
 {
     #[SerializedName("Id")]
-    private ?string $id;
+    private ?string $id = null;
 
     #[SerializedName("Facets")]
     private ?FacetList $facets = null;
 
     #[SerializedName("RangeFacets")]
     private ?RangeFacetList $rangeFacets = null;
+
+    public function __construct()
+    {
+        $this->facets = new FacetList();
+        $this->rangeFacets = new RangeFacetList();
+    }
 
     public function getId(): ?string
     {

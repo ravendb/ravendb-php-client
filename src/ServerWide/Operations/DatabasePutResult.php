@@ -17,7 +17,7 @@ class DatabasePutResult implements ResultInterface
     private string $name;
 
     #[SerializedName("Topology")]
-    private DatabaseTopology $topology;
+    private ?DatabaseTopology $topology = null;
 
     #[SerializedName("NodesAddedTo")]
     private StringArray $nodesAddedTo;
@@ -47,18 +47,18 @@ class DatabasePutResult implements ResultInterface
         $this->name = $name;
     }
 
-    public function getTopology(): DatabaseTopology
+    public function getTopology(): ?DatabaseTopology
     {
         return $this->topology;
     }
 
-    public function setTopology(DatabaseTopology $topology): void {
+    public function setTopology(?DatabaseTopology $topology): void {
         $this->topology = $topology;
     }
 
     public function getNodesAddedTo(): StringArray
     {
-        return $$this->nodesAddedTo;
+        return $this->nodesAddedTo;
     }
 
     public function setNodesAddedTo(StringArray $nodesAddedTo): void

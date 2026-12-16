@@ -29,6 +29,11 @@ class CompactDatabaseCommand extends RavenCommand
         $this->compactSettings = $compactSettings;
     }
 
+    public function isReadRequest(): bool
+    {
+        return false;
+    }
+
     public function createUrl(ServerNode $serverNode): string
     {
         return $serverNode->getUrl() . "/admin/compact";

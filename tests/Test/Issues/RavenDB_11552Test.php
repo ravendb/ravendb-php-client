@@ -8,6 +8,7 @@ use RavenDB\Documents\Commands\Batches\DeleteCommandData;
 use RavenDB\Documents\Commands\Batches\MoveAttachmentCommandData;
 use RavenDB\Documents\Commands\Batches\PatchCommandData;
 use RavenDB\Documents\Commands\Batches\PutAttachmentCommandData;
+use RavenDB\Documents\Commands\Batches\PutCommandDataWithJson;
 use RavenDB\Documents\Operations\PatchRequest;
 use tests\RavenDB\Infrastructure\Entity\Company;
 use tests\RavenDB\RemoteTestBase;
@@ -104,6 +105,17 @@ class RavenDB_11552Test extends RemoteTestBase
                 $this->assertTrue($session->advanced()->isLoaded("companies/1"));
 
                 $this->assertEquals(3, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $session->advanced()->defer(new PutCommandDataWithJson("companies/1", null, null, ["name" => "HR2", "@metadata" => ["@collection" => "Companies"]]));
+                $session->saveChanges();
+
+                $company = $session->load(Company::class, "companies/1");
+                $this->assertEquals("HR2", $company->getName());
             } finally {
                 $session->close();
             }

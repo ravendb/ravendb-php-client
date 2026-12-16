@@ -1,0 +1,20 @@
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: 0
+    paths:
+        - src
+        - tests
+    excludePaths:
+        analyse:
+            - src/Auth/PemCertificate.php
+            - src/Auth/PfxCertificate.php
+            - src/Documents/Indexes/Counters/CountersIndexDefinitionBuilder.php
+            - src/Documents/Operations/BulkOperationDetailsArray.php
+            - src/Documents/Operations/CompactDatabaseCommand.php
+            - src/Documents/Queries/Suggestions/SuggestionQueryBase.php
+            - src/Documents/Session/Tokens/GraphQueryToken.php
+            - src/Documents/TimeSeries/TimeSeriesOperations.php
+        analyseAndScan:
+            - src/Documents/Operations/OngoingTasks/OngoingTaskReplication.php

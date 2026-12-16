@@ -121,6 +121,7 @@ interface DocumentQueryInterface
     function addParameter(string $name, $value): DocumentQueryInterface;
 
     function noCaching(): DocumentQueryInterface;
+    function withTag(?string $tag): DocumentQueryInterface;
     function noTracking(): DocumentQueryInterface;
     function timings(QueryTimings &$timings): DocumentQueryInterface;
     function statistics(QueryStatistics &$stats): DocumentQueryInterface;

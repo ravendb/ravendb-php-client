@@ -5,10 +5,11 @@ namespace tests\RavenDB\Test\Issues;
 use tests\RavenDB\Infrastructure\Entity\Company;
 use tests\RavenDB\Infrastructure\Entity\User;
 use tests\RavenDB\RemoteTestBase;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 class RavenDB_15080Test extends RemoteTestBase
 {
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testCanSplitLowerCasedAndUpperCasedCounterNames(): void
     {
         $storeA = $this->getDocumentStore();

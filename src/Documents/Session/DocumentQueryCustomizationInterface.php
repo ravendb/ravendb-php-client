@@ -73,6 +73,11 @@ interface DocumentQueryCustomizationInterface
     function noCaching(): DocumentQueryCustomizationInterface;
 
     /**
+     * Adds a tag to the query, sent to the server as the tag query string parameter.
+     */
+    function withTag(?string $tag): DocumentQueryCustomizationInterface;
+
+    /**
      * Disables tracking for queried entities by Raven's Unit of Work.
      * Usage of this option will prevent holding query results in memory.
      * @return DocumentQueryCustomizationInterface customization object

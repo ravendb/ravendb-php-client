@@ -7,30 +7,30 @@ use Throwable;
 
 class IndexCompilationException extends CompilationException
 {
-    private string $indexDefinitionProperty;
-    private string $problematicText;
+    private ?string $indexDefinitionProperty = null;
+    private ?string $problematicText = null;
 
     public function __construct(string $message = "", ?Throwable $cause = null)
     {
         parent::__construct($message, $cause);
     }
 
-    public function getIndexDefinitionProperty(): string
+    public function getIndexDefinitionProperty(): ?string
     {
         return $this->indexDefinitionProperty;
     }
 
-    public function setIndexDefinitionProperty(string $indexDefinitionProperty): void
+    public function setIndexDefinitionProperty(?string $indexDefinitionProperty): void
     {
         $this->indexDefinitionProperty = $indexDefinitionProperty;
     }
 
-    public function getProblematicText(): string
+    public function getProblematicText(): ?string
     {
         return $this->problematicText;
     }
 
-    public function setProblematicText(string $problematicText): void
+    public function setProblematicText(?string $problematicText): void
     {
         $this->problematicText = $problematicText;
     }

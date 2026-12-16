@@ -42,7 +42,7 @@ class DeleteByIndexCommand extends RavenCommand
             $url .= "&staleTimeout=" . TimeUtils::durationToTimeSpan($this->options->getStaleTimeout());
         }
 
-        return $url;
+        return $url . PatchByQueryCommand::indexPatchOptionsToQueryString($this->options);
     }
 
     public function createRequest(ServerNode $serverNode): HttpRequestInterface

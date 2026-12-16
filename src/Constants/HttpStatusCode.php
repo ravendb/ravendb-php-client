@@ -34,8 +34,8 @@ class HttpStatusCode
     public const TEMPORARY_REDIRECT = 307;
     public const PERMANENT_REDIRECT = 308;
 
-    public const BAD_REQUEST = 401;
-    public const UNAUTHORIZED = 4021;
+    public const BAD_REQUEST = 400;
+    public const UNAUTHORIZED = 401;
     public const PAYMENT_REQUIRED = 402;
     public const FORBIDDEN = 403;
     public const NOT_FOUND = 404;

@@ -2,7 +2,7 @@
 
 namespace RavenDB\Documents\Operations;
 
-use _PHPStan_b8e553790\Nette\Neon\Exception;
+use Exception;
 use RavenDB\Type\TypedArray;
 
 class BulkOperationDetailsArray extends TypedArray

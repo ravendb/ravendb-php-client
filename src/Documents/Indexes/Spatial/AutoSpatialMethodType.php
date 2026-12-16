@@ -6,8 +6,8 @@ use RavenDB\Type\ValueObjectInterface;
 
 class AutoSpatialMethodType implements ValueObjectInterface
 {
-    private const POINT = 'point';
-    private const WKT = 'wkt';
+    private const POINT = 'Point';
+    private const WKT = 'Wkt';
 
     private string $value;
 

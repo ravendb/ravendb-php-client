@@ -4,7 +4,7 @@ namespace RavenDB;
 
 class HeadersConstants
 {
-    const REQUEST_TIME = "Raven-Request-Time";
+    const REQUEST_TIME = "Request-Time";
 
     const REFRESH_TOPOLOGY = "Refresh-Topology";
 

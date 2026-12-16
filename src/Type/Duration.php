@@ -120,7 +120,7 @@ class Duration
         if (strpos($data[2], '.')) {
             $sm = explode('.', $data[2]);
             $millis += intval($sm[0]) * self::MILLISECONDS_IN_SECOND;
-            $millis += intval(($sm[1] / 10000) * 1000); // cut the last four digits (zeros)
+            $millis += intdiv(intval(str_pad(substr($sm[1], 0, 7), 7, "0")), 10000);
         } else {
             $millis += intval($data[2]) * self::MILLISECONDS_IN_SECOND;
         }

@@ -8,7 +8,7 @@ use RavenDB\Type\StringArray;
 class DeleteDatabaseResult implements ResultInterface
 {
     private int $raftCommandIndex;
-    private StringArray $pendingDeletes;
+    private ?StringArray $pendingDeletes = null;
 
     public function getRaftCommandIndex(): int
     {
@@ -20,12 +20,12 @@ class DeleteDatabaseResult implements ResultInterface
         $this->raftCommandIndex = $raftCommandIndex;
     }
 
-    public function getPendingDeletes(): StringArray
+    public function getPendingDeletes(): ?StringArray
     {
         return $this->pendingDeletes;
     }
 
-    public function setPendingDeletes(StringArray $pendingDeletes): void
+    public function setPendingDeletes(?StringArray $pendingDeletes): void
     {
         $this->pendingDeletes = $pendingDeletes;
     }

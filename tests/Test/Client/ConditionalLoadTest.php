@@ -49,6 +49,18 @@ class ConditionalLoadTest extends RemoteTestBase
             } finally {
                 $session->close();
             }
+
+            $session = $store->openSession();
+            try {
+                /** @var ConditionalLoadResult<User> $user */
+                $user = $session->advanced()->lazily()->conditionalLoad(User::class, "users/1", $cv)->getValue();
+                $this->assertEquals("RavenDB 5.1", $user->getEntity()->getName());
+
+                $this->assertNotNull($user->getChangeVector());
+                $this->assertNotEquals($cv, $user->getChangeVector());
+            } finally {
+                $session->close();
+            }
         } finally {
             $store->close();
         }

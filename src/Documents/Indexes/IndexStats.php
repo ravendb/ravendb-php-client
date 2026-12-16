@@ -100,7 +100,7 @@ class IndexStats implements ResultInterface
     private ?IndexSourceType $sourceType = null;
 
     #[SerializedName("IsTestIndex")]
-    private bool $isTestIndex = false;
+    private bool $testIndex = false;
 
     public function getName(): ?string
     {
@@ -404,11 +404,11 @@ class IndexStats implements ResultInterface
 
     public function isTestIndex(): bool
     {
-        return $this->isTestIndex;
+        return $this->testIndex;
     }
 
     public function setTestIndex(bool $testIndex): void
     {
-        $this->isTestIndex = $testIndex;
+        $this->testIndex = $testIndex;
     }
 }

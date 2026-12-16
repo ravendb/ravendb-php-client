@@ -2,7 +2,6 @@
 
 namespace RavenDB\Documents\TimeSeries;
 
-use _PHPStan_b8e553790\Symfony\Component\Console\Exception\InvalidOptionException;
 use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Documents\DocumentStoreInterface;
 use RavenDB\Documents\Operations\MaintenanceOperationExecutor;
@@ -14,6 +13,7 @@ use RavenDB\Documents\Operations\TimeSeries\RawTimeSeriesPolicy;
 use RavenDB\Documents\Operations\TimeSeries\RemoveTimeSeriesPolicyOperation;
 use RavenDB\Documents\Operations\TimeSeries\TimeSeriesPolicy;
 use RavenDB\Documents\Session\TimeSeries\TimeSeriesValuesHelper;
+use RavenDB\Exceptions\IllegalStateException;
 use RavenDB\Primitives\TimeValue;
 use RavenDB\Type\StringArray;
 
@@ -68,7 +68,7 @@ TimeSeriesOperations
 
         $mapping = TimeSeriesValuesHelper::getFieldsMapping($timeSeriesEntryClassOrName);
         if (empty($mapping)) {
-            throw new InvalidOptionException(TimeSeriesOperations::getTimeSeriesName($timeSeriesEntryClassOrName, $this->store->getConventions()) . " must contain valid mapping");
+            throw new IllegalStateException(TimeSeriesOperations::getTimeSeriesName($timeSeriesEntryClassOrName, $this->store->getConventions()) . " must contain valid mapping");
         }
 
         $findCollectionName = $this->store->getConventions()->getFindCollectionName();

@@ -3,7 +3,7 @@
 namespace tests\RavenDB\Infrastructure;
 
 use PHPUnit\Framework\TestCase;
-use PHPUnit\Framework\Warning;
+use RuntimeException;
 
 class TestRunGuard
 {
@@ -82,7 +82,7 @@ class TestRunGuard
         $serverVersion = getenv(self::$SERVER_VERSION);
 
         if (!$serverVersion) {
-            return throw new Warning('RavenDB SERVER_VERSION is not set in .env variables');
+            return throw new RuntimeException('RavenDB SERVER_VERSION is not set in .env variables');
         }
 
         return $serverVersion;

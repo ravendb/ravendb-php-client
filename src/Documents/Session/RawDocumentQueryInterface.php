@@ -43,6 +43,8 @@ interface RawDocumentQueryInterface
 
     function noCaching(): RawDocumentQueryInterface;
 
+    function withTag(?string $tag): RawDocumentQueryInterface;
+
     function noTracking(): RawDocumentQueryInterface;
 
     function skip(int $count): RawDocumentQueryInterface;

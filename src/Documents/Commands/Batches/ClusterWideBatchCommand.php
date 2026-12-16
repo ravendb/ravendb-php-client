@@ -21,7 +21,7 @@ class ClusterWideBatchCommand extends SingleNodeBatchCommand implements RaftComm
         $this->disableAtomicDocumentWrites = $disableAtomicDocumentsWrites;
     }
 
-    public function isDisableAtomicDocumentWrites(): bool
+    public function isDisableAtomicDocumentWrites(): ?bool
     {
         return $this->disableAtomicDocumentWrites;
     }

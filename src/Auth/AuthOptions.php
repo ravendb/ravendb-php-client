@@ -14,7 +14,7 @@ class AuthOptions
     {
     }
 
-    public static function pem(string $certificatePath, string $password = null, string $caPath = null): AuthOptions
+    public static function pem(string $certificatePath, ?string $password = null, ?string $caPath = null): AuthOptions
     {
         $options = new self();
 

@@ -2,6 +2,8 @@
 
 ## Installation
 
+The client requires PHP 8.4 or newer.
+
 You can install library to your project via [Composer](https://getcomposer.org/)
 ``` bash
 $ composer require ravendb/ravendb-php-client

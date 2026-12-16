@@ -76,7 +76,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
     protected SessionInfo $sessionInfo;
     public ?BatchOptions $saveChangesOptions = null;
 
-    public bool $disableAtomicDocumentWritesInClusterWideTransaction;
+    public ?bool $disableAtomicDocumentWritesInClusterWideTransaction = null;
 
     protected TransactionMode $transactionMode;
 
@@ -1732,7 +1732,6 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
         $this->documentsByEntity->clear();
         $this->deletedEntities->clear();
         $this->documentsById->clear();
-        unset($this->knownMissingIds);
         $this->knownMissingIds = [];
         if ($this->countersByDocId != null) {
             $this->countersByDocId = [];

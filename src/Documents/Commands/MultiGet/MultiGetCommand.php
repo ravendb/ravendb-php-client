@@ -317,7 +317,7 @@ class MultiGetCommand extends RavenCommand implements CleanCloseable
             return;
         }
 
-        $this->httpCache->set($cacheKey, $changeVector, $result);
+        $this->httpCache->set($cacheKey, $changeVector, json_encode($result));
     }
 
     public function isReadRequest(): bool

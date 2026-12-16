@@ -11,6 +11,7 @@ class RollingIndexDeployment
     private RollingIndexState $state;
     #[SerializedName("CreatedAt")]
     private ?DateTimeInterface $createdAt = null;
+    #[SerializedName("StartedAt")]
     private ?DateTimeInterface $startedAt = null;
     #[SerializedName("FinishedAt")]
     private ?DateTimeInterface $finishedAt = null;

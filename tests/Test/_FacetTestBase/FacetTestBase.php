@@ -13,12 +13,6 @@ use tests\RavenDB\RemoteTestBase;
 
 class FacetTestBase extends RemoteTestBase
 {
-    public function __construct()
-    {
-        parent::__construct();
-
-    }
-
     public static function createCameraCostIndex(DocumentStoreInterface $store): void
     {
         $index = new CameraCostIndex();

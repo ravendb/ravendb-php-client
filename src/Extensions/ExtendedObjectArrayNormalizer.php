@@ -40,7 +40,7 @@ class ExtendedObjectArrayNormalizer implements
 
     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
     {
-        return is_a($type, ExtendedArrayObject::class);
+        return is_a($type, ExtendedArrayObject::class, true);
     }
 
     public function setNormalizer(NormalizerInterface $normalizer): void

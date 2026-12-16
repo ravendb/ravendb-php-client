@@ -456,16 +456,19 @@ abstract class DocumentStoreBase implements DocumentStoreInterface
 //        $this->onSucceedRequest->removeValue($handler);
 //    }
 //
-//    public function addOnFailedRequestListener(EventHandler<FailedRequestEventArgs> handler) {
-//        assertNotInitialized("onFailedRequest");
-//        $this->onFailedRequest->append($handler);
-//    }
-//
-//    public function removeOnFailedRequestListener(EventHandler<FailedRequestEventArgs> handler) {
-//        assertNotInitialized("onFailedRequest");
-//        $this->onFailedRequest->removeValue($handler);
-//    }
-//
+
+    public function addOnFailedRequestListener(Closure $handler): void
+    {
+        $this->assertNotInitialized("onFailedRequest");
+        $this->onFailedRequest->append($handler);
+    }
+
+    public function removeOnFailedRequestListener(Closure $handler): void
+    {
+        $this->assertNotInitialized("onFailedRequest");
+        $this->onFailedRequest->removeValue($handler);
+    }
+
 //    public function addOnTopologyUpdatedListener(EventHandler<TopologyUpdatedEventArgs> handler) {
 //        assertNotInitialized("onTopologyUpdated");
 //        $this->onTopologyUpdated->append($handler);
@@ -611,10 +614,10 @@ abstract class DocumentStoreBase implements DocumentStoreInterface
 
     private function _registerEventsForRequestExecutor(RequestExecutor $requestExecutor): void
     {
-//        foreach ($this->onFailedRequest as $handler) {
-//            $requestExecutor->addOnFailedRequestListener($handler);
-//        }
-//
+        foreach ($this->onFailedRequest as $handler) {
+            $requestExecutor->addOnFailedRequestListener($handler);
+        }
+
 //        foreach ($this->onTopologyUpdated as $handler) {
 //            $requestExecutor->addOnTopologyUpdatedListener($handler);
 //        }

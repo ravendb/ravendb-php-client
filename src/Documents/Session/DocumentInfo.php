@@ -129,12 +129,12 @@ class DocumentInfo
         $this->metadata = $metadata;
     }
 
-    public function &getDocument(): array
+    public function &getDocument(): ?array
     {
         return $this->document;
     }
 
-    public function setDocument(array $document): void
+    public function setDocument(?array $document): void
     {
         $this->document = $document;
     }

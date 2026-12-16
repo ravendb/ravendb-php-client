@@ -13,7 +13,7 @@ class GraphQueryToken extends QueryToken
     }
 
 
-    public function writeTo(StringBuilder $writer): void
+    public function writeTo(StringBuilder &$writer): void
     {
         $writer->append($this->query);
     }

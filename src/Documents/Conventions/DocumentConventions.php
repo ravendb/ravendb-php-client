@@ -73,7 +73,7 @@ class DocumentConventions
 
     protected bool $disableTopologyUpdates = false;
 
-    protected bool $disableAtomicDocumentWritesInClusterWideTransaction = false;
+    protected ?bool $disableAtomicDocumentWritesInClusterWideTransaction = null;
 
     private bool $disableTcpCompression = true;
 
@@ -177,7 +177,6 @@ class DocumentConventions
     public function __construct()
     {
         $this->loadBalanceBehavior = LoadBalanceBehavior::none();
-        $this->requestTimeout = new Duration();
 
         $this->listOfRegisteredIdConventions = new ClosureArray();
         // @todo: implement this constructor
@@ -239,7 +238,7 @@ class DocumentConventions
 
     public function hasExplicitlySetCompressionUsage(): bool
     {
-        return $this->useCompression != null;
+        return $this->useCompression !== null;
     }
 
     public function getRequestTimeout(): ?Duration
@@ -346,9 +345,9 @@ class DocumentConventions
     /**
      * Set the wait for indexes after save changes timeout
      * Default: 15 seconds
-     * @param ?Duration $waitForIndexesAfterSaveChangesTimeout wait timeout
+     * @param Duration $waitForIndexesAfterSaveChangesTimeout wait timeout
      */
-    public function setWaitForIndexesAfterSaveChangesTimeout(?Duration $waitForIndexesAfterSaveChangesTimeout): void
+    public function setWaitForIndexesAfterSaveChangesTimeout(Duration $waitForIndexesAfterSaveChangesTimeout): void
     {
         $this->assertNotFrozen();
         $this->waitForIndexesAfterSaveChangesTimeout = $waitForIndexesAfterSaveChangesTimeout;
@@ -396,7 +395,7 @@ class DocumentConventions
 
     public function isUseCompression(): bool
     {
-        if ($this->useCompression == null) {
+        if ($this->useCompression === null) {
             return true;
         }
         return $this->useCompression;
@@ -910,7 +909,7 @@ class DocumentConventions
      *
      * @return bool disable atomic writes
      */
-    public function getDisableAtomicDocumentWritesInClusterWideTransaction(): bool
+    public function getDisableAtomicDocumentWritesInClusterWideTransaction(): ?bool
     {
         return $this->disableAtomicDocumentWritesInClusterWideTransaction;
     }
@@ -921,7 +920,7 @@ class DocumentConventions
      *
      * @param bool $value disable atomic writes
      */
-    public function setDisableAtomicDocumentWritesInClusterWideTransaction(bool $value): void
+    public function setDisableAtomicDocumentWritesInClusterWideTransaction(?bool $value): void
     {
         $this->assertNotFrozen();
         $this->disableAtomicDocumentWritesInClusterWideTransaction = $value;

@@ -21,9 +21,9 @@ class FacetPagingTest extends FacetTestBase
     private CameraList $data;
     private static int $numCameras = 1000;
 
-    public function __construct()
+    protected function setUp(): void
     {
-        parent::__construct();
+        parent::setUp();
         $this->data = $this->getCameras(self::$numCameras);
     }
 

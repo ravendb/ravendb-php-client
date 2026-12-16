@@ -4,12 +4,14 @@ namespace RavenDB\Http;
 
 use DateTime;
 use RavenDB\Primitives\NetISO8601Utils;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class NodeStatus
 {
     private ?string $name = null;
     private bool $connected = false;
     private ?string $errorDetails = null;
+    #[SerializedName("LastSent")]
     private ?DateTime $lastSend = null;
     private ?DateTime $lastReply = null;
     private ?string $lastSentMessage = null;

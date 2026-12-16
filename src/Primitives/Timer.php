@@ -2,50 +2,45 @@
 
 namespace RavenDB\Primitives;
 
+use Closure;
+
 class Timer implements CleanCloseable
 {
-//  private final ExecutorService executorService;
-//    private final Runnable action;
-//    private ScheduledFuture<Void> scheduledFuture;
-//    private Duration period;
-//
-//    public Timer(Runnable action, Duration dueTime, ExecutorService executorService) {
-//        this(action, dueTime, null, executorService);
-//    }
-//
-//    public Timer(Runnable action, Duration dueTime, Duration period, ExecutorService executorService) {
-//        this.executorService = executorService;
-//        this.action = action;
-//        this.period = period;
-//        schedule(dueTime);
-//    }
-//
-//    public void change(Duration dueTime) {
-//        change(dueTime, null);
-//    }
-//
-//    public void change(Duration dueTime, Duration period) {
-//        this.period = period;
-//        this.scheduledFuture.cancel(false);
-//        this.schedule(dueTime);
-//    }
-//
-//    private void schedule(Duration dueTime) {
-//        this.scheduledFuture = TimerService.service.schedule(() -> {
-//            CompletableFuture.runAsync(() -> {
-//                if (period != null) {
-//                    schedule(period);
-//                }
-//                this.action.run();
-//            }, executorService);
-//            return null;
-//        }, dueTime.toMillis(), TimeUnit.MILLISECONDS);
-//    }
-//
+    private Closure $action;
+    private Closure $clock;
+    private ?int $periodInMs = null;
+    private ?float $dueAt = null;
+
+    public function __construct(Closure $action, int $dueTimeInMs, ?int $periodInMs, Closure $clock)
+    {
+        $this->action = $action;
+        $this->clock = $clock;
+        $this->change($dueTimeInMs, $periodInMs);
+    }
+
+    public function change(int $dueTimeInMs, ?int $periodInMs = null): void
+    {
+        $this->periodInMs = $periodInMs;
+        $this->dueAt = ($this->clock)() + $dueTimeInMs;
+    }
+
+    public function runIfDue(): void
+    {
+        if ($this->dueAt === null || ($this->clock)() < $this->dueAt) {
+            return;
+        }
+
+        $this->dueAt = $this->periodInMs !== null ? ($this->clock)() + $this->periodInMs : null;
+        ($this->action)();
+    }
+
     public function close(): void
     {
-//        if (this.scheduledFuture != null) {
-//            this.scheduledFuture.cancel(false);
-//        }
+        $this->dueAt = null;
+    }
+
+    public static function monotonicClock(): Closure
+    {
+        return fn(): float => hrtime(true) / 1_000_000;
     }
 }

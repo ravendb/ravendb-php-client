@@ -1,4 +1,3 @@
-
 <?php
 
 namespace RavenDB\Documents\Operations\OngoingTasks;

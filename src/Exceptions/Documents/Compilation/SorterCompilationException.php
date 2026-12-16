@@ -2,9 +2,9 @@
 
 namespace RavenDB\Exceptions\Documents\Compilation;
 
-use RavenDB\Exceptions\RavenException;
+use RavenDB\Exceptions\Compilation\CompilationException;
 
-class SorterCompilationException extends RavenException
+class SorterCompilationException extends CompilationException
 {
 
 }

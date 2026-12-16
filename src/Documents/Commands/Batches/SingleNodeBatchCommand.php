@@ -12,6 +12,7 @@ use RavenDB\Http\RavenCommand;
 use RavenDB\Http\ServerNode;
 use RavenDB\Json\BatchCommandResult;
 use RavenDB\Primitives\CleanCloseable;
+use RavenDB\Type\Duration;
 use RavenDB\Utils\TimeUtils;
 use Symfony\Component\Mime\Part\Multipart\FormDataPart;
 
@@ -213,7 +214,7 @@ class SingleNodeBatchCommand extends RavenCommand implements CleanCloseable
         $indexOptions = $this->options->getIndexOptions();
         if ($indexOptions != null) {
             $options .= '&waitForIndexesTimeout=';
-            $options .= TimeUtils::durationToTimeSpan($indexOptions->getWaitForIndexesTimeout());
+            $options .= TimeUtils::durationToTimeSpan($indexOptions->getWaitForIndexesTimeout() ?? new Duration());
 
             $options .= '&waitForIndexThrow=';
             $options .= $indexOptions->isThrowOnTimeoutInWaitForIndexes() ? 'true' : 'false';

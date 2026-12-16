@@ -12,9 +12,9 @@ use RavenDB\Extensions\JsonExtensions;
 use RuntimeException;
 use Throwable;
 
-class LazySuggestionQueryOperation
+class LazySuggestionQueryOperation implements LazyOperationInterface
 {
-    private ?array $result = null;
+    private mixed $result = null;
     private ?QueryResult $queryResult = null;
     private bool $requiresRetry = false;
 
@@ -35,24 +35,28 @@ class LazySuggestionQueryOperation
         $this->processResults = $processResults;
     }
 
-    public function createRequest(): GetRequest
+    public function createRequest(): ?GetRequest
     {
         $request = new GetRequest();
         $request->setCanCacheAggressively(!$this->indexQuery->isDisableCaching() && !$this->indexQuery->isWaitForNonStaleResults());
         $request->setUrl("/queries");
         $request->setMethod("POST");
-        $request->setQuery("?queryHash=" . $this->indexQuery->getQueryHash($this->session->getConventions()->getEntityMapper()));
+        $query = "?queryHash=" . $this->indexQuery->getQueryHash($this->session->getConventions()->getEntityMapper());
+        if (!empty(trim($this->indexQuery->getTag() ?? ''))) {
+            $query .= '&tag=' . rawurlencode($this->indexQuery->getTag());
+        }
+        $request->setQuery($query);
         $request->setContent(new IndexQueryContent($this->session->getConventions(), $this->indexQuery));
 
         return $request;
     }
 
-    public function getResult(): array
+    public function getResult(): mixed
     {
         return $this->result;
     }
 
-    public function getQueryResult(): QueryResult
+    public function getQueryResult(): ?QueryResult
     {
         return $this->queryResult;
     }

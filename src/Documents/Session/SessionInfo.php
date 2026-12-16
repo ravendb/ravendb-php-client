@@ -13,7 +13,9 @@ use RavenDB\Utils\StringUtils;
 
 class SessionInfo
 {
-    private int $sessionId = 0;
+    private static int $clientSessionIdCounter = 0;
+
+    private ?int $sessionId = null;
     private bool $sessionIdUsed = false;
     private int $loadBalancerContextSeed = 0;
     private bool $canUseLoadBalanceBehavior = false;
@@ -73,22 +75,12 @@ class SessionInfo
             );
         }
 
-//        if (sessionKey == null) {
-//        Integer v = _clientSessionIdCounter.get();
-//            _sessionId = ++v;
-//            _clientSessionIdCounter.set(v);
-//        } else {
-//
-//            byte[] sessionKeyBytes = sessionKey.getBytes();
-//            byte[] bytesToHash = ByteBuffer
-//              .allocate(sessionKeyBytes.length + 4)
-//              .put(sessionKeyBytes)
-//              .putInt(_loadBalancerContextSeed)
-//              .array();
-//            byte[] md5Bytes = DigestUtils.md5(bytesToHash);
-//            _sessionId = ByteBuffer.wrap(md5Bytes)
-//                .getInt();
-//        }
+        if ($sessionKey === null) {
+            $this->sessionId = ++self::$clientSessionIdCounter;
+            return;
+        }
+
+        $this->sessionId = hexdec(hash('xxh32', $sessionKey, false, ['seed' => $this->loadBalancerContextSeed]));
     }
 
 
@@ -122,7 +114,7 @@ class SessionInfo
 
     public function getSessionId(): int
     {
-        if ($this->sessionId == null) {
+        if ($this->sessionId === null) {
             $context = null;
             $selector = $this->session->getConventions()->getLoadBalancerPerSessionContextSelector();
             if ($selector != null) {

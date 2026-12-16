@@ -42,11 +42,12 @@ class CountersIndexDefinitionBuilder extends AbstractIndexDefinitionBuilder
         return $cid;
     }
 
-//    protected void toIndexDefinition(CountersIndexDefinition indexDefinition, DocumentConventions conventions) {
-//        if (map == null) {
-//            return;
-//        }
-//
-//        indexDefinition.getMaps().add(map);
-//    }
+    protected function addToIndexDefinition(IndexDefinition $indexDefinition, ?DocumentConventions $conventions): void
+    {
+        if ($this->map == null) {
+            return;
+        }
+
+        $indexDefinition->getMaps()->append($this->map);
+    }
 }

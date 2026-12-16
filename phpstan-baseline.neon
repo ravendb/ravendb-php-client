@@ -1,0 +1,73 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Undefined variable\: \$conventions$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Documents/Indexes/Counters/AbstractCountersIndexCreationTask.php
+
+		-
+			message: '#^Property RavenDB\\Documents\\Operations\\Attachments\\AttachmentIteratorResult\:\:\$stream has unknown class RavenDB\\Documents\\Operations\\Attachments\\InputStream as its type\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Documents/Operations/Attachments/AttachmentIteratorResult.php
+
+		-
+			message: '#^Class RavenDB\\Documents\\Operations\\OngoingTasks\\OngoingTaskReplication not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Documents/Operations/GetOngoingTaskInfoCommand.php
+
+		-
+			message: '#^Attribute class RavenDB\\Documents\\Operations\\SerializedName does not exist\.$#'
+			identifier: attribute.notFound
+			count: 2
+			path: src/Documents/Operations/PatchRequest.php
+
+		-
+			message: '#^Call to an undefined static method RavenDB\\Documents\\Queries\\IndexQueryBase\:\:hashCode\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Documents/Queries/IndexQueryWithParameters.php
+
+		-
+			message: '#^Access to an undefined property RavenDB\\Documents\\Session\\AbstractDocumentQuery\:\:\$filterTokes\.$#'
+			identifier: property.notFound
+			count: 1
+			path: src/Documents/Session/AbstractDocumentQuery.php
+
+		-
+			message: '#^Call to an undefined method RavenDB\\Documents\\Session\\AbstractDocumentQuery\:\:take\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Documents/Session/AbstractDocumentQuery.php
+
+		-
+			message: '#^Template type T of method RavenDB\\Documents\\Session\\AdvancedSessionOperationsInterface\:\:conditionalLoad\(\) is not referenced in a parameter\.$#'
+			identifier: method.templateTypeNotInParameter
+			count: 1
+			path: src/Documents/Session/AdvancedSessionOperationsInterface.php
+
+		-
+			message: '#^Undefined variable\: \$id$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Documents/Session/InMemoryDocumentSessionOperations.php
+
+		-
+			message: '#^Attribute class RavenDB\\Documents\\Session\\TimeSeries\\SerializedName does not exist\.$#'
+			identifier: attribute.notFound
+			count: 4
+			path: src/Documents/Session/TimeSeries/TypedTimeSeriesEntry.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 2
+			path: src/Type/ExtendedArrayObject.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 1
+			path: src/Type/TypedArray.php

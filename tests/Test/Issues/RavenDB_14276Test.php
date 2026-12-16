@@ -12,8 +12,9 @@ class RavenDB_14276Test extends RemoteTestBase
     /** @var array<array<int>>  */
     private  array $dictionary = [];
 
-    public function __construct() {
-        parent::__construct();
+    protected function setUp(): void
+    {
+        parent::setUp();
 
         $this->dictionary = [];
         $firstMap = [];

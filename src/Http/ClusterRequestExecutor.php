@@ -3,11 +3,13 @@
 namespace RavenDB\Http;
 
 use RavenDB\Auth\AuthOptions;
+use RavenDB\Constants\Headers;
 use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Exceptions\IllegalStateException;
 use RavenDB\Exceptions\UnsupportedOperationException;
 use RavenDB\ServerWide\Commands\GetClusterTopologyCommand;
+use RavenDB\ServerWide\Commands\GetTcpInfoCommand;
 use RavenDB\Type\Url;
 use RavenDB\Type\UrlArray;
 use Throwable;
@@ -31,6 +33,7 @@ class ClusterRequestExecutor extends RequestExecutor
 //            executorService,
 //            initialUrls
         );
+        $this->topologyHeaderName = Headers::CLUSTER_TOPOLOGY_ETAG;
     }
 
     /**
@@ -114,7 +117,7 @@ class ClusterRequestExecutor extends RequestExecutor
         $nodes->append($serverNode);
         $topology->setNodes($nodes);
 
-        $nodeSelector = new NodeSelector($topology); // new NodeSelector($topology, $executorService);
+        $nodeSelector = new NodeSelector($topology, $executor->timerClock());
 
         $executor->setNodeSelector($nodeSelector);
         $executor->topologyEtag = -2;
@@ -124,11 +127,10 @@ class ClusterRequestExecutor extends RequestExecutor
         return $executor;
     }
 
-//
-//    @Override
-//    protected void performHealthCheck(ServerNode serverNode, int nodeIndex) {
-//        execute(serverNode, nodeIndex, new GetTcpInfoCommand("health-check"), false, null);
-//    }
+    protected function performHealthCheck(ServerNode $serverNode, int $nodeIndex): void
+    {
+        $this->executeHealthCheckCommand(new GetTcpInfoCommand("health-check"), $serverNode, $nodeIndex);
+    }
 
     public function updateTopologyAsync(?UpdateTopologyParameters $parameters = null): bool
     {
@@ -172,20 +174,20 @@ class ClusterRequestExecutor extends RequestExecutor
                 $newTopology->setNodes($nodes);
                 $newTopology->setEtag($results->getEtag());
 
-                $topologyEtag = $results->getEtag();
-
                 if ($this->nodeSelector == null) {
-                    $this->nodeSelector = new NodeSelector($newTopology);
+                    $this->nodeSelector = new NodeSelector($newTopology, $this->timerClock());
 
                     if ($this->getConventions()->getReadBalanceBehavior()->isFastestNode()) {
                         $this->nodeSelector->scheduleSpeedTest();
                     }
                 } else if ($this->nodeSelector->onUpdateTopology($newTopology, $parameters->isForceUpdate())) {
-//                    disposeAllFailedNodesTimers();
+                    $this->disposeAllFailedNodesTimers();
                     if ($this->getConventions()->getReadBalanceBehavior()->isFastestNode()) {
                         $this->nodeSelector->scheduleSpeedTest();
                     }
                 }
+
+                $this->topologyEtag = $this->nodeSelector->getTopology()->getEtag();
 
                 $this->onTopologyUpdatedInvoke($newTopology);
             } catch (Throwable $e) {

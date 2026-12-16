@@ -6,14 +6,20 @@ use Composer\Platform\Runtime;
 use Exception;
 use RavenDB\Documents\Commands\GetNextOperationIdCommand;
 use RavenDB\Documents\Conventions\DocumentConventions;
+use RavenDB\Documents\Operations\DatabaseHealthCheckCommand;
+use RavenDB\Documents\Session\BeforeRequestEventArgs;
 use RavenDB\Exceptions\Database\DatabaseDoesNotExistException;
+use RavenDB\Http\NodeSelector;
 use RavenDB\Http\RequestExecutor;
 use RavenDB\Http\ServerNode;
+use RavenDB\Http\ServerNodeRole;
+use RavenDB\Http\Topology;
 use RavenDB\Http\UpdateTopologyParameters;
 use RavenDB\ServerWide\Operations\GetDatabaseNamesOperation;
 use RuntimeException;
 use tests\RavenDB\RemoteTestBase;
 use Throwable;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 class RequestExecutorTest extends RemoteTestBase
 {
@@ -44,7 +50,7 @@ class RequestExecutorTest extends RemoteTestBase
 //        }
 //    }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testCanIssueManyRequests(): void
     {
         $conventions = new DocumentConventions();
@@ -223,5 +229,137 @@ class RequestExecutorTest extends RemoteTestBase
         } finally {
             $store->close();
         }
+    }
+
+    public function testRefreshesTopologyOnlyAfterTheInterval(): void
+    {
+        $conventions = new DocumentConventions();
+
+        $store = $this->getDocumentStore();
+        try {
+            $executor = RequestExecutor::create($store->getUrls(), $store->getDatabase(), null, $conventions);
+            try {
+                $now = 0;
+                $executor->setClock(function () use (&$now) {
+                    return $now;
+                });
+
+                $topologyRequests = 0;
+                $executor->addOnBeforeRequestListener(function ($sender, BeforeRequestEventArgs $event) use (&$topologyRequests) {
+                    if (str_contains($event->getUrl(), '/topology?')) {
+                        $topologyRequests++;
+                    }
+                });
+
+                $now = 299_999;
+                $executor->execute(new GetNextOperationIdCommand());
+                $this->assertEquals(0, $topologyRequests);
+
+                $now = 300_000;
+                $executor->execute(new GetNextOperationIdCommand());
+                $this->assertEquals(1, $topologyRequests);
+
+                $executor->execute(new GetNextOperationIdCommand());
+                $this->assertEquals(1, $topologyRequests);
+
+                $healthCheck = new DatabaseHealthCheckCommand();
+                $executor->execute($healthCheck);
+                $this->assertLessThan(300, $healthCheck->getStatusCode());
+            } finally {
+                $executor->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testSpeedTestPicksFastestNodeAndRestartsAfterAMinute(): void
+    {
+        $now = 0;
+        $selector = new NodeSelector(
+            self::topologyOf(self::memberNode('http://a:8080', 'db', 'A'), self::memberNode('http://b:8080', 'db', 'B'), self::memberNode('http://c:8080', 'db', 'C')),
+            function () use (&$now) {
+                return $now;
+            }
+        );
+        $nodes = $selector->getTopology()->getNodes();
+
+        $selector->scheduleSpeedTest();
+        $this->assertTrue($selector->inSpeedTestPhase());
+
+        $selector->recordFastest(1, $nodes[1]);
+        for ($i = 0; $i < 10; $i++) {
+            $selector->recordFastest(2, $nodes[2]);
+        }
+
+        $this->assertFalse($selector->inSpeedTestPhase());
+        $this->assertEquals(2, $selector->getFastestNode()->currentIndex);
+
+        $now = 59_999;
+        $selector->runDueTimers();
+        $this->assertFalse($selector->inSpeedTestPhase());
+
+        $now = 60_000;
+        $selector->runDueTimers();
+        $this->assertTrue($selector->inSpeedTestPhase());
+        $this->assertEquals(2, $selector->getFastestNode()->currentIndex);
+    }
+
+    public function testRoundRobinRotatesBySessionIdAndSkipsFailedNodes(): void
+    {
+        $selector = new NodeSelector(self::topologyOf(
+            self::memberNode('http://a:8080', 'db', 'A'),
+            self::memberNode('http://b:8080', 'db', 'B'),
+            self::memberNode('http://c:8080', 'db', 'C')
+        ));
+
+        $this->assertEquals(
+            [0, 1, 2, 0, 1],
+            array_map(fn($sessionId) => $selector->getNodeBySessionId($sessionId)->currentIndex, [0, 1, 2, 3, 4])
+        );
+
+        $selector->onFailedRequest(1);
+        $this->assertEquals(2, $selector->getNodeBySessionId(1)->currentIndex);
+
+        $selector->onFailedRequest(2);
+        $this->assertEquals(0, $selector->getNodeBySessionId(2)->currentIndex);
+    }
+
+    public function testSessionContextGivesStableSessionIdPerContext(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $first = $store->openSession();
+            $second = $store->openSession();
+            $first->advanced()->getSessionInfo()->setContext('alice');
+            $second->advanced()->getSessionInfo()->setContext('alice');
+
+            $sessionId = $first->advanced()->getSessionInfo()->getSessionId();
+            $this->assertSame($sessionId, $first->advanced()->getSessionInfo()->getSessionId());
+            $this->assertSame($sessionId, $second->advanced()->getSessionInfo()->getSessionId());
+
+            $withoutContext = $store->openSession()->advanced()->getSessionInfo()->getSessionId();
+            $this->assertNotSame($withoutContext, $store->openSession()->advanced()->getSessionInfo()->getSessionId());
+        } finally {
+            $store->close();
+        }
+    }
+
+    private static function memberNode(string $url, string $database, string $tag): ServerNode
+    {
+        $node = new ServerNode();
+        $node->setUrl($url);
+        $node->setDatabase($database);
+        $node->setClusterTag($tag);
+        $node->setServerRole(ServerNodeRole::member());
+        return $node;
+    }
+
+    private static function topologyOf(ServerNode ...$nodes): Topology
+    {
+        $topology = new Topology();
+        $topology->setEtag(1);
+        $topology->setNodes($nodes);
+        return $topology;
     }
 }

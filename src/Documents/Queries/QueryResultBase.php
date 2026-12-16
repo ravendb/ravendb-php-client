@@ -42,7 +42,7 @@ class QueryResultBase
     private StringArray $includedPaths;
 
     #[SerializedName("IsStale")]
-    private bool $isStale = false;
+    private bool $stale = false;
 
     #[SerializedName("IndexTimestamp")]
     private ?DateTimeInterface $indexTimestamp = null;
@@ -204,7 +204,7 @@ class QueryResultBase
      */
     public function isStale(): bool
     {
-        return $this->isStale;
+        return $this->stale;
     }
 
     /**
@@ -213,7 +213,7 @@ class QueryResultBase
      */
     public function setStale(bool $stale): void
     {
-        $this->isStale = $stale;
+        $this->stale = $stale;
     }
 
     /**

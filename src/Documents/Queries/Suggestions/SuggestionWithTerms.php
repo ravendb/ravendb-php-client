@@ -6,7 +6,7 @@ use RavenDB\Type\StringArray;
 
 class SuggestionWithTerms extends SuggestionBase
 {
-    private ?StringArray $terms;
+    private ?StringArray $terms = null;
 
     public function __construct(?string $field)
     {

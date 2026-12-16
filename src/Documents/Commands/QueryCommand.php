@@ -54,6 +54,10 @@ class QueryCommand extends RavenCommand
             $path .= "&debug=entries";
         }
 
+        if (!empty(trim($this->indexQuery->getTag() ?? ''))) {
+            $path .= '&tag=' . rawurlencode($this->indexQuery->getTag());
+        }
+
         return $path;
     }
 

@@ -8,6 +8,8 @@ class ClusterTopologyResponse implements ResultInterface
 
     private string $nodeTag = '';
 
+    private ?ServerNodeRole $serverRole = null;
+
     private ?ClusterTopology $topology = null;
 
     private int $etag;
@@ -47,6 +49,16 @@ class ClusterTopologyResponse implements ResultInterface
     public function setNodeTag(string $nodeTag): void
     {
         $this->nodeTag = $nodeTag;
+    }
+
+    public function getServerRole(): ?ServerNodeRole
+    {
+        return $this->serverRole;
+    }
+
+    public function setServerRole(?ServerNodeRole $serverRole): void
+    {
+        $this->serverRole = $serverRole;
     }
 
     public function getTopology(): ?ClusterTopology

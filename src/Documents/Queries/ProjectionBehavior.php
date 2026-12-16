@@ -30,7 +30,7 @@ class ProjectionBehavior implements ValueObjectInterface
     /**
      * Extract value from document field or throw
      */
-    private const FROM_DOCUMENT_OR_THROW = 'FromDocumentOThrow';
+    private const FROM_DOCUMENT_OR_THROW = 'FromDocumentOrThrow';
 
     private string $value;
 

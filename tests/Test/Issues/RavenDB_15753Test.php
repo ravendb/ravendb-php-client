@@ -10,6 +10,7 @@ use RavenDB\Documents\Operations\Indexes\PutIndexesOperation;
 use tests\RavenDB\Infrastructure\TestRunGuard;
 use tests\RavenDB\RemoteTestBase;
 use Throwable;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 class RavenDB_15753Test extends RemoteTestBase
 {
@@ -20,7 +21,7 @@ class RavenDB_15753Test extends RemoteTestBase
         TestRunGuard::disableTestIfLicenseNotAvailable($this);
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testAdditionalAssemblies_Runtime(): void
     {
         $store = $this->getDocumentStore();
@@ -65,7 +66,7 @@ class RavenDB_15753Test extends RemoteTestBase
         }
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testAdditionalAssemblies_NuGet(): void
     {
         $store = $this->getDocumentStore();

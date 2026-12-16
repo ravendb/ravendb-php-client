@@ -6,6 +6,7 @@ use RavenDB\Documents\Operations\Configuration\ClientConfiguration;
 use RavenDB\Documents\Operations\Configuration\GetClientConfigurationOperation;
 use RavenDB\Documents\Operations\Configuration\GetClientConfigurationResult;
 use RavenDB\Documents\Operations\Configuration\PutClientConfigurationOperation;
+use RavenDB\Http\LoadBalanceBehavior;
 use RavenDB\Http\ReadBalanceBehavior;
 use tests\RavenDB\RemoteTestBase;
 
@@ -76,6 +77,8 @@ class ClientConfigurationTest extends RemoteTestBase
             $configurationToSave->setMaxNumberOfRequestsPerSession(80);
             $configurationToSave->setReadBalanceBehavior(ReadBalanceBehavior::fastestNode());
             $configurationToSave->setDisabled(true);
+            $configurationToSave->setLoadBalanceBehavior(LoadBalanceBehavior::useSessionContext());
+            $configurationToSave->setLoadBalancerContextSeed(5);
 
             $saveOperation = new PutClientConfigurationOperation($configurationToSave);
 
@@ -96,6 +99,10 @@ class ClientConfigurationTest extends RemoteTestBase
             $this->assertEquals(80, $newConfiguration->getMaxNumberOfRequestsPerSession());
 
             $this->assertTrue($newConfiguration->getReadBalanceBehavior()->isFastestNode());
+
+            $this->assertTrue($newConfiguration->getLoadBalanceBehavior()->isUseSessionContext());
+
+            $this->assertEquals(5, $newConfiguration->getLoadBalancerContextSeed());
         } finally {
             $store->close();
         }

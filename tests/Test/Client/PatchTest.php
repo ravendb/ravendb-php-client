@@ -11,6 +11,7 @@ use RavenDB\Documents\Operations\PatchRequest;
 use RavenDB\Documents\Operations\PatchOperation;
 use RavenDB\Documents\Session\IndexesWaitOptsBuilder;
 use tests\RavenDB\Test\Client\Indexing\_IndexesFromClientTest\Users_ByName;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 class PatchTest extends RemoteTestBase
 {
@@ -49,7 +50,7 @@ class PatchTest extends RemoteTestBase
         }
     }
 
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testCanWaitForIndexAfterPatch(): void
     {
         $store = $this->getDocumentStore();

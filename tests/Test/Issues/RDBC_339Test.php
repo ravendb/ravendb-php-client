@@ -4,10 +4,11 @@ namespace tests\RavenDB\Test\Issues;
 
 use tests\RavenDB\Infrastructure\Entity\User;
 use tests\RavenDB\RemoteTestBase;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 class RDBC_339Test extends RemoteTestBase
 {
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testInvalidAttachmentsFormat(): void
     {
         $store = $this->getDocumentStore();

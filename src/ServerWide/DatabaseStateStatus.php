@@ -7,7 +7,7 @@ use RavenDB\Type\ValueObjectInterface;
 class DatabaseStateStatus implements ValueObjectInterface
 {
     public const NORMAL = 'Normal';
-    public const RESTORE_IN_PROGRESS = 'RESTORE_IN_PROGRESS';
+    public const RESTORE_IN_PROGRESS = 'RestoreInProgress';
 
     private string $value;
 

@@ -10,7 +10,7 @@ class ClusterTransactionConcurrencyException extends ConcurrencyException
         parent::__construct($message, $cause);
     }
 
-    public function getConcurrencyViolations(): ConcurrencyViolationArray
+    public function getConcurrencyViolations(): ?ConcurrencyViolationArray
     {
         return $this->concurrencyViolations;
     }

@@ -42,9 +42,9 @@ class RemoteTestBase extends RavenTestDriver implements CleanCloseable
 
     private static ?AtomicInteger $index = null;
 
-    public function __construct()
+    protected function setUp(): void
     {
-        parent::__construct("");
+        parent::setUp();
 
         $this->locator = new TestServiceLocator();
         $this->securedLocator = new TestSecuredServiceLocator();

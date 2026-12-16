@@ -38,6 +38,10 @@ class GetTopologyTest extends RemoteTestBase
 
             $this->assertTrue($serverNode->getServerRole()->isMember());
 
+            $this->assertNotEmpty($serverNode->getServerVersion());
+
+            $this->assertCount(0, $result->getPromotables());
+
         } finally {
             $store->close();
         }

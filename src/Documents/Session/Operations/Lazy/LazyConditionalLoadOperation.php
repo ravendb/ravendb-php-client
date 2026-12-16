@@ -97,7 +97,7 @@ class LazyConditionalLoadOperation implements LazyOperationInterface
             if ($response->getResult() != null) {
                 $etag = $response->getHeaders()->offsetGet(Headers::ETAG);
 
-                $res = JsonExtensions::getDefaultMapper()->deserialize($response->getResult(), ConditionalGetResult::class, 'json');
+                $res = JsonExtensions::getDefaultMapper()->denormalize($response->getResult(), ConditionalGetResult::class);
                 $documentInfo = DocumentInfo::getNewDocumentInfo($res->getResults()[0]);
                 $r = $this->session->trackEntity($this->className, $documentInfo);
 

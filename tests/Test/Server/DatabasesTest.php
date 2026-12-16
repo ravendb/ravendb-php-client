@@ -6,6 +6,8 @@ use Exception;
 use RavenDB\Documents\Indexes\AutoIndexDefinition;
 use RavenDB\Documents\Indexes\AutoIndexFieldOptions;
 use RavenDB\Documents\Operations\ToggleDatabasesStateOperation;
+use RavenDB\Exceptions\ConcurrencyException;
+use RavenDB\Exceptions\Database\DatabaseDisabledException;
 use RavenDB\ServerWide\DatabaseRecord;
 use RavenDB\ServerWide\DatabaseRecordWithEtag;
 use RavenDB\ServerWide\GetDatabaseRecordOperation;
@@ -54,6 +56,34 @@ class DatabasesTest extends RemoteTestBase
             $deleteDatabase = new DeleteDatabasesOperation("enableDisable");
             $store->maintenance()->server()->send($deleteDatabase);
 
+            $store->close();
+        }
+    }
+
+    public function testDisabledDatabaseThrowsDatabaseDisabledException(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            try {
+                $store->maintenance()->server()->send(new CreateDatabaseOperation(new DatabaseRecord($store->getDatabase())));
+                throw new Exception('It should throw exception before reaching this code');
+            } catch (Throwable $exception) {
+                $this->assertInstanceOf(ConcurrencyException::class, $exception);
+            }
+
+            $store->maintenance()->server()->send(new ToggleDatabasesStateOperation($store->getDatabase(), true));
+
+            $session = $store->openSession();
+            try {
+                $session->store(new Genre(), "genres/1");
+                $session->saveChanges();
+                throw new Exception('It should throw exception before reaching this code');
+            } catch (Throwable $exception) {
+                $this->assertInstanceOf(DatabaseDisabledException::class, $exception);
+            } finally {
+                $session->close();
+            }
+        } finally {
             $store->close();
         }
     }

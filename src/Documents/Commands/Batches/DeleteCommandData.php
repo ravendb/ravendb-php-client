@@ -39,12 +39,12 @@ class DeleteCommandData implements CommandDataInterface
          return $this->name;
     }
 
-    public function getChangeVector(): string
+    public function getChangeVector(): ?string
     {
         return $this->changeVector;
     }
 
-    public function getOriginalChangeVector(): string
+    public function getOriginalChangeVector(): ?string
     {
         return $this->originalChangeVector;
     }
@@ -54,11 +54,11 @@ class DeleteCommandData implements CommandDataInterface
         return $this->type;
     }
 
-    public function getDocument(): array {
+    public function getDocument(): ?array {
         return $this->document;
     }
 
-    public function setDocument(array $document): void {
+    public function setDocument(?array $document): void {
         $this->document = $document;
     }
 

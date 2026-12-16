@@ -8,6 +8,7 @@ use RavenDB\Documents\Lazy;
 use RavenDB\Documents\Queries\IndexQuery;
 use RavenDB\Documents\Queries\QueryResult;
 use RavenDB\Documents\Session\InMemoryDocumentSessionOperations;
+use RavenDB\Documents\Session\Operations\Lazy\LazySuggestionQueryOperation;
 use RavenDB\Documents\Session\Operations\QueryOperation;
 use RavenDB\Extensions\JsonExtensions;
 use RavenDB\Utils\Stopwatch;
@@ -55,12 +56,12 @@ abstract class SuggestionQueryBase
         }
     }
 
-    public function executeLazy(Closure $onEval = null): Lazy
+    public function executeLazy(?Closure $onEval = null): Lazy
     {
         $this->query = $this->getIndexQuery();
-
-//        return $this->session->addLazyOperation(null,
-//                new LazySuggestionQueryOperation($this->session, $this->query, this::invokeAfterQueryExecuted, this::processResults), $onEval);
+        $t = $this;
+        return $this->session->addLazyOperation(null,
+            new LazySuggestionQueryOperation($this->session, $this->query, function ($result) use ($t) { $t->invokeAfterQueryExecuted($result); }, Closure::fromCallable([$this, 'processResults'])), $onEval);
     }
 
     protected abstract function getIndexQuery(bool $updateAfterQueryExecuted = true): IndexQuery;

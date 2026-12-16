@@ -36,7 +36,11 @@ class LazyQueryOperation implements LazyOperationInterface
         $request->setCanCacheAggressively(!$this->queryOperation->getIndexQuery()->isDisableCaching() && !$this->queryOperation->getIndexQuery()->isWaitForNonStaleResults());
         $request->setUrl("/queries");
         $request->setMethod("POST");
-        $request->setQuery("?queryHash=" . $this->queryOperation->getIndexQuery()->getQueryHash($this->session->getConventions()->getEntityMapper()));
+        $query = "?queryHash=" . $this->queryOperation->getIndexQuery()->getQueryHash($this->session->getConventions()->getEntityMapper());
+        if (!empty(trim($this->queryOperation->getIndexQuery()->getTag() ?? ''))) {
+            $query .= '&tag=' . rawurlencode($this->queryOperation->getIndexQuery()->getTag());
+        }
+        $request->setQuery($query);
         $request->setContent(new IndexQueryContent($this->session->getConventions(), $this->queryOperation->getIndexQuery()));
         return $request;
     }

@@ -12,6 +12,7 @@ class QueryOperationOptions
     private ?Duration $staleTimeout = null;
     private bool $retrieveDetails = false;
     private bool $ignoreMaxStepsForScript = false;
+    private ?IndexPatchOptions $indexPatchOptions = null;
 
     /**
      * Limits the amount of base operation per second allowed.
@@ -105,5 +106,18 @@ class QueryOperationOptions
     public function setIgnoreMaxStepsForScript(bool $ignoreMaxStepsForScript): void
     {
         $this->ignoreMaxStepsForScript = $ignoreMaxStepsForScript;
+    }
+
+    /**
+     * Options for waiting for indexes to catch up with the documents changed by the operation.
+     */
+    public function getIndexPatchOptions(): ?IndexPatchOptions
+    {
+        return $this->indexPatchOptions;
+    }
+
+    public function setIndexPatchOptions(?IndexPatchOptions $indexPatchOptions): void
+    {
+        $this->indexPatchOptions = $indexPatchOptions;
     }
 }

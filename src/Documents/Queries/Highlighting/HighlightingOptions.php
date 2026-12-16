@@ -6,7 +6,7 @@ use RavenDB\Type\StringArray;
 
 class HighlightingOptions
 {
-    private ?string $groupKey;
+    private ?string $groupKey = null;
     private ?StringArray $preTags = null;
     private ?StringArray $postTags = null;
 

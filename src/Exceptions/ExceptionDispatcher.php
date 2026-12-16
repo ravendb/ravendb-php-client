@@ -4,6 +4,9 @@ namespace RavenDB\Exceptions;
 
 use Exception;
 use RavenDB\Constants\HttpStatusCode;
+use RavenDB\Exceptions\Commercial\LicenseLimitException;
+use RavenDB\Exceptions\Commercial\LimitType;
+use RavenDB\Exceptions\Database\BackupAlreadyRunningException;
 use RavenDB\Exceptions\Documents\Compilation\IndexCompilationException;
 use RavenDB\Exceptions\Documents\DocumentConflictException;
 use RavenDB\Extensions\JsonExtensions;
@@ -56,6 +59,7 @@ class ExceptionDispatcher
             $json = JsonExtensions::getDefaultMapper()->decode($jsonText, 'json');
             /** @var ExceptionSchema $schema */
             $schema = JsonExtensions::getDefaultMapper()->deserialize($jsonText, ExceptionSchema::class, 'json');
+            self::assertValidSchema($schema, $response->getStatusCode(), $jsonText);
 
             if ($response->getStatusCode() == HttpStatusCode::CONFLICT) {
                 self::throwConflict($schema, $json);
@@ -90,12 +94,25 @@ class ExceptionDispatcher
         }
     }
 
+    private static function assertValidSchema(?ExceptionSchema $schema, int $code, string $jsonText): void
+    {
+        if ($schema == null) {
+            throw new BadResponseException("After deserialization the $code response is null. JSON: $jsonText");
+        }
+
+        foreach (['Message' => $schema->getMessage(), 'Error' => $schema->getError(), 'Type' => $schema->getType()] as $property => $value) {
+            if ($value === null) {
+                throw new BadResponseException("After deserialization the $code response property '$property' is null. JSON: $jsonText");
+            }
+        }
+    }
+
     private static function fillException(Exception & $exception, array & $json): void
     {
         if ($exception instanceof IndexCompilationException) {
             /** @var IndexCompilationException $indexCompilationException */
             $indexCompilationException = $exception;
-            $indexDefinitionProperty = array_key_exists('TransformerDefinitionProperty', $json) ?  $json['TransformerDefinitionProperty'] : null;
+            $indexDefinitionProperty = array_key_exists('IndexDefinitionProperty', $json) ?  $json['IndexDefinitionProperty'] : null;
             if ($indexDefinitionProperty != null) {
                 $indexCompilationException->setIndexDefinitionProperty($indexDefinitionProperty);
             }
@@ -116,6 +133,15 @@ class ExceptionDispatcher
             if ($failImmediately != null) {
                 $timeoutException->setFailImmediately(boolval($failImmediately));
             }
+        }
+
+        if ($exception instanceof BackupAlreadyRunningException) {
+            $exception->setOperationId($json['OperationId'] ?? null);
+            $exception->setNodeTag($json['NodeTag'] ?? null);
+        }
+
+        if ($exception instanceof LicenseLimitException) {
+            $exception->setLimitType(LimitType::tryFrom($json['LimitType'] ?? ''));
         }
     }
 
@@ -199,7 +225,7 @@ class ExceptionDispatcher
             throw $ctxConcurrencyException;
         }
 
-        $concurrencyException = new ConcurrencyException($schema->getMessage());
+        $concurrencyException = new ConcurrencyException($schema->getMessage(), new RavenException($schema->getError()));
         $idNode = array_key_exists('Id', $json) ? strval($json["Id"]) : null;
         if ($idNode != null) {
             $concurrencyException->setId($idNode);

@@ -4,6 +4,8 @@ namespace tests\RavenDB\Test\Issues\RavenDB_15497Test;
 
 use Exception;
 use RavenDB\Documents\Operations\Indexes\StopIndexOperation;
+use RavenDB\Documents\Queries\Query;
+use RavenDB\Documents\Session\QueryStatistics;
 use RavenDB\Exceptions\RavenTimeoutException;
 use RavenDB\Type\Duration;
 use tests\RavenDB\Infrastructure\Entity\User;
@@ -60,6 +62,18 @@ class RavenDB_15497Test extends RemoteTestBase
                     $this->assertStringContainsString("RavenTimeoutException", $exception->getMessage());
                     $this->assertStringContainsString("could not verify that", $exception->getMessage());
                 }
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $stats = new QueryStatistics();
+                $session->query(User::class, Query::index($index->getIndexName()))
+                    ->statistics($stats)
+                    ->toList();
+
+                $this->assertTrue($stats->isStale());
             } finally {
                 $session->close();
             }

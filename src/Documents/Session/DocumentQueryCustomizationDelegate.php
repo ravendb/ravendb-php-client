@@ -70,6 +70,12 @@ class DocumentQueryCustomizationDelegate implements DocumentQueryCustomizationIn
         return $this;
     }
 
+    public function withTag(?string $tag): DocumentQueryCustomizationInterface
+    {
+        $this->query->_withTag($tag);
+        return $this;
+    }
+
     public function noTracking(): DocumentQueryCustomizationInterface
     {
         $this->query->_noTracking();

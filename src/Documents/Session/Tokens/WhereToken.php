@@ -75,7 +75,7 @@ class WhereToken extends QueryToken
         }
 
         $whereToken = new WhereToken();
-        $whereToken->setFieldName($alias . "." . $$this->fieldName);
+        $whereToken->setFieldName($alias . "." . $this->fieldName);
         $whereToken->setParameterName($this->parameterName);
         $whereToken->setWhereOperator($this->whereOperator);
         $whereToken->setOptions($this->options);

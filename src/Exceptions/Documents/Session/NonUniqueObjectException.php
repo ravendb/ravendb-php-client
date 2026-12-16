@@ -2,12 +2,8 @@
 
 namespace RavenDB\Exceptions\Documents\Session;
 
-use Exception;
+use RavenDB\Exceptions\RavenException;
 
-class NonUniqueObjectException extends Exception
+class NonUniqueObjectException extends RavenException
 {
-    public function __construct($message = "")
-    {
-        parent::__construct($message);
-    }
 }

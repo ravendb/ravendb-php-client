@@ -82,7 +82,7 @@ class DocumentStore extends DocumentStoreBase
             return $this->identifier;
         }
 
-        if ($this->urls->isEmpty()) {
+        if ($this->urls == null || $this->urls->isEmpty()) {
             return null;
         }
 

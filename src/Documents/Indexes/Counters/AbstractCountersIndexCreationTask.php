@@ -44,6 +44,6 @@ class AbstractCountersIndexCreationTask extends AbstractGenericCountersIndexCrea
         $indexDefinitionBuilder->setState($this->getState());
         $indexDefinitionBuilder->setDeploymentMode($this->getDeploymentMode());
 
-        return $indexDefinitionBuilder->toIndexDefinition($conventions);
+        return $indexDefinitionBuilder->toIndexDefinition($this->conventions);
     }
 }

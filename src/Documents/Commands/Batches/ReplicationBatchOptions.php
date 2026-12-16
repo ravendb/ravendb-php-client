@@ -2,17 +2,19 @@
 
 namespace RavenDB\Documents\Commands\Batches;
 
+use RavenDB\Type\Duration;
+
 class ReplicationBatchOptions
 {
     private bool $waitForReplicas = false;
     private int $numberOfReplicasToWaitFor = 0;
-    private \DateInterval $waitForReplicasTimeout;
+    private Duration $waitForReplicasTimeout;
     private bool $majority = false;
-    private bool $throwOnTimeoutInWaitForReplicas = true;
+    private bool $throwOnTimeoutInWaitForReplicas = false;
 
     public function __construct()
     {
-        $this->waitForReplicasTimeout = new \DateInterval("P0");
+        $this->waitForReplicasTimeout = new Duration();
     }
 
     public function isWaitForReplicas(): bool
@@ -35,12 +37,12 @@ class ReplicationBatchOptions
         $this->numberOfReplicasToWaitFor = $numberOfReplicasToWaitFor;
     }
 
-    public function getWaitForReplicasTimeout(): \DateInterval
+    public function getWaitForReplicasTimeout(): Duration
     {
         return $this->waitForReplicasTimeout;
     }
 
-    public function setWaitForReplicasTimeout(\DateInterval $waitForReplicasTimeout): void
+    public function setWaitForReplicasTimeout(Duration $waitForReplicasTimeout): void
     {
         $this->waitForReplicasTimeout = $waitForReplicasTimeout;
     }

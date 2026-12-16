@@ -7,10 +7,11 @@ use RavenDB\Documents\Indexes\Spatial\SpatialUnits;
 use RavenDB\Documents\Operations\Indexes\PutIndexesOperation;
 use RavenDB\Documents\Queries\Query;
 use tests\RavenDB\RemoteTestBase;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 class SpatialQueriesTest extends RemoteTestBase
 {
-    /** @doesNotPerformAssertions */
+    #[DoesNotPerformAssertions]
     public function testCanRunSpatialQueriesInMemory(): void
     {
         $store = $this->getDocumentStore();

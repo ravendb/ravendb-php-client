@@ -8,11 +8,19 @@ use RavenDB\Constants\DocumentsMetadata;
 use RavenDB\Constants\PhpClient;
 use RavenDB\Documents\Commands\GetRevisionsBinEntryCommand;
 use RavenDB\Documents\Operations\GetStatisticsOperation;
+use RavenDB\Documents\Operations\Revisions\AdoptOrphanedRevisionsOperation;
+use RavenDB\Documents\Operations\Revisions\AdoptOrphanedRevisionsResult;
+use RavenDB\Documents\Operations\Revisions\ConfigureRevisionsBinCleanerOperation;
 use RavenDB\Documents\Operations\Revisions\ConfigureRevisionsOperation;
+use RavenDB\Documents\Operations\Revisions\EnforceConfigurationResult;
+use RavenDB\Documents\Operations\Revisions\EnforceRevisionsConfigurationOperation;
+use RavenDB\Documents\Operations\Revisions\EnforceRevisionsConfigurationOperationParameters;
 use RavenDB\Documents\Operations\Revisions\GetRevisionsOperation;
 use RavenDB\Documents\Operations\Revisions\GetRevisionsOperationParameters;
+use RavenDB\Documents\Operations\Revisions\RevisionsBinConfiguration;
 use RavenDB\Documents\Operations\Revisions\RevisionsCollectionConfiguration;
 use RavenDB\Documents\Operations\Revisions\RevisionsConfiguration;
+use RavenDB\Documents\Operations\Revisions\RevisionsOperationContinuationParameters;
 use RavenDB\Documents\Operations\Revisions\RevisionsResult;
 use RavenDB\Exceptions\RavenException;
 use tests\RavenDB\Infrastructure\Entity\Company;
@@ -856,6 +864,86 @@ class RevisionsTest extends RemoteTestBase
             } finally {
                 $session->close();
             }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanEnforceRevisionsConfigurationAndResume(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $company = new Company();
+            $company->setName("HR");
+
+            $session = $store->openSession();
+            try {
+                $session->store($company, "companies/1");
+                $session->saveChanges();
+
+                $session->advanced()->revisions()->forceRevisionCreationFor("companies/1");
+                $session->saveChanges();
+
+                $this->assertEquals(1, $session->advanced()->revisions()->getCountFor("companies/1"));
+            } finally {
+                $session->close();
+            }
+
+            $parameters = new EnforceRevisionsConfigurationOperationParameters();
+            $parameters->setIncludeForceCreated(true);
+
+            /** @var EnforceConfigurationResult $result */
+            $result = $store->operations()->sendAsync(new EnforceRevisionsConfigurationOperation($parameters))->waitForCompletion();
+            $this->assertInstanceOf(EnforceConfigurationResult::class, $result);
+            $this->assertEquals(1, $result->getScannedDocuments());
+            $this->assertEquals(1, $result->getRemovedRevisions());
+
+            $session = $store->openSession();
+            try {
+                $this->assertEquals(0, $session->advanced()->revisions()->getCountFor("companies/1"));
+            } finally {
+                $session->close();
+            }
+
+            $continuation = new RevisionsOperationContinuationParameters();
+            $continuation->setStartFromEtags($result->getLastProcessedEtags());
+            $continuation->setEtagBarriers($result->getEtagBarriersUsed());
+            $continuation->setNodeTags($result->getNodeTags());
+
+            $resumeParameters = new EnforceRevisionsConfigurationOperationParameters();
+            $resumeParameters->setContinuationParameters($continuation);
+
+            $resumed = $store->operations()->sendAsync(new EnforceRevisionsConfigurationOperation($resumeParameters))->waitForCompletion();
+            $this->assertInstanceOf(EnforceConfigurationResult::class, $resumed);
+            $this->assertEquals(0, $resumed->getRemovedRevisions());
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanAdoptOrphanedRevisions(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            /** @var AdoptOrphanedRevisionsResult $result */
+            $result = $store->operations()->sendAsync(new AdoptOrphanedRevisionsOperation())->waitForCompletion();
+            $this->assertInstanceOf(AdoptOrphanedRevisionsResult::class, $result);
+            $this->assertEquals(0, $result->getAdoptedCount());
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanConfigureRevisionsBinCleaner(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $configuration = new RevisionsBinConfiguration();
+            $configuration->setMinimumEntriesAgeToKeepInMin(0);
+            $configuration->setCleanerFrequencyInSec(1);
+
+            $result = $store->maintenance()->send(new ConfigureRevisionsBinCleanerOperation($configuration));
+            $this->assertNotNull($result->getRaftCommandIndex());
         } finally {
             $store->close();
         }

@@ -203,7 +203,8 @@ abstract class RavenTestDriver extends TestCase
         DocumentStoreInterface $store,
         ?string $database = null,
         ?Duration $timeout = null,
-        ?string $nodeTag = null
+        ?string $nodeTag = null,
+        bool $throwOnIndexErrors = true
     ): void {
         $admin = $store->maintenance()->forDatabase($database);
 
@@ -239,7 +240,7 @@ abstract class RavenTestDriver extends TestCase
                 }
             }
 
-            if ($hasError) {
+            if ($hasError && $throwOnIndexErrors) {
                 break;
             }
 

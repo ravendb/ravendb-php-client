@@ -323,6 +323,12 @@ class DocumentQuery extends AbstractDocumentQuery
         return $this;
     }
 
+    public function withTag(?string $tag): DocumentQueryInterface
+    {
+        $this->_withTag($tag);
+        return $this;
+    }
+
     /**
      * @param Callable|string $includes
      * @return DocumentQueryInterface
@@ -659,7 +665,7 @@ class DocumentQuery extends AbstractDocumentQuery
         }
 
         if ($newFieldsToFetch != null) {
-            $this->updateFieldsToFetchToken($newFieldsToFetch);
+            $this->updateFieldsToFetchToken($newFieldsToFetch, $queryData != null && $queryData->isHadAnyInclude());
         }
 
         $query = new DocumentQuery($resultClass,
@@ -704,6 +710,7 @@ class DocumentQuery extends AbstractDocumentQuery
         $query->disableCaching = $this->disableCaching;
         $query->projectionBehavior = $queryData?->getProjectionBehavior() ?? $this->projectionBehavior;
         $query->queryTimings = $this->queryTimings;
+        $query->queryTag = $this->queryTag;
         $query->explanations = $this->explanations;
         $query->explanationToken = $this->explanationToken;
         $query->isIntersect = $this->isIntersect;

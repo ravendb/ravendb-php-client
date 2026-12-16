@@ -16,6 +16,7 @@ class IndexQueryBase implements IndexQueryInterface
     private int $start = 0;
     private bool $waitForNonStaleResults = false;
     private ?Duration $waitForNonStaleResultsTimeout = null;
+    private ?string $tag = null;
 
     /**
      * Whether the page size was explicitly set or still at its default value
@@ -133,9 +134,19 @@ class IndexQueryBase implements IndexQueryInterface
         $this->waitForNonStaleResultsTimeout = $waitForNonStaleResultsTimeout;
     }
 
+    public function getTag(): ?string
+    {
+        return $this->tag;
+    }
+
+    public function setTag(?string $tag): void
+    {
+        $this->tag = $tag;
+    }
+
     public function toString(): string
     {
-        return $$this->query;
+        return $this->query ?? '';
     }
 
     public function equals(?object &$o): bool {

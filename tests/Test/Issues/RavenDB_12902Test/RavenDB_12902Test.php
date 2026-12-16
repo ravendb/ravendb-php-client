@@ -150,36 +150,38 @@ class RavenDB_12902Test extends RemoteTestBase
         }
     }
 
-//    public function afterLazySuggestionQueryExecutedShouldBeExecutedOnlyOnce(): void {
-//        try (IDocumentStore store = getDocumentStore()) {
-//            store.executeIndex(new UsersByName());
-//
-//            try (IDocumentSession session = store.openSession()) {
-//                AtomicInteger counter = new AtomicInteger();
-//
-//                Reference<QueryStatistics> stats = new Reference<>();
-//
-//                Map<String, SuggestionResult> results = session
-//                        .query(User.class, UsersByName.class)
-//                        .addAfterQueryExecutedListener(r -> {
-//                            counter.incrementAndGet();
-//                        })
-//                        .statistics(stats)
-//                        .suggestUsing(x -> x.byField("name", "Orin"))
-//                        .executeLazy()
-//                        .getValue();
-//
-//                assertThat(results)
-//                        .hasSize(1);
-//                assertThat(results.get("name").getSuggestions().size())
-//                        .isZero();
-//                assertThat(stats.value)
-//                        .isNotNull();
-//                assertThat(counter.get())
-//                        .isOne();
-//            }
-//        }
-//    }
+    public function testAfterLazySuggestionQueryExecutedShouldBeExecutedOnlyOnce(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $store->executeIndex(new UsersByName());
+
+            $session = $store->openSession();
+            try {
+                $counter = new AtomicInteger();
+
+                $stats = new QueryStatistics();
+
+                $results = $session->query(User::class, UsersByName::class)
+                    ->addAfterQueryExecutedListener(function ($x) use ($counter) {
+                        $counter->incrementAndGet();
+                    })
+                    ->statistics($stats)
+                    ->suggestUsing(function ($x) { return $x->byField("name", "Orin"); })
+                    ->executeLazy()
+                    ->getValue();
+
+                $this->assertCount(1, $results);
+                $this->assertCount(0, $results["name"]->getSuggestions());
+                $this->assertNotNull($stats);
+                $this->assertEquals(1, $counter->get());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
 
     public function testCanGetValidStatisticsInAggregationQuery(): void
     {

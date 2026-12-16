@@ -7,9 +7,9 @@ use RavenDB\Type\ValueObjectInterface;
 // !status = DONE
 class DeletionInProgressStatus implements ValueObjectInterface
 {
-    public const NO = 'NO';
-    public const SOFT_DELETE = 'SOFT_DELETE';
-    public const HARD_DELETE = 'HARD_DELETE';
+    public const NO = 'No';
+    public const SOFT_DELETE = 'SoftDelete';
+    public const HARD_DELETE = 'HardDelete';
 
     private string $value;
 

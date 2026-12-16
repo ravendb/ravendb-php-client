@@ -25,12 +25,12 @@ class ForceRevisionCommandData implements CommandDataInterface
         return $this->id;
     }
 
-    public function getName(): string
+    public function getName(): ?string
     {
         return $this->name;
     }
 
-    public function getChangeVector(): string
+    public function getChangeVector(): ?string
     {
         return $this->changeVector;
     }

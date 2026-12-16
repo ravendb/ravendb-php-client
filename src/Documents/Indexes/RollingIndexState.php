@@ -6,9 +6,9 @@ use RavenDB\Type\ValueObjectInterface;
 
 class RollingIndexState implements ValueObjectInterface
 {
-    public const PENDING = 'PENDING';
-    public const RUNNING = 'RUNNING';
-    public const DONE = 'DONE';
+    public const PENDING = 'Pending';
+    public const RUNNING = 'Running';
+    public const DONE = 'Done';
 
     private string $value;
 

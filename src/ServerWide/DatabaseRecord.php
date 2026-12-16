@@ -44,9 +44,9 @@ class DatabaseRecord
     private ?DatabaseTopology $topology = null;
 
     #[SerializedName("ConflictSolverConfig")]
-    private ConflictSolver $conflictSolverConfig;
+    private ?ConflictSolver $conflictSolverConfig = null;
     #[SerializedName("DocumentsCompression")]
-    private DocumentsCompressionConfiguration $documentsCompression;
+    private ?DocumentsCompressionConfiguration $documentsCompression = null;
 //    private Map<String, SorterDefinition> sorters = new HashMap<>();
 //    private Map<String, AnalyzerDefinition> analyzers = new HashMap<>();
 //    private Map<String, IndexDefinition> indexes;
@@ -57,11 +57,11 @@ class DatabaseRecord
     #[SerializedName("Settings")]
     private array $settings = [];
     #[SerializedName("Revisions")]
-    private RevisionsConfiguration $revisions;
+    private ?RevisionsConfiguration $revisions = null;
     #[SerializedName("TimeSeries")]
-    private TimeSeriesConfiguration $timeSeries;
+    private ?TimeSeriesConfiguration $timeSeries = null;
     #[SerializedName("RevisionsForConflicts")]
-    private RevisionsCollectionConfiguration $revisionsForConflicts;
+    private ?RevisionsCollectionConfiguration $revisionsForConflicts = null;
 //    private ExpirationConfiguration expiration;
 //    private RefreshConfiguration refresh;
 //    private IntegrationConfigurations integrations;
@@ -126,22 +126,22 @@ class DatabaseRecord
         $this->settings = $settings;
     }
 
-    public function getConflictSolverConfig(): ConflictSolver
+    public function getConflictSolverConfig(): ?ConflictSolver
     {
         return $this->conflictSolverConfig;
     }
 
-    public function setConflictSolverConfig(ConflictSolver $conflictSolverConfig): void
+    public function setConflictSolverConfig(?ConflictSolver $conflictSolverConfig): void
     {
         $this->conflictSolverConfig = $conflictSolverConfig;
     }
 
-    public function getDocumentsCompression(): DocumentsCompressionConfiguration
+    public function getDocumentsCompression(): ?DocumentsCompressionConfiguration
     {
         return $this->documentsCompression;
     }
 
-    public function setDocumentsCompression(DocumentsCompressionConfiguration $documentsCompression): void
+    public function setDocumentsCompression(?DocumentsCompressionConfiguration $documentsCompression): void
     {
         $this->documentsCompression = $documentsCompression;
     }
@@ -252,21 +252,21 @@ class DatabaseRecord
         $this->autoIndexes = $autoIndexes;
     }
 
-    public function getRevisions(): RevisionsConfiguration
+    public function getRevisions(): ?RevisionsConfiguration
     {
         return $this->revisions;
     }
 
-    public function setRevisions(RevisionsConfiguration $revisions): void {
+    public function setRevisions(?RevisionsConfiguration $revisions): void {
         $this->revisions = $revisions;
     }
 
-    public function getTimeSeries(): TimeSeriesConfiguration
+    public function getTimeSeries(): ?TimeSeriesConfiguration
     {
         return $this->timeSeries;
     }
 
-    public function setTimeSeries(TimeSeriesConfiguration $timeSeries): void
+    public function setTimeSeries(?TimeSeriesConfiguration $timeSeries): void
     {
         $this->timeSeries = $timeSeries;
     }
@@ -411,11 +411,11 @@ class DatabaseRecord
 //        this.indexesHistory = indexesHistory;
 //    }
 
-    public function getRevisionsForConflicts(): RevisionsCollectionConfiguration {
+    public function getRevisionsForConflicts(): ?RevisionsCollectionConfiguration {
         return $this->revisionsForConflicts;
     }
 
-    public function setRevisionsForConflicts(RevisionsCollectionConfiguration $revisionsForConflicts): void {
+    public function setRevisionsForConflicts(?RevisionsCollectionConfiguration $revisionsForConflicts): void {
         $this->revisionsForConflicts = $revisionsForConflicts;
     }
 

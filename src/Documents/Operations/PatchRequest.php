@@ -4,6 +4,7 @@ namespace RavenDB\Documents\Operations;
 
 use RavenDB\Extensions\EntityMapper;
 use RavenDB\Type\ObjectMap;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 /**
  * An advanced patch request for a specified document (using JavaScript)

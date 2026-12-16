@@ -73,9 +73,16 @@ interface DocumentStoreInterface
 //    void addOnSucceedRequestListener(EventHandler<SucceedRequestEventArgs> handler);
 //    void removeOnSucceedRequestListener(EventHandler<SucceedRequestEventArgs> handler);
 
-//    void addOnFailedRequestListener(EventHandler<FailedRequestEventArgs> handler);
-//    void removeOnFailedRequestListener(EventHandler<FailedRequestEventArgs> handler);
-//
+    /**
+     * @param Closure $handler with args: FailedRequestEventArgs
+     */
+    function addOnFailedRequestListener(Closure $handler): void;
+
+    /**
+     * @param Closure $handler with args: FailedRequestEventArgs
+     */
+    function removeOnFailedRequestListener(Closure $handler): void;
+
 //    void addOnTopologyUpdatedListener(EventHandler<TopologyUpdatedEventArgs> handler);
 //    void removeOnTopologyUpdatedListener(EventHandler<TopologyUpdatedEventArgs> handler);
 //

@@ -3,6 +3,7 @@
 namespace RavenDB\Documents\Session\TimeSeries;
 
 use DateTime;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 /**
  * @template  T

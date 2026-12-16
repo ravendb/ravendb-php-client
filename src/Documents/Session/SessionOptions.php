@@ -11,7 +11,7 @@ class SessionOptions
     private bool $noCaching = false;
     private ?RequestExecutor $requestExecutor = null;
     private TransactionMode $transactionMode;
-    private bool $disableAtomicDocumentWritesInClusterWideTransaction = false;
+    private ?bool $disableAtomicDocumentWritesInClusterWideTransaction = null;
 
     public function __construct()
     {
@@ -68,7 +68,7 @@ class SessionOptions
         $this->transactionMode = $transactionMode;
     }
 
-    public function isDisableAtomicDocumentWritesInClusterWideTransaction(): bool
+    public function isDisableAtomicDocumentWritesInClusterWideTransaction(): ?bool
     {
         return $this->disableAtomicDocumentWritesInClusterWideTransaction;
     }
@@ -79,7 +79,7 @@ class SessionOptions
      * @param bool $disableAtomicDocumentWritesInClusterWideTransaction disable atomic writes
      */
     public function setDisableAtomicDocumentWritesInClusterWideTransaction(
-        bool $disableAtomicDocumentWritesInClusterWideTransaction
+        ?bool $disableAtomicDocumentWritesInClusterWideTransaction
     ): void {
         $this->disableAtomicDocumentWritesInClusterWideTransaction =
             $disableAtomicDocumentWritesInClusterWideTransaction;
@@ -90,7 +90,7 @@ class SessionOptions
      * will only consider explicitly added compare exchange values to validate cluster wide transactions.
      * @return bool disable atomic writes
      */
-    public function getDisableAtomicDocumentWritesInClusterWideTransaction(): bool
+    public function getDisableAtomicDocumentWritesInClusterWideTransaction(): ?bool
     {
         return $this->disableAtomicDocumentWritesInClusterWideTransaction;
     }

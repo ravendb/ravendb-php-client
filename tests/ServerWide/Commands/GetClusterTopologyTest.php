@@ -31,6 +31,8 @@ class GetClusterTopologyTest extends RemoteTestBase
 
             $this->assertNotNull($result->getNodeTag());
 
+            $this->assertTrue($result->getServerRole()->isMember());
+
             /** @var ClusterTopology $topology */
             $topology = $result->getTopology();
 

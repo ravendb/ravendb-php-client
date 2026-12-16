@@ -7,14 +7,9 @@ use RavenDB\Type\Duration;
 class IndexBatchOptions
 {
     private bool $waitForIndexes = false;
-    private Duration $waitForIndexesTimeout;
+    private ?Duration $waitForIndexesTimeout = null;
     private bool $throwOnTimeoutInWaitForIndexes = false;
     private array $waitForSpecificIndexes = [];
-
-    public function __construct()
-    {
-        $this->waitForIndexesTimeout = new Duration();
-    }
 
     public function isWaitForIndexes(): bool
     {
