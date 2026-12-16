@@ -9,15 +9,19 @@ use RavenDB\ServerWide\Operations\VoidServerOperationInterface;
 
 class SetLogsConfigurationOperation implements VoidServerOperationInterface
 {
-    private ?SetLogsConfigurationParameters $parameters = null;
+    private SetLogsConfigurationParameters|array $parameters;
 
-    public function __construct(?SetLogsConfigurationParameters $parameters)
-    {
-        if ($parameters == null) {
-            throw new IllegalArgumentException('Parameters cannot be null');
-        }
-
-        $this->parameters = $parameters;
+    public function __construct(
+        SetLogsConfigurationParameters|LogsConfigurationParameters|MicrosoftLogsConfigurationParameters|AdminLogsConfigurationParameters|null $configuration,
+        bool $persist = false
+    ) {
+        $this->parameters = match (true) {
+            $configuration === null => throw new IllegalArgumentException('Configuration cannot be null'),
+            $configuration instanceof LogsConfigurationParameters => ['Logs' => $configuration, 'Persist' => $persist],
+            $configuration instanceof MicrosoftLogsConfigurationParameters => ['MicrosoftLogs' => $configuration, 'Persist' => $persist],
+            $configuration instanceof AdminLogsConfigurationParameters => ['AdminLogs' => $configuration, 'Persist' => $persist],
+            default => $configuration,
+        };
     }
 
     public function getCommand(DocumentConventions $conventions): VoidRavenCommand

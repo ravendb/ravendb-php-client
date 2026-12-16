@@ -8,8 +8,6 @@ parameters:
         - tests
     excludePaths:
         analyse:
-            - src/Auth/PemCertificate.php
-            - src/Auth/PfxCertificate.php
             - src/Documents/Indexes/Counters/CountersIndexDefinitionBuilder.php
             - src/Documents/Operations/BulkOperationDetailsArray.php
             - src/Documents/Operations/CompactDatabaseCommand.php

@@ -23,11 +23,11 @@ class PutDatabaseSettingsOperation implements VoidMaintenanceOperationInterface
         if ($configurationSettings == null) {
             throw new IllegalArgumentException("ConfigurationSettings cannot be null");
         }
-        $this->configurationSettings = $configurationSettings;
+        $this->configurationSettings = is_array($configurationSettings) ? StringMap::fromArray($configurationSettings) : $configurationSettings;
     }
 
     public function getCommand(DocumentConventions $conventions): VoidRavenCommand
     {
-        return new PutDatabaseConfigurationSettingsCommand($this->configurationSettings, $this->databaseName);
+        return new PutDatabaseConfigurationSettingsCommand($this->databaseName, $this->configurationSettings);
     }
 }

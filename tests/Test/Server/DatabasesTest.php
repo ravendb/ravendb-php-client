@@ -14,7 +14,23 @@ use RavenDB\ServerWide\GetDatabaseRecordOperation;
 use RavenDB\ServerWide\Operations\AddDatabaseNodeOperation;
 use RavenDB\ServerWide\Operations\CreateDatabaseOperation;
 use RavenDB\ServerWide\Operations\DeleteDatabasesOperation;
+use RavenDB\ServerWide\Operations\ModifyConflictSolverOperation;
+use RavenDB\ServerWide\Operations\ModifyDatabaseTopologyOperation;
+use RavenDB\ServerWide\Operations\PromoteDatabaseNodeOperation;
+use RavenDB\ServerWide\Operations\ReorderDatabaseMembersOperation;
+use RavenDB\ServerWide\Operations\SetDatabaseDynamicDistributionOperation;
+use RavenDB\ServerWide\Operations\UpdateDatabaseOperation;
+use RavenDB\ServerWide\Operations\UpdateUnusedDatabasesOperation;
+use RavenDB\Documents\Conventions\DocumentConventions;
+use RavenDB\Documents\Operations\GetStatisticsOperation;
+use RavenDB\Exceptions\RavenException;
+use RavenDB\Http\ServerNode;
+use RavenDB\ServerWide\DatabaseTopology;
+use RavenDB\ServerWide\ScriptResolver;
+use RavenDB\ServerWide\ScriptResolverArray;
+use RavenDB\Type\StringList;
 use tests\RavenDB\Infrastructure\Graph\Genre;
+use tests\RavenDB\Infrastructure\TestRunGuard;
 use tests\RavenDB\RemoteTestBase;
 use Throwable;
 
@@ -152,5 +168,160 @@ class DatabasesTest extends RemoteTestBase
         } finally {
             $store->close();
         }
+    }
+
+    public function testCanUpdateDatabaseRecord(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            /** @var DatabaseRecordWithEtag $record */
+            $record = $store->maintenance()->server()->send(new GetDatabaseRecordOperation($store->getDatabase()));
+            $this->assertGreaterThan(0, $record->getEtag());
+
+            $record->setSettings(["Indexing.MapTimeoutInSec" => "77"]);
+            $store->maintenance()->server()->send(new UpdateDatabaseOperation($record, $record->getEtag()));
+
+            /** @var DatabaseRecordWithEtag $updated */
+            $updated = $store->maintenance()->server()->send(new GetDatabaseRecordOperation($store->getDatabase()));
+            $this->assertSame("77", $updated->getSettings()["Indexing.MapTimeoutInSec"] ?? null);
+
+            $this->expectException(ConcurrencyException::class);
+            $store->maintenance()->server()->send(new UpdateDatabaseOperation($updated, $record->getEtag(), 1));
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanModifyConflictSolver(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $resolver = new ScriptResolver();
+            $resolver->setScript("return docs[0];");
+            $scripts = new ScriptResolverArray();
+            $scripts["Users"] = $resolver;
+
+            $result = $store->maintenance()->server()->send(new ModifyConflictSolverOperation($store->getDatabase(), $scripts, true));
+            $this->assertSame($store->getDatabase(), $result->getKey());
+            $this->assertGreaterThan(0, $result->getRaftCommandIndex());
+
+            $solver = $store->maintenance()->server()->send(new GetDatabaseRecordOperation($store->getDatabase()))->getConflictSolverConfig();
+            $this->assertTrue($solver->isResolveToLatest());
+            $this->assertSame("return docs[0];", $solver->getResolveByCollection()["Users"]->getScript());
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanReorderAndModifyDatabaseTopology(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $server = $store->maintenance()->server();
+            $members = $server->send(new GetDatabaseRecordOperation($store->getDatabase()))->getTopology()->getMembers()->getArrayCopy();
+
+            $server->send(new ReorderDatabaseMembersOperation($store->getDatabase(), $members, true));
+            $topology = $server->send(new GetDatabaseRecordOperation($store->getDatabase()))->getTopology();
+            $this->assertSame($members, $topology->getPriorityOrder()->getArrayCopy());
+
+            $result = $server->send(new ModifyDatabaseTopologyOperation($store->getDatabase(), $topology));
+            $this->assertGreaterThan(0, $result->getRaftCommandIndex());
+            $this->assertSame($members, $server->send(new GetDatabaseRecordOperation($store->getDatabase()))->getTopology()->getMembers()->getArrayCopy());
+
+            $this->expectException(RavenException::class);
+            $server->send(new ReorderDatabaseMembersOperation($store->getDatabase(), ["Z"]));
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanPromoteDatabaseNode(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $server = $store->maintenance()->server();
+            $node = $server->send(new GetDatabaseRecordOperation($store->getDatabase()))->getTopology()->getMembers()[0];
+
+            $result = $server->send(new PromoteDatabaseNodeOperation($store->getDatabase(), $node));
+
+            $this->assertSame($store->getDatabase(), $result->getName());
+            $this->assertGreaterThan(0, $result->getRaftCommandIndex());
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanToggleDatabaseDynamicDistribution(): void
+    {
+        TestRunGuard::disableTestIfLicenseNotAvailable($this);
+
+        $store = $this->getDocumentStore();
+        try {
+            $server = $store->maintenance()->server();
+
+            $server->send(new SetDatabaseDynamicDistributionOperation($store->getDatabase(), true));
+            $this->assertTrue($server->send(new GetDatabaseRecordOperation($store->getDatabase()))->getTopology()->isDynamicNodesDistribution());
+
+            $server->send(new SetDatabaseDynamicDistributionOperation($store->getDatabase(), false));
+            $this->assertFalse($server->send(new GetDatabaseRecordOperation($store->getDatabase()))->getTopology()->isDynamicNodesDistribution());
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanUpdateUnusedDatabaseIds(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $store->maintenance()->server()->send(new UpdateUnusedDatabasesOperation($store->getDatabase(), ["3y1AzEOT1kS9W5Bt3jQBQA"]));
+
+            $databaseId = $store->maintenance()->send(new GetStatisticsOperation())->getDatabaseId();
+
+            $this->expectException(RavenException::class);
+            $store->maintenance()->server()->send(new UpdateUnusedDatabasesOperation($store->getDatabase(), [$databaseId], true));
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testDatabaseAdminCommandsCreateExpectedRequests(): void
+    {
+        $conventions = new DocumentConventions();
+        $node = new ServerNode();
+        $node->setUrl("http://node");
+
+        $topology = new DatabaseTopology();
+        $topology->setMembers(StringList::fromArray(["A"]));
+
+        $cases = [
+            [new ModifyConflictSolverOperation("db", null, true), "/admin/replication/conflicts/solver?name=db", ["ResolveByCollection" => null, "ResolveToLatest" => true]],
+            [new ModifyDatabaseTopologyOperation("db", $topology), "/admin/databases/topology/modify?name=db", null],
+            [new PromoteDatabaseNodeOperation("db", "B"), "/admin/databases/promote?name=db&node=B", null],
+            [new ReorderDatabaseMembersOperation("db", ["B", "A"], true), "/admin/databases/reorder?name=db", ["MembersOrder" => ["B", "A"], "Fixed" => true]],
+            [new SetDatabaseDynamicDistributionOperation("db", true), "/admin/databases/dynamic-node-distribution?name=db&enable=true", null],
+            [new SetDatabaseDynamicDistributionOperation("db", false), "/admin/databases/dynamic-node-distribution?name=db&enable=false", null],
+            [new UpdateUnusedDatabasesOperation("db", ["x", "x", "y"]), "/admin/databases/unused-ids?name=db", ["DatabaseIds" => ["x", "y"], "Validate" => false]],
+            [new UpdateUnusedDatabasesOperation("db", ["x"], true), "/admin/databases/unused-ids?name=db&validate=true", ["DatabaseIds" => ["x"], "Validate" => true]],
+        ];
+
+        foreach ($cases as [$operation, $path, $body]) {
+            $request = $operation->getCommand($conventions)->createRequest($node);
+
+            $this->assertSame("POST", $request->getMethod());
+            $this->assertSame("http://node" . $path, $request->getUrl());
+            if ($body !== null) {
+                $this->assertSame($body, $request->getOptions()["json"]);
+            }
+        }
+
+        $topologyRequest = (new ModifyDatabaseTopologyOperation("db", $topology))->getCommand($conventions)->createRequest($node);
+        $this->assertSame(["A"], $topologyRequest->getOptions()["json"]["Members"]);
+
+        $record = new DatabaseRecord("db");
+        $record->setTopology($topology);
+        $updateRequest = (new UpdateDatabaseOperation($record, 5))->getCommand($conventions)->createRequest($node);
+        $this->assertSame("PUT", $updateRequest->getMethod());
+        $this->assertSame("http://node/admin/databases?name=db&replicationFactor=1", $updateRequest->getUrl());
+        $this->assertSame("\"5\"", $updateRequest->getFirstHeader("ETag"));
     }
 }

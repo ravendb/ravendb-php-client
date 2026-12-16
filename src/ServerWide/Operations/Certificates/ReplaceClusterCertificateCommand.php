@@ -43,20 +43,14 @@ class ReplaceClusterCertificateCommand extends VoidRavenCommand implements RaftC
     {
         $request = new HttpRequest($this->createUrl($serverNode), HttpRequest::POST);
 
-        $entity = [
-
-        ];
-
-
         $request->setOptions([
             'headers' => [
                 'Accept' => 'application/json',
             ],
             'json' => [
-                'Certificate' => $this->certBytes // todo: check does certBytes needs to be encoded with Base64 string
+                'Certificate' => base64_encode($this->certBytes)
             ]
         ]);
-
 
         return $request;
     }

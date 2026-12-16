@@ -1134,7 +1134,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
             return;
         }
         $info = $this->documentsById->getValue($id);
-        if ($info == null || $info->getEntity() == $entity) {
+        if ($info == null || $info->getEntity() === $entity) {
             return;
         }
 

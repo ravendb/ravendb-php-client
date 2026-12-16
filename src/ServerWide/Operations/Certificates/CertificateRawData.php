@@ -53,6 +53,8 @@ class CertificateRawData implements ResultInterface
                 if(!empty($certData)) {
                     file_put_contents($certFilePath, $certData);
                 }
+
+                $zip->close();
             }
         } finally {
             unlink($tmpZipPath);

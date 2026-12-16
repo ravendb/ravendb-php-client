@@ -4,8 +4,10 @@ namespace RavenDB\Documents\Session;
 
 use RavenDB\Documents\Attachments\AttachmentType;
 use RavenDB\Documents\Commands\HeadAttachmentCommand;
+use RavenDB\Documents\Operations\Attachments\AttachmentIteratorResultArray;
 use RavenDB\Documents\Operations\Attachments\CloseableAttachmentResult;
 use RavenDB\Documents\Operations\Attachments\GetAttachmentOperation;
+use RavenDB\Documents\Operations\Attachments\GetAttachmentsOperation;
 use RavenDB\Exceptions\IllegalArgumentException;
 
 class DocumentSessionAttachments extends DocumentSessionAttachmentsBase implements AttachmentsSessionOperationsInterface
@@ -31,53 +33,39 @@ class DocumentSessionAttachments extends DocumentSessionAttachmentsBase implemen
 
 
     /**
-     * @param object|string|null $idOrEntity
+     * @param object|string|array|null $idOrEntityOrAttachments
      * @param string|null $name
-     * @return CloseableAttachmentResult
+     * @return CloseableAttachmentResult|AttachmentIteratorResultArray
      */
-    public function get($idOrEntity, ?string $name): CloseableAttachmentResult
+    public function get(object|string|array|null $idOrEntityOrAttachments, ?string $name = null): CloseableAttachmentResult|AttachmentIteratorResultArray
+    {
+        if (is_array($idOrEntityOrAttachments)) {
+            $operation = new GetAttachmentsOperation($idOrEntityOrAttachments, AttachmentType::document());
+            $this->session->incrementRequestCount();
+            return $this->session->getOperations()->send($operation, $this->sessionInfo);
+        }
+
+        return $this->getRange($idOrEntityOrAttachments, $name, null, null);
+    }
+
+    public function getRange(object|string|null $idOrEntity, ?string $name, ?int $from, ?int $to): CloseableAttachmentResult
     {
         if (is_object($idOrEntity)) {
-            return $this->getByEntity($idOrEntity, $name);
+            $document = $this->session->documentsByEntity->get($idOrEntity);
+            if ($document == null) {
+                $this->throwEntityNotInSessionOrMissingId($idOrEntity);
+            }
+            $idOrEntity = $document->getId();
         }
 
-        if (is_string($idOrEntity)) {
-            return $this->getById($idOrEntity, $name);
+        if (!is_string($idOrEntity)) {
+            throw new IllegalArgumentException('Wrong argument type');
         }
 
-        throw new IllegalArgumentException('Wrong argument type');
-    }
-
-    /**
-     * @param object|null $entity
-     * @param string|null $name
-     * @return CloseableAttachmentResult
-     */
-    protected function getByEntity(?object $entity, ?string $name): CloseableAttachmentResult
-    {
-        $document = $this->session->documentsByEntity->get($entity);
-        if ($document == null) {
-            $this->throwEntityNotInSessionOrMissingId($entity);
-        }
-        return $this->getById($document->getId(), $name);
-    }
-
-    /**
-     * @param string|null $documentId
-     * @param string|null $name
-     * @return CloseableAttachmentResult
-     */
-    private function getById(?string $documentId, ?string $name): CloseableAttachmentResult
-    {
-        $operation = new GetAttachmentOperation($documentId, $name, AttachmentType::document(), null);
+        $operation = new GetAttachmentOperation($idOrEntity, $name, AttachmentType::document(), null, $from, $to);
         $this->session->incrementRequestCount();
         return $this->session->getOperations()->send($operation, $this->sessionInfo);
     }
-
-//    public CloseableAttachmentsResult get(List<AttachmentRequest> attachments) {
-//        GetAttachmentsOperation operation = new GetAttachmentsOperation(attachments, AttachmentType.DOCUMENT);
-//        return session.getOperations().send(operation, sessionInfo);
-//    }
 
     public function getRevision(?string $documentId, ?string $name, ?string $changeVector): CloseableAttachmentResult
     {

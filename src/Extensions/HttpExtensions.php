@@ -42,7 +42,7 @@ class HttpExtensions
             throw new IllegalStateException("Response did't had an ETag header");
         }
 
-        if (str_starts_with("\"", $responseHeader)) {
+        if (str_starts_with($responseHeader, "\"")) {
             return substr($responseHeader, 1, strlen($responseHeader) - 2);
         }
 

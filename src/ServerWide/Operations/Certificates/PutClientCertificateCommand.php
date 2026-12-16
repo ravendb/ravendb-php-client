@@ -17,12 +17,14 @@ class PutClientCertificateCommand extends VoidRavenCommand implements RaftComman
     private DatabaseAccessArray $permissions;
     private string $name;
     private ?SecurityClearance $clearance = null;
+    private ?string $twoFactorAuthenticationKey;
 
     public function __construct(
         ?string $name,
         ?string $certificate,
         ?DatabaseAccessArray $permissions,
-        ?SecurityClearance $clearance = null
+        ?SecurityClearance $clearance = null,
+        ?string $twoFactorAuthenticationKey = null
     ) {
         parent::__construct();
 
@@ -38,6 +40,7 @@ class PutClientCertificateCommand extends VoidRavenCommand implements RaftComman
         $this->permissions = $permissions;
         $this->name = $name;
         $this->clearance = $clearance;
+        $this->twoFactorAuthenticationKey = $twoFactorAuthenticationKey;
     }
 
     public function isReadRequest(): bool
@@ -60,16 +63,22 @@ class PutClientCertificateCommand extends VoidRavenCommand implements RaftComman
             $permissions[$key] = SharpEnum::value($value);
         }
 
+        $body = [
+            'Name' => $this->name,
+            'Certificate' => $this->certificate,
+            'SecurityClearance' => SharpEnum::value($this->clearance->getValue()),
+            'Permissions' => count($permissions) ? $permissions : null
+        ];
+
+        if ($this->twoFactorAuthenticationKey !== null) {
+            $body['TwoFactorAuthenticationKey'] = $this->twoFactorAuthenticationKey;
+        }
+
         $request->setOptions([
             'headers' => [
                 'Accept' => 'application/json',
             ],
-            'json' => [
-                'Name' => $this->name,
-                'Certificate' => $this->certificate,
-                'SecurityClearance' => SharpEnum::value($this->clearance->getValue()),
-                'Permissions' => count($permissions) ? $permissions : null
-            ]
+            'json' => $body
         ]);
 
         return $request;

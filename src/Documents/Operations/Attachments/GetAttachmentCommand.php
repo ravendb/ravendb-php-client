@@ -2,8 +2,13 @@
 
 namespace RavenDB\Documents\Operations\Attachments;
 
+use DateTime;
+use RavenDB\Constants\HttpStatusCode;
 use RavenDB\Documents\Attachments\AttachmentType;
+use RavenDB\Documents\Attachments\RemoteAttachmentFlags;
+use RavenDB\Exceptions\Documents\Attachments\InvalidAttachmentRangeException;
 use RavenDB\Exceptions\IllegalArgumentException;
+use RavenDB\Exceptions\IllegalStateException;
 use RavenDB\Extensions\HttpExtensions;
 use RavenDB\Http\HttpCache;
 use RavenDB\Http\HttpRequest;
@@ -22,8 +27,10 @@ class GetAttachmentCommand extends RavenCommand
     private ?string $name = null;
     private ?AttachmentType $type = null;
     private ?string $changeVector = null;
+    private ?int $from = null;
+    private ?int $to = null;
 
-    public function __construct(?string $documentId, ?string $name, ?AttachmentType $type, ?string $changeVector)
+    public function __construct(?string $documentId, ?string $name, ?AttachmentType $type, ?string $changeVector, ?int $from = null, ?int $to = null)
     {
         parent::__construct(CloseableAttachmentResult::class);
 
@@ -43,6 +50,13 @@ class GetAttachmentCommand extends RavenCommand
         $this->name = $name;
         $this->type = $type;
         $this->changeVector = $changeVector;
+
+        if (($from !== null && $from < 0) || ($to !== null && $to < 0) || ($from !== null && $to !== null && $from > $to)) {
+            throw new IllegalArgumentException("Invalid attachment range '" . $from . "-" . $to . "'.");
+        }
+
+        $this->from = $from;
+        $this->to = $to;
 
         $this->responseType = RavenCommandResponseType::empty();
     }
@@ -67,6 +81,10 @@ class GetAttachmentCommand extends RavenCommand
     public function createRequest(ServerNode $serverNode): HttpRequestInterface
     {
         $request = new HttpRequest($this->createUrl($serverNode));
+
+        if ($this->from !== null || $this->to !== null) {
+            $request->addHeader('Range', 'bytes=' . $this->from . '-' . $this->to);
+        }
 
         if ($this->type->isRevision()) {
             $request->setMethod(HttpRequest::POST);
@@ -105,9 +123,58 @@ class GetAttachmentCommand extends RavenCommand
         $attachmentDetails->setSize($size);
         $attachmentDetails->setChangeVector($changeVector);
         $attachmentDetails->setDocumentId($this->documentId);
+        $attachmentDetails->setRemoteParameters($this->readRemoteParameters($response));
 
         $this->result = new CloseableAttachmentResult($response, $attachmentDetails);
 
         return ResponseDisposeHandling::manually();
+    }
+
+    private function readRemoteParameters(HttpResponse $response): ?RemoteAttachmentParameters
+    {
+        $identifierHeader = $response->getFirstHeader('Attachment-RemoteParameters-Identifier');
+        $identifier = $identifierHeader !== null ? rawurldecode($identifierHeader) : null;
+        if (empty($identifier)) {
+            return null;
+        }
+
+        $at = $this->getRequiredHeader($response, 'Attachment-RemoteParameters-At');
+        try {
+            $remoteAt = new DateTime($at);
+        } catch (\Exception) {
+            $this->throwOnBadHeader('Attachment-RemoteParameters-At', $at);
+        }
+
+        $flags = $this->getRequiredHeader($response, 'Attachment-RemoteParameters-Flags');
+        if (!in_array($flags, ['None', 'Remote'])) {
+            $this->throwOnBadHeader('Attachment-RemoteParameters-Flags', $flags);
+        }
+
+        $remoteParameters = new RemoteAttachmentParameters($identifier, $remoteAt);
+        $remoteParameters->setFlags(new RemoteAttachmentFlags($flags));
+
+        return $remoteParameters;
+    }
+
+    private function getRequiredHeader(HttpResponse $response, string $header): string
+    {
+        $value = $response->getFirstHeader($header);
+        if ($value === null) {
+            throw new IllegalStateException("Attachment remote parameters header '" . $header . "' is missing for attachment '" . $this->name . "' on document '" . $this->documentId . "'.");
+        }
+
+        return $value;
+    }
+
+    private function throwOnBadHeader(string $header, string $value): never
+    {
+        throw new IllegalStateException("Attachment remote parameters header '" . $header . "' has invalid value '" . $value . "' for attachment '" . $this->name . "' on document '" . $this->documentId . "'.");
+    }
+
+    public function onResponseFailure(HttpResponse $response): void
+    {
+        if ($response->getStatusCode() == HttpStatusCode::RANGE_NOT_SATISFIABLE) {
+            throw new InvalidAttachmentRangeException("There requested range '" . $this->from . "-" . $this->to . "' is invalid for '" . $this->name . "' in document '" . $this->documentId . "'.");
+        }
     }
 }

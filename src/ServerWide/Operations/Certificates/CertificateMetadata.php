@@ -36,10 +36,27 @@ class CertificateMetadata implements ResultInterface
     #[SerializedName("PublicKeyPinningHash")]
     private ?string $publicKeyPinningHash = null;
 
+    #[SerializedName("Disabled")]
+    private bool $disabled = false;
+
+    #[SerializedName("Usage")]
+    private ?CertificateUsage $usage = null;
+
+    #[SerializedName("SsoServerPublicKeyPinningHashes")]
+    private StringArray $ssoServerPublicKeyPinningHashes;
+
+    #[SerializedName("AllowAnySsoServer")]
+    private bool $allowAnySsoServer = false;
+
+    #[SerializedName("SsoIdentifiers")]
+    private SsoIdentifierArray $ssoIdentifiers;
+
     public function __construct()
     {
         $this->permissions = new DatabaseAccessArray();
         $this->collectionSecondaryKeys = new StringArray();
+        $this->ssoServerPublicKeyPinningHashes = new StringArray();
+        $this->ssoIdentifiers = new SsoIdentifierArray();
     }
 
     public function getName(): ?string
@@ -155,4 +172,55 @@ class CertificateMetadata implements ResultInterface
         $this->publicKeyPinningHash = $publicKeyPinningHash;
     }
 
+    public function isDisabled(): bool
+    {
+        return $this->disabled;
+    }
+
+    public function setDisabled(bool $disabled): void
+    {
+        $this->disabled = $disabled;
+    }
+
+    public function getUsage(): ?CertificateUsage
+    {
+        return $this->usage;
+    }
+
+    public function setUsage(?CertificateUsage $usage): void
+    {
+        $this->usage = $usage;
+    }
+
+    public function getSsoServerPublicKeyPinningHashes(): StringArray
+    {
+        return $this->ssoServerPublicKeyPinningHashes;
+    }
+
+    public function setSsoServerPublicKeyPinningHashes(null|array|StringArray $ssoServerPublicKeyPinningHashes): void
+    {
+        $this->ssoServerPublicKeyPinningHashes = $ssoServerPublicKeyPinningHashes instanceof StringArray
+            ? $ssoServerPublicKeyPinningHashes
+            : StringArray::fromArray($ssoServerPublicKeyPinningHashes ?? []);
+    }
+
+    public function isAllowAnySsoServer(): bool
+    {
+        return $this->allowAnySsoServer;
+    }
+
+    public function setAllowAnySsoServer(bool $allowAnySsoServer): void
+    {
+        $this->allowAnySsoServer = $allowAnySsoServer;
+    }
+
+    public function getSsoIdentifiers(): SsoIdentifierArray
+    {
+        return $this->ssoIdentifiers;
+    }
+
+    public function setSsoIdentifiers(?SsoIdentifierArray $ssoIdentifiers): void
+    {
+        $this->ssoIdentifiers = $ssoIdentifiers ?? new SsoIdentifierArray();
+    }
 }

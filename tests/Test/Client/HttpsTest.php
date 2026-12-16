@@ -14,6 +14,8 @@ use RavenDB\ServerWide\Operations\Certificates\CreateClientCertificateOperation;
 use RavenDB\ServerWide\Operations\Certificates\DatabaseAccess;
 use RavenDB\ServerWide\Operations\Certificates\DatabaseAccessArray;
 use RavenDB\ServerWide\Operations\Certificates\DeleteCertificateOperation;
+use RavenDB\Http\ServerNode;
+use RavenDB\ServerWide\Operations\Certificates\EditClientCertificateCommand;
 use RavenDB\ServerWide\Operations\Certificates\EditClientCertificateOperation;
 use RavenDB\ServerWide\Operations\Certificates\EditClientCertificateParameters;
 use RavenDB\ServerWide\Operations\Certificates\GetCertificateMetadataOperation;
@@ -23,7 +25,12 @@ use RavenDB\ServerWide\Operations\Certificates\GetCertificatesOperation;
 use RavenDB\ServerWide\Operations\Certificates\PutClientCertificateOperation;
 use RavenDB\ServerWide\Operations\Certificates\ReplaceClusterCertificateOperation;
 use RavenDB\ServerWide\Operations\Certificates\SecurityClearance;
+use RavenDB\ServerWide\Operations\Certificates\SsoIdentifier;
+use RavenDB\ServerWide\Operations\Certificates\SsoIdentifierArray;
+use RavenDB\ServerWide\Operations\Certificates\SsoProvider;
+use RavenDB\Type\StringArray;
 use tests\RavenDB\Infrastructure\Entity\User;
+use tests\RavenDB\Infrastructure\TestRunGuard;
 use tests\RavenDB\RemoteTestBase;
 
 class HttpsTest extends RemoteTestBase
@@ -189,6 +196,74 @@ class HttpsTest extends RemoteTestBase
         } finally {
             $store->close();
         }
+    }
+
+    public function testCanDisableCertificate(): void
+    {
+        if (version_compare(TestRunGuard::getServerVersionAsString(), '7.2', '<')) {
+            $this->markTestSkipped("Disabled certificates are supported since RavenDB 7.2.");
+        }
+
+        $store = $this->getSecuredDocumentStore();
+        $thumbprint = null;
+        try {
+            $store->maintenance()->server()->send(
+                new CreateClientCertificateOperation("disabled-cert", new DatabaseAccessArray(), SecurityClearance::validUser())
+            );
+
+            /** @var CertificateMetadataArray $certificates */
+            $certificates = $store->maintenance()->server()->send(new GetCertificatesMetadataOperation("disabled-cert"));
+            $this->assertCount(1, $certificates);
+            $this->assertFalse($certificates[0]->isDisabled());
+            $thumbprint = $certificates[0]->getThumbprint();
+
+            $parameters = new EditClientCertificateParameters();
+            $parameters->setName("disabled-cert");
+            $parameters->setThumbprint($thumbprint);
+            $parameters->setPermissions(new DatabaseAccessArray());
+            $parameters->setClearance(SecurityClearance::validUser());
+            $parameters->setDisabled(true);
+            $store->maintenance()->server()->send(new EditClientCertificateOperation($parameters));
+
+            /** @var CertificateMetadata $metadata */
+            $metadata = $store->maintenance()->server()->send(new GetCertificateMetadataOperation($thumbprint));
+            $this->assertTrue($metadata->isDisabled());
+            $this->assertCount(0, $metadata->getSsoIdentifiers());
+        } finally {
+            if ($thumbprint != null) {
+                $store->maintenance()->server()->send(new DeleteCertificateOperation($thumbprint));
+            }
+            $store->close();
+        }
+    }
+
+    public function testEditCertificateSendsSsoSettingsOnlyWhenSet(): void
+    {
+        $node = new ServerNode();
+        $node->setUrl("https://localhost:8081");
+
+        $plain = new EditClientCertificateCommand("thumb", "name", new DatabaseAccessArray(), SecurityClearance::validUser());
+        $json = $plain->createRequest($node)->getOptions()['json'];
+        $this->assertFalse($json['Disabled']);
+        $this->assertArrayNotHasKey('SsoServerPublicKeyPinningHashes', $json);
+        $this->assertArrayNotHasKey('AllowAnySsoServer', $json);
+        $this->assertArrayNotHasKey('SsoIdentifiers', $json);
+
+        $identifier = new SsoIdentifier();
+        $identifier->setProvider(SsoProvider::google());
+        $identifier->setIdentifier("user@example.com");
+        $identifiers = new SsoIdentifierArray();
+        $identifiers->append($identifier);
+
+        $sso = new EditClientCertificateCommand(
+            "thumb", "name", new DatabaseAccessArray(), SecurityClearance::validUser(),
+            true, new StringArray(), false, $identifiers
+        );
+        $json = $sso->createRequest($node)->getOptions()['json'];
+        $this->assertTrue($json['Disabled']);
+        $this->assertSame([], $json['SsoServerPublicKeyPinningHashes']);
+        $this->assertFalse($json['AllowAnySsoServer']);
+        $this->assertSame([['Provider' => 'Google', 'Identifier' => 'user@example.com']], $json['SsoIdentifiers']);
     }
 
     private function extractCertificate(CertificateRawData $certificateRawData): string

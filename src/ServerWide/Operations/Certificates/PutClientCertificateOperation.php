@@ -13,6 +13,7 @@ class PutClientCertificateOperation implements VoidServerOperationInterface
     private DatabaseAccessArray $permissions;
     private string $name;
     private ?SecurityClearance $clearance = null;
+    private ?string $twoFactorAuthenticationKey = null;
 
     public function __construct(
         ?string $name,
@@ -40,6 +41,22 @@ class PutClientCertificateOperation implements VoidServerOperationInterface
 
     public function getCommand(DocumentConventions $conventions): VoidRavenCommand
     {
-        return new PutClientCertificateCommand($this->name, $this->certificate, $this->permissions, $this->clearance);
+        return new PutClientCertificateCommand(
+            $this->name,
+            $this->certificate,
+            $this->permissions,
+            $this->clearance,
+            $this->twoFactorAuthenticationKey
+        );
+    }
+
+    public function getTwoFactorAuthenticationKey(): ?string
+    {
+        return $this->twoFactorAuthenticationKey;
+    }
+
+    public function setTwoFactorAuthenticationKey(?string $twoFactorAuthenticationKey): void
+    {
+        $this->twoFactorAuthenticationKey = $twoFactorAuthenticationKey;
     }
 }

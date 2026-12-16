@@ -5,9 +5,14 @@ namespace tests\RavenDB\Test\Client\Attachments;
 use RavenDB\Constants\DocumentsMetadata;
 use RavenDB\Documents\Commands\Batches\DeleteCommandData;
 use RavenDB\Documents\Operations\Attachments\AttachmentName;
+use RavenDB\Documents\Operations\Attachments\AttachmentRequest;
+use RavenDB\Documents\Operations\Attachments\DeleteAttachmentsOperation;
+use RavenDB\Documents\Operations\Attachments\PutAttachmentOperation;
+use RavenDB\Documents\Operations\Attachments\StoreAttachmentParameters;
 use RavenDB\Documents\Operations\Attachments\DeleteAttachmentOperation;
 use RavenDB\Exceptions\IllegalStateException;
 use tests\RavenDB\Infrastructure\Entity\User;
+use tests\RavenDB\Infrastructure\TestRunGuard;
 use tests\RavenDB\RemoteTestBase;
 use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
@@ -444,6 +449,82 @@ class AttachmentsSessionTest extends RemoteTestBase
             } finally {
                 $session->close();
             }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testDeleteAttachmentsInBulk(): void
+    {
+        if (version_compare(TestRunGuard::getServerVersionAsString(), '7.2', '<')) {
+            $this->markTestSkipped("Bulk attachment delete requires RavenDB 7.2 or later.");
+        }
+
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                $user = new User();
+                $user->setName("Fitzchak");
+                $session->store($user, "users/1");
+
+                foreach (["file1", "file2", "file3"] as $name) {
+                    $session->advanced()->attachments()->store("users/1", $name, $name);
+                }
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $store->operations()->send(new DeleteAttachmentsOperation([
+                new AttachmentRequest("users/1", "file1"),
+                new AttachmentRequest("users/1", "file3"),
+                new AttachmentRequest("users/1", "does-not-exist"),
+            ]));
+
+            $session = $store->openSession();
+            try {
+                $user = $session->load(User::class, "users/1");
+                $names = $session->advanced()->attachments()->getNames($user);
+                $this->assertCount(1, $names);
+                $this->assertEquals("file2", $names[0]->getName());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testPutAttachmentOperationWithStoreAttachmentParameters(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                $session->store(new User(), "users/1");
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $parameters = new StoreAttachmentParameters("profile.png", implode(array_map("chr", [1, 2, 3])));
+            $parameters->setContentType("image/png");
+
+            $details = $store->operations()->send(new PutAttachmentOperation("users/1", $parameters));
+
+            $this->assertEquals("profile.png", $details->getName());
+            $this->assertEquals("users/1", $details->getDocumentId());
+            $this->assertEquals("image/png", $details->getContentType());
+            $this->assertEquals(3, $details->getSize());
+            $this->assertNotNull($details->getChangeVector());
+            $this->assertNull($details->getRemoteParameters());
+
+            $parameters = new StoreAttachmentParameters("profile.png", implode(array_map("chr", [4, 5])));
+            $parameters->setChangeVector($details->getChangeVector());
+
+            $updated = $store->operations()->send(new PutAttachmentOperation("users/1", $parameters));
+            $this->assertEquals(2, $updated->getSize());
         } finally {
             $store->close();
         }

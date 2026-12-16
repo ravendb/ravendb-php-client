@@ -6,6 +6,7 @@ use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Http\VoidRavenCommand;
 use RavenDB\ServerWide\Operations\VoidServerOperationInterface;
+use RavenDB\Type\StringArray;
 
 class EditClientCertificateOperation implements VoidServerOperationInterface
 {
@@ -13,6 +14,10 @@ class EditClientCertificateOperation implements VoidServerOperationInterface
     private DatabaseAccessArray $permissions;
     private string $name;
     private SecurityClearance $clearance;
+    private bool $disabled;
+    private ?StringArray $ssoServerPublicKeyPinningHashes;
+    private ?bool $allowAnySsoServer;
+    private ?SsoIdentifierArray $ssoIdentifiers;
 
     public function __construct(?EditClientCertificateParameters $parameters)
     {
@@ -33,6 +38,10 @@ class EditClientCertificateOperation implements VoidServerOperationInterface
         $this->thumbprint = $parameters->getThumbprint();
         $this->permissions = $parameters->getPermissions();
         $this->clearance = $parameters->getClearance();
+        $this->disabled = $parameters->isDisabled();
+        $this->ssoServerPublicKeyPinningHashes = $parameters->getSsoServerPublicKeyPinningHashes();
+        $this->allowAnySsoServer = $parameters->getAllowAnySsoServer();
+        $this->ssoIdentifiers = $parameters->getSsoIdentifiers();
     }
 
     public function getCommand(DocumentConventions $conventions): VoidRavenCommand
@@ -41,7 +50,11 @@ class EditClientCertificateOperation implements VoidServerOperationInterface
                 $this->thumbprint,
                 $this->name,
                 $this->permissions,
-                $this->clearance
+                $this->clearance,
+                $this->disabled,
+                $this->ssoServerPublicKeyPinningHashes,
+                $this->allowAnySsoServer,
+                $this->ssoIdentifiers
             );
     }
 }

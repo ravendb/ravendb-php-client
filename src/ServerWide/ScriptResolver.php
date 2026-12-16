@@ -9,7 +9,8 @@ class ScriptResolver
 {
     #[SerializedName("Script")]
     private string $script;
-    private DateTimeInterface $lastModifiedTime;
+    #[SerializedName("LastModifiedTime")]
+    private ?DateTimeInterface $lastModifiedTime = null;
 
     public function getScript(): string
     {
@@ -21,12 +22,12 @@ class ScriptResolver
         $this->script = $script;
     }
 
-    public function getLastModifiedTime(): DateTimeInterface
+    public function getLastModifiedTime(): ?DateTimeInterface
     {
         return $this->lastModifiedTime;
     }
 
-    public function setLastModifiedTime(DateTimeInterface $lastModifiedTime): void
+    public function setLastModifiedTime(?DateTimeInterface $lastModifiedTime): void
     {
         $this->lastModifiedTime = $lastModifiedTime;
     }

@@ -8,6 +8,7 @@ class AttachmentName
     private ?string $hash = null;
     private ?string $contentType = null;
     private ?int $size = null;
+    private ?RemoteAttachmentParameters $remoteParameters = null;
 
     public function getName(): ?string
     {
@@ -47,5 +48,15 @@ class AttachmentName
     public function setSize(?int $size): void
     {
         $this->size = $size;
+    }
+
+    public function getRemoteParameters(): ?RemoteAttachmentParameters
+    {
+        return $this->remoteParameters;
+    }
+
+    public function setRemoteParameters(?RemoteAttachmentParameters $remoteParameters): void
+    {
+        $this->remoteParameters = $remoteParameters;
     }
 }

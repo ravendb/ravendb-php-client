@@ -28,6 +28,18 @@ class GetLogsConfigurationResult
     #[SerializedName("Compress")]
     private bool $compress = false;
 
+    #[SerializedName("Logs")]
+    private ?LogsConfiguration $logs = null;
+
+    #[SerializedName("AuditLogs")]
+    private ?AuditLogsConfiguration $auditLogs = null;
+
+    #[SerializedName("MicrosoftLogs")]
+    private ?MicrosoftLogsConfiguration $microsoftLogs = null;
+
+    #[SerializedName("AdminLogs")]
+    private ?AdminLogsConfiguration $adminLogs = null;
+
     public function getCurrentMode(): ?LogMode
     {
         return $this->currentMode;
@@ -96,5 +108,45 @@ class GetLogsConfigurationResult
     public function setCompress(bool $compress): void
     {
         $this->compress = $compress;
+    }
+
+    public function getLogs(): ?LogsConfiguration
+    {
+        return $this->logs;
+    }
+
+    public function setLogs(?LogsConfiguration $logs): void
+    {
+        $this->logs = $logs;
+    }
+
+    public function getAuditLogs(): ?AuditLogsConfiguration
+    {
+        return $this->auditLogs;
+    }
+
+    public function setAuditLogs(?AuditLogsConfiguration $auditLogs): void
+    {
+        $this->auditLogs = $auditLogs;
+    }
+
+    public function getMicrosoftLogs(): ?MicrosoftLogsConfiguration
+    {
+        return $this->microsoftLogs;
+    }
+
+    public function setMicrosoftLogs(?MicrosoftLogsConfiguration $microsoftLogs): void
+    {
+        $this->microsoftLogs = $microsoftLogs;
+    }
+
+    public function getAdminLogs(): ?AdminLogsConfiguration
+    {
+        return $this->adminLogs;
+    }
+
+    public function setAdminLogs(?AdminLogsConfiguration $adminLogs): void
+    {
+        $this->adminLogs = $adminLogs;
     }
 }

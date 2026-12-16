@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Session;
 
+use RavenDB\Documents\Operations\Attachments\AttachmentIteratorResultArray;
 use RavenDB\Documents\Operations\Attachments\CloseableAttachmentResult;
 
 interface AttachmentsSessionOperationsInterface extends AttachmentsSessionOperationsBaseInterface
@@ -16,20 +17,25 @@ interface AttachmentsSessionOperationsInterface extends AttachmentsSessionOperat
 
 
     /**
-     * Returns the attachment by the document id and attachment name.
+     * Returns the attachment by the document id or entity and attachment name,
+     * or all attachments listed by an array of AttachmentRequest.
+     *
+     * @param object|string|array|null $idOrEntityOrAttachments
+     * @param string|null $name
+     * @return CloseableAttachmentResult|AttachmentIteratorResultArray
+     */
+    public function get(object|string|array|null $idOrEntityOrAttachments, ?string $name = null): CloseableAttachmentResult|AttachmentIteratorResultArray;
+
+    /**
+     * Returns a byte range (both ends inclusive) of the attachment by the document id or entity and attachment name.
      *
      * @param object|string|null $idOrEntity
      * @param string|null $name
+     * @param int|null $from
+     * @param int|null $to
      * @return CloseableAttachmentResult
      */
-    public function get($idOrEntity, ?string $name): CloseableAttachmentResult;
-
-//    /**
-//     * Returns enumerator of attachment name and stream.
-//     * @param attachments Attachments to get
-//     * @return attachments
-//     */
-//    CloseableAttachmentsResult get(List<AttachmentRequest> attachments);
+    public function getRange(object|string|null $idOrEntity, ?string $name, ?int $from, ?int $to): CloseableAttachmentResult;
 
     /**
      * Returns the revision attachment by the document id and attachment name.

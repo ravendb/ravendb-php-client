@@ -2,11 +2,14 @@
 
 namespace RavenDB\Documents\Operations\Attachments;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Http\HttpRequest;
 use RavenDB\Http\HttpRequestInterface;
 use RavenDB\Http\RavenCommand;
 use RavenDB\Http\ServerNode;
+use RavenDB\Primitives\NetISO8601Utils;
 use RavenDB\Utils\StringUtils;
 use RavenDB\Utils\UrlUtils;
 
@@ -17,6 +20,7 @@ class PutAttachmentCommand extends RavenCommand
     private $stream = null;
     private ?string $contentType = null;
     private ?string $changeVector = null;
+    private ?RemoteAttachmentParameters $remoteParameters = null;
 
     /**
      * @param string|null $documentId
@@ -24,8 +28,9 @@ class PutAttachmentCommand extends RavenCommand
      * @param mixed $stream
      * @param string|null $contentType
      * @param string|null $changeVector
+     * @param RemoteAttachmentParameters|null $remoteParameters
      */
-    public function __construct(?string $documentId, ?string $name, $stream, ?string $contentType = null, ?string $changeVector = null)
+    public function __construct(?string $documentId, ?string $name, $stream, ?string $contentType = null, ?string $changeVector = null, ?RemoteAttachmentParameters $remoteParameters = null)
     {
         parent::__construct(AttachmentDetails::class);
 
@@ -42,6 +47,7 @@ class PutAttachmentCommand extends RavenCommand
         $this->stream = $stream;
         $this->contentType = $contentType;
         $this->changeVector = $changeVector;
+        $this->remoteParameters = $remoteParameters;
     }
 
     public function isReadRequest(): bool
@@ -64,6 +70,12 @@ class PutAttachmentCommand extends RavenCommand
             $url .= "&contentType=" . UrlUtils::escapeDataString($this->contentType);
         }
 
+        if ($this->remoteParameters != null) {
+            $remoteAt = DateTimeImmutable::createFromInterface($this->remoteParameters->getAt())->setTimezone(new DateTimeZone('UTC'));
+            $url .= "&remoteAt=" . UrlUtils::escapeDataString(NetISO8601Utils::format($remoteAt));
+            $url .= "&remoteIdentifier=" . UrlUtils::escapeDataString($this->remoteParameters->getIdentifier());
+        }
+
         return $url;
     }
 
@@ -73,10 +85,15 @@ class PutAttachmentCommand extends RavenCommand
             'body' => $this->stream
         ];
 
-        $request = new HttpRequest($this->createUrl($serverNode), HttpRequest::POST, $options);
+        $request = new HttpRequest($this->createUrl($serverNode), HttpRequest::PUT, $options);
 
         $this->addChangeVectorIfNotNull($this->changeVector, $request);
 
         return $request;
+    }
+
+    public function setResponse(?string $response, bool $fromCache): void
+    {
+        $this->result = $this->getMapper()->deserialize($response, $this->resultClass, 'json');
     }
 }

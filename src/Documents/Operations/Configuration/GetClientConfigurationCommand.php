@@ -16,7 +16,7 @@ class GetClientConfigurationCommand extends RavenCommand
 
     public function isReadRequest(): bool
     {
-        return false;
+        return true;
     }
 
     public function createUrl(ServerNode $serverNode): string
