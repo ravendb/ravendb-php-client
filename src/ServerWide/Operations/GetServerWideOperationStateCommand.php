@@ -2,7 +2,6 @@
 
 namespace RavenDB\ServerWide\Operations;
 
-use RavenDB\Extensions\JsonExtensions;
 use RavenDB\Http\HttpRequest;
 use RavenDB\Http\HttpRequestInterface;
 use RavenDB\Http\RavenCommand;
@@ -40,7 +39,6 @@ class GetServerWideOperationStateCommand extends RavenCommand
         if ($response == null) {
             return;
         }
-        $node = JsonExtensions::getDefaultMapper()->denormalize($response, \ArrayObject::class);
-        $this->result = $node;
+        $this->result = json_decode($response, true);
     }
 }

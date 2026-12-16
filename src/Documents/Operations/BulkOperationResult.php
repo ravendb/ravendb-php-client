@@ -2,9 +2,10 @@
 
 namespace RavenDB\Documents\Operations;
 
+use RavenDB\Extensions\JsonExtensions;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
-class BulkOperationResult
+class BulkOperationResult implements OperationResultInterface
 {
     #[SerializedName('Total')]
     private ?int $total = null;
@@ -21,10 +22,6 @@ class BulkOperationResult
     // array<BulkOperationDetailsInterface> $details
     #[SerializedName('Details')]
     private ?BulkOperationDetailsArray $details = null;
-
-//    private bool $shouldPersist = false;
-//    private bool $canMerge = true;
-//    private string $message = "Processed {Total:#,#0} items.";
 
     public function __construct()
     {
@@ -99,5 +96,58 @@ class BulkOperationResult
     public function setDetails(?BulkOperationDetailsArray $details): void
     {
         $this->details = $details;
+    }
+
+    public function getMessage(): ?string
+    {
+        return 'Processed ' . number_format($this->total ?? 0) . ' items.';
+    }
+
+    public function toJson(): array
+    {
+        $mapper = JsonExtensions::getDefaultMapper();
+        $details = [];
+        foreach ($this->details ?? [] as $detail) {
+            $details[] = $mapper->normalize($detail);
+        }
+
+        return [
+            'Total' => $this->total,
+            'Message' => $this->getMessage(),
+            'Details' => $details,
+            'Query' => $this->query,
+            'DocumentsProcessed' => $this->documentsProcessed,
+            'AttachmentsProcessed' => $this->attachmentsProcessed,
+            'CountersProcessed' => $this->countersProcessed,
+            'TimeSeriesProcessed' => $this->timeSeriesProcessed,
+        ];
+    }
+
+    public function isShouldPersist(): bool
+    {
+        return false;
+    }
+
+    public function canMerge(): bool
+    {
+        return true;
+    }
+
+    public function mergeWith(OperationResultInterface $result): void
+    {
+        if (!$result instanceof BulkOperationResult) {
+            return;
+        }
+
+        $this->attachmentsProcessed = ($this->attachmentsProcessed ?? 0) + ($result->getAttachmentsProcessed() ?? 0);
+        $this->countersProcessed = ($this->countersProcessed ?? 0) + ($result->getCountersProcessed() ?? 0);
+
+        foreach ($result->getDetails() ?? [] as $detail) {
+            $this->details->append($detail);
+        }
+
+        $this->documentsProcessed = ($this->documentsProcessed ?? 0) + ($result->getDocumentsProcessed() ?? 0);
+        $this->timeSeriesProcessed = ($this->timeSeriesProcessed ?? 0) + ($result->getTimeSeriesProcessed() ?? 0);
+        $this->total = ($this->total ?? 0) + ($result->getTotal() ?? 0);
     }
 }

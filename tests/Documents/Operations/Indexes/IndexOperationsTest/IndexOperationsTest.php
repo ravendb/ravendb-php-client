@@ -4,7 +4,12 @@ namespace tests\RavenDB\Documents\Operations\Indexes\IndexOperationsTest;
 
 use RavenDB\Constants\ConfigurationIndexes;
 use RavenDB\Documents\DataArchival\ArchivedDataProcessingBehavior;
+use RavenDB\Documents\Indexes\AutoFieldIndexing;
+use RavenDB\Documents\Indexes\AutoIndexDefinition;
 use RavenDB\Documents\Indexes\IndexDefinition;
+use RavenDB\Documents\Indexes\IndexDefinitionCompareDifferences;
+use RavenDB\Documents\Queries\Highlighting\Highlightings;
+use RavenDB\ServerWide\GetDatabaseRecordOperation;
 use RavenDB\Documents\Indexes\IndexResetMode;
 use RavenDB\Documents\Indexes\SearchEngineType;
 use RavenDB\Documents\Operations\GetStatisticsOperation;
@@ -463,6 +468,78 @@ class IndexOperationsTest extends RemoteTestBase
             $this->assertFalse($stats->isStale());
             $this->assertFalse($stats->isInvalidIndex());
             $this->assertCount(0, $stats->getReferencedCollections());
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testAutoIndexFieldIndexingCombinesFlags(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                $user = new User();
+                $user->setName("Marcin");
+                $session->store($user);
+                $session->saveChanges();
+
+                $highlightings = new Highlightings();
+                $session->query(User::class)
+                    ->search("name", "marcin")
+                    ->highlight("name", 128, 1, null, $highlightings)
+                    ->toList();
+            } finally {
+                $session->close();
+            }
+
+            $getAutoIndex = function () use ($store): AutoIndexDefinition {
+                $record = $store->maintenance()->server()->send(new GetDatabaseRecordOperation($store->getDatabase()));
+                $autoIndexes = $record->getAutoIndexes()->getArrayCopy();
+                $this->assertCount(1, $autoIndexes);
+                return reset($autoIndexes);
+            };
+
+            $autoIndex = $getAutoIndex();
+            $indexing = $autoIndex->getMapFields()["name"]->getIndexing();
+            $searchAndHighlighting = AutoFieldIndexing::combine(AutoFieldIndexing::highlighting(), AutoFieldIndexing::search());
+            $this->assertEquals("Search, Highlighting", $searchAndHighlighting->getValue());
+            $this->assertTrue($indexing->hasFlag($searchAndHighlighting));
+            $this->assertFalse($indexing->hasFlag(AutoFieldIndexing::exact()));
+
+            $this->assertEquals(IndexDefinitionCompareDifferences::NONE, $autoIndex->compare($getAutoIndex()));
+            $this->assertEquals(IndexDefinitionCompareDifferences::ALL, $autoIndex->compare(null));
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testVectorFieldOptionsRoundTrip(): void
+    {
+        if (!TestRunGuard::isServerVersionAtLeast(7, 0)) {
+            $this->markTestSkipped("Vector indexes require RavenDB 7.0 or later.");
+        }
+
+        $store = $this->getDocumentStore();
+        try {
+            $index = new UsersVectorIndex();
+            $definition = $index->createIndexDefinition();
+            $store->maintenance()->send(new PutIndexesOperation($definition));
+
+            /** @var IndexDefinition $fromServer */
+            $fromServer = $store->maintenance()->send(new GetIndexOperation($index->getIndexName()));
+
+            $vector = $fromServer->getFields()["embedding"]->getVector();
+            $this->assertTrue($vector->getSourceEmbeddingType()->isSingle());
+            $this->assertTrue($vector->getDestinationEmbeddingType()->isInt8());
+            $this->assertEquals(2, $vector->getDimensions());
+            $this->assertEquals(8, $vector->getNumberOfEdges());
+            $this->assertEquals(16, $vector->getNumberOfCandidatesForIndexing());
+
+            $this->assertEquals(0, $definition->compare($fromServer) & IndexDefinitionCompareDifferences::REINDEX_REQUIRED_MASK);
+
+            $vector->setDimensions(3);
+            $this->assertEquals(IndexDefinitionCompareDifferences::FIELDS, $definition->compare($fromServer) & IndexDefinitionCompareDifferences::REINDEX_REQUIRED_MASK);
         } finally {
             $store->close();
         }

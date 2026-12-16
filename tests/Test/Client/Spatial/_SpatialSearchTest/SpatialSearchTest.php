@@ -50,6 +50,31 @@ class SpatialSearchTest extends RemoteTestBase
         }
     }
 
+    public function test_can_do_spatial_search_with_client_api2(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            (new SpatialIdx())->execute($store);
+
+            $session = $store->openSession();
+            try {
+                $iq = $session->query(Event::class, SpatialIdx::class)
+                    ->spatial("coordinates", function ($f) { return $f->withinRadius(5, 38.9103000, -77.3942); })
+                    ->waitForNonStaleResults()
+                    ->getIndexQuery();
+
+                $this->assertEquals("from index 'SpatialIdx' where spatial.within(coordinates, spatial.circle(\$p0, \$p1, \$p2))", $iq->getQuery());
+                $this->assertEquals(5.0, $iq->getQueryParameters()["p0"]);
+                $this->assertEquals(38.9103, $iq->getQueryParameters()["p1"]);
+                $this->assertEquals(-77.3942, $iq->getQueryParameters()["p2"]);
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
     public function test_can_do_spatial_search_with_client_api3(): void
     {
         $store = $this->getDocumentStore();

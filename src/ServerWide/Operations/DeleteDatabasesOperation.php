@@ -2,7 +2,7 @@
 
 namespace RavenDB\ServerWide\Operations;
 
-use DateInterval;
+use RavenDB\Type\Duration;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Http\RavenCommand;
@@ -17,9 +17,9 @@ class DeleteDatabasesOperation implements ServerOperationInterface
      * @param DeleteDatabaseCommandParameters|string|null                   $databaseNameOrParameters
      * @param bool               $hardDelete
      * @param string             $fromNode
-     * @param DateInterval|null $timeToWaitForConfirmation
+     * @param Duration|null $timeToWaitForConfirmation
      */
-    public function __construct($databaseNameOrParameters, bool $hardDelete = false, string $fromNode = '', ?DateInterval $timeToWaitForConfirmation = null)
+    public function __construct($databaseNameOrParameters, bool $hardDelete = false, string $fromNode = '', ?Duration $timeToWaitForConfirmation = null)
     {
         if (!$databaseNameOrParameters instanceof DeleteDatabaseCommandParameters) {
             $this->initWithDatabaseName($databaseNameOrParameters, $hardDelete, $fromNode, $timeToWaitForConfirmation);
@@ -29,7 +29,7 @@ class DeleteDatabasesOperation implements ServerOperationInterface
         $this->initWithParameters($databaseNameOrParameters);
     }
 
-    public function initWithDatabaseName($databaseName, bool $hardDelete = false, string $fromNode = '', ?DateInterval $timeToWaitForConfirmation = null): void
+    public function initWithDatabaseName($databaseName, bool $hardDelete = false, string $fromNode = '', ?Duration $timeToWaitForConfirmation = null): void
     {
         $parameters = new DeleteDatabaseCommandParameters();
 

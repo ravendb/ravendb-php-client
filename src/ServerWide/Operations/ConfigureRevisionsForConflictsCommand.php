@@ -7,11 +7,12 @@ use RavenDB\Documents\Operations\Revisions\RevisionsCollectionConfiguration;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Http\HttpRequest;
 use RavenDB\Http\HttpRequestInterface;
+use RavenDB\Http\RaftCommandInterface;
 use RavenDB\Http\RavenCommand;
 use RavenDB\Http\ServerNode;
 use RavenDB\Utils\RaftIdGenerator;
 
-class ConfigureRevisionsForConflictsCommand extends RavenCommand
+class ConfigureRevisionsForConflictsCommand extends RavenCommand implements RaftCommandInterface
 {
     private ?DocumentConventions $conventions = null;
     private ?string $databaseName = null;

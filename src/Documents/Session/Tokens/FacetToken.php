@@ -196,7 +196,7 @@ class FacetToken extends QueryToken
 
     private static function applyAggregations(FacetBase $facet, FacetToken &$token): void
     {
-        foreach ($facet->getAggregations() as $key => $aggregation) {
+        foreach ($facet->getAggregations() ?? [] as $key => $aggregation) {
 
 
             foreach ($aggregation as $value) {

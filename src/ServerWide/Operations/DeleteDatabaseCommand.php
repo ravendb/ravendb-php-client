@@ -28,15 +28,7 @@ class DeleteDatabaseCommand extends RavenCommand implements RaftCommandInterface
             throw new IllegalArgumentException("Parameters cannot be null");
         }
 
-        // @todo: implement this
-        try {
-            $this->parameters = $this->getMapper()->normalize($parameters, 'json');
-        } catch (\Throwable $e) {
-//            echo 'ERROR: ' . $e->getMessage() . PHP_EOL;
-        }
-//        } catch (JsonProcessingException $e) {
-//            throw ExceptionsUtils::unwrapException($e);
-//        }
+        $this->parameters = $this->getMapper()->normalize($parameters, 'json');
     }
 
     public function createUrl(ServerNode $serverNode): string

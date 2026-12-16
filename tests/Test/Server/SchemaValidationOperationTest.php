@@ -91,7 +91,7 @@ class SchemaValidationOperationTest extends RemoteTestBase
         $command = new GetOperationStateCommand($started->getOperationId(), $started->getOperationNodeTag());
         $requestExecutor->execute($command);
 
-        return $store->getConventions()->getEntityMapper()->denormalize($command->getResult()['Result'], ValidateSchemaResult::class);
+        return $store->getConventions()->getEntityMapper()->denormalize($command->getResult()->getRawResult(),ValidateSchemaResult::class);
     }
 
     private function putTestObj(DocumentStoreInterface $store, string $id, string $prop): void

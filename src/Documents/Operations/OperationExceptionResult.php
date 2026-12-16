@@ -2,12 +2,15 @@
 
 namespace RavenDB\Documents\Operations;
 
-class OperationExceptionResult
+use RavenDB\Exceptions\NotImplementedException;
+
+class OperationExceptionResult implements OperationResultInterface
 {
     private ?string $type = null;
     private ?string $message = null;
     private ?string $error = null;
     private ?int $statusCode = null;
+    private bool $shouldPersist = false;
 
     public function getType(): ?string
     {
@@ -47,5 +50,35 @@ class OperationExceptionResult
     public function setStatusCode(?int $statusCode): void
     {
         $this->statusCode = $statusCode;
+    }
+
+    public function isShouldPersist(): bool
+    {
+        return $this->shouldPersist;
+    }
+
+    public function setShouldPersist(bool $shouldPersist): void
+    {
+        $this->shouldPersist = $shouldPersist;
+    }
+
+    public function toJson(): array
+    {
+        return [
+            'Type' => $this->type,
+            'Message' => $this->message,
+            'Error' => $this->error,
+            'StatusCode' => $this->statusCode,
+        ];
+    }
+
+    public function canMerge(): bool
+    {
+        return false;
+    }
+
+    public function mergeWith(OperationResultInterface $result): void
+    {
+        throw new NotImplementedException();
     }
 }

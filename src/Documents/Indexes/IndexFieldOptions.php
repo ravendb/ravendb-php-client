@@ -3,6 +3,7 @@
 namespace RavenDB\Documents\Indexes;
 
 use RavenDB\Documents\Indexes\Spatial\SpatialOptions;
+use RavenDB\Documents\Indexes\Vector\VectorOptions;
 
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
@@ -20,11 +21,14 @@ class IndexFieldOptions
     #[SerializedName("Spatial")]
     private ?SpatialOptions $spatial = null;
 
+    #[SerializedName("Vector")]
+    private ?VectorOptions $vector = null;
+
     #[SerializedName("Analyzer")]
     private ?string $analyzer = null;
 
     #[SerializedName("Suggestions")]
-    private bool $suggestions = false;
+    private ?bool $suggestions = null;
 
     public function getStorage(): ?FieldStorage
     {
@@ -76,13 +80,39 @@ class IndexFieldOptions
         $this->analyzer = $analyzer;
     }
 
-    public function isSuggestions(): bool
+    public function isSuggestions(): ?bool
     {
         return $this->suggestions;
     }
 
-    public function setSuggestions(bool $suggestions): void
+    public function setSuggestions(?bool $suggestions): void
     {
         $this->suggestions = $suggestions;
+    }
+
+    public function getVector(): ?VectorOptions
+    {
+        return $this->vector;
+    }
+
+    public function setVector(?VectorOptions $vector): void
+    {
+        $this->vector = $vector;
+    }
+
+    public function equals(?IndexFieldOptions $other): bool
+    {
+        if ($other === null) {
+            return false;
+        }
+
+        return $this->storage == $other->storage
+            && $this->indexing == $other->indexing
+            && $this->termVector == $other->termVector
+            && $this->spatial == $other->spatial
+            && strcasecmp($this->analyzer ?? '', $other->analyzer ?? '') == 0
+            && ($this->analyzer === null) == ($other->analyzer === null)
+            && $this->suggestions == $other->suggestions
+            && $this->vector == $other->vector;
     }
 }

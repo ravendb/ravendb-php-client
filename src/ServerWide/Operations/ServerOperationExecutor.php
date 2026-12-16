@@ -82,7 +82,7 @@ class ServerOperationExecutor implements CleanCloseable
             throw new IllegalArgumentException('Value cannot be null or whitespace.');
         }
 
-        if ((($nodeTag == null) && ($this->nodeTag == null)) || (strcasecmp($nodeTag, $this->nodeTag) == 0)) {
+        if ($this->nodeTag !== null && strcasecmp($nodeTag, $this->nodeTag) == 0) {
             return $this;
         }
 
@@ -90,9 +90,9 @@ class ServerOperationExecutor implements CleanCloseable
             throw new IllegalStateException('Cannot switch server operation executor, because Conventions.isDisableTopologyUpdates() is set to true');
         }
 
-        $existingValue = $this->cache->offsetGet(strtolower($nodeTag));
-        if ($existingValue != false) {
-            return $existingValue;
+        $cacheKey = strtolower($nodeTag);
+        if ($this->cache->offsetExists($cacheKey)) {
+            return $this->cache->offsetGet($cacheKey);
         }
 
         $requestExecutor = $this->initialRequestExecutor ?? $this->requestExecutor;
@@ -125,7 +125,10 @@ class ServerOperationExecutor implements CleanCloseable
 //            $this->getExecutorService()
         );
 
-        return new ServerOperationExecutor($this->store, $clusterExecutor, $requestExecutor, $this->cache, $node->getClusterTag());
+        $executor = new ServerOperationExecutor($this->store, $clusterExecutor, $requestExecutor, $this->cache, $node->getClusterTag());
+        $this->cache->offsetSet($cacheKey, $executor);
+
+        return $executor;
     }
 
     public function send(ServerOperationInterface $operation): ?object
@@ -148,7 +151,6 @@ class ServerOperationExecutor implements CleanCloseable
 
         return new ServerWideOperation(
             $this->requestExecutor,
-            null,
             $this->requestExecutor->getConventions(),
             $command->getResult()->getOperationId(),
             $command->getSelectedNodeTag() ?? $command->getResult()->getOperationNodeTag()

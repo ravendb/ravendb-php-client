@@ -72,4 +72,44 @@ class AutoIndexDefinition extends IndexDefinitionBase
     {
         $this->groupByFieldNames = $groupByFieldNames;
     }
+
+    public function compare(?AutoIndexDefinition $other): int
+    {
+        if ($other === null) {
+            return IndexDefinitionCompareDifferences::ALL;
+        }
+
+        if ($this === $other) {
+            return IndexDefinitionCompareDifferences::NONE;
+        }
+
+        $result = IndexDefinitionCompareDifferences::NONE;
+
+        if ($this->collection !== $other->collection || !self::fieldsEqual($this->mapFields, $other->mapFields)) {
+            $result |= IndexDefinitionCompareDifferences::MAPS;
+        }
+
+        if (!self::fieldsEqual($this->groupByFields, $other->groupByFields)) {
+            $result |= IndexDefinitionCompareDifferences::REDUCE;
+        }
+
+        if ($this->getPriority() != $other->getPriority()) {
+            $result |= IndexDefinitionCompareDifferences::PRIORITY;
+        }
+
+        if ($this->getState() != $other->getState()) {
+            $result |= IndexDefinitionCompareDifferences::STATE;
+        }
+
+        return $result;
+    }
+
+    private static function fieldsEqual(?AutoIndexFieldOptionsMap $a, ?AutoIndexFieldOptionsMap $b): bool
+    {
+        if ($a === null || $b === null) {
+            return $a === $b;
+        }
+
+        return $a->getArrayCopy() == $b->getArrayCopy();
+    }
 }

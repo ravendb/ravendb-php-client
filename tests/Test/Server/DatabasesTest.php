@@ -5,14 +5,25 @@ namespace tests\RavenDB\Test\Server;
 use Exception;
 use RavenDB\Documents\Indexes\AutoIndexDefinition;
 use RavenDB\Documents\Indexes\AutoIndexFieldOptions;
+use RavenDB\Documents\Operations\CompactDatabaseOperation;
 use RavenDB\Documents\Operations\ToggleDatabasesStateOperation;
 use RavenDB\Exceptions\ConcurrencyException;
 use RavenDB\Exceptions\Database\DatabaseDisabledException;
+use RavenDB\Documents\Operations\ToggleDatabasesStateParameters;
+use RavenDB\Exceptions\RavenException;
+use RavenDB\Http\ServerNode;
+use RavenDB\ServerWide\Commands\GetNodeInfoCommand;
+use RavenDB\ServerWide\Commands\GetTcpInfoCommand;
+use RavenDB\ServerWide\Commands\IsDatabaseLoadedCommand;
+use RavenDB\ServerWide\Commands\PutSecretKeyCommand;
+use RavenDB\ServerWide\Commands\WaitForRaftIndexCommand;
+use RavenDB\ServerWide\CompactSettings;
 use RavenDB\ServerWide\DatabaseRecord;
 use RavenDB\ServerWide\DatabaseRecordWithEtag;
 use RavenDB\ServerWide\GetDatabaseRecordOperation;
 use RavenDB\ServerWide\Operations\AddDatabaseNodeOperation;
 use RavenDB\ServerWide\Operations\CreateDatabaseOperation;
+use RavenDB\ServerWide\Operations\DatabasePutResult;
 use RavenDB\ServerWide\Operations\DeleteDatabasesOperation;
 use RavenDB\ServerWide\Operations\ModifyConflictSolverOperation;
 use RavenDB\ServerWide\Operations\ModifyDatabaseTopologyOperation;
@@ -23,12 +34,12 @@ use RavenDB\ServerWide\Operations\UpdateDatabaseOperation;
 use RavenDB\ServerWide\Operations\UpdateUnusedDatabasesOperation;
 use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Documents\Operations\GetStatisticsOperation;
-use RavenDB\Exceptions\RavenException;
-use RavenDB\Http\ServerNode;
 use RavenDB\ServerWide\DatabaseTopology;
 use RavenDB\ServerWide\ScriptResolver;
 use RavenDB\ServerWide\ScriptResolverArray;
 use RavenDB\Type\StringList;
+use RavenDB\ServerWide\Operations\GetServerWideOperationStateCommand;
+use RavenDB\Type\Duration;
 use tests\RavenDB\Infrastructure\Graph\Genre;
 use tests\RavenDB\Infrastructure\TestRunGuard;
 use tests\RavenDB\RemoteTestBase;
@@ -178,6 +189,72 @@ class DatabasesTest extends RemoteTestBase
         } finally {
             $store->close();
         }
+    }
+
+    public function testServerCommandsReportNodeAndDatabaseState(): void
+    {
+        $store = $this->getDocumentStore();
+        $name = $store->getDatabase() . "_raft";
+        try {
+            $server = $store->maintenance()->server();
+            $this->assertSame($server->forNode("A"), $server->forNode("a"));
+
+            /** @var DatabasePutResult $putResult */
+            $putResult = $server->send(new CreateDatabaseOperation(new DatabaseRecord($name)));
+            $store->getRequestExecutor()->execute(new WaitForRaftIndexCommand($putResult->getRaftCommandIndex()));
+
+            $nodeInfoCommand = new GetNodeInfoCommand();
+            $store->getRequestExecutor()->execute($nodeInfoCommand);
+            $nodeInfo = $nodeInfoCommand->getResult();
+            $this->assertSame("A", $nodeInfo->getNodeTag());
+            $this->assertTrue($nodeInfo->getCurrentState()->isLeader());
+            $this->assertTrue($nodeInfo->getServerRole()->isMember());
+            $this->assertNotNull($nodeInfo->getOsInfo()->getType());
+            $this->assertNotEmpty($nodeInfo->getBuildInfo()->getFullVersion());
+            $this->assertNotEmpty($nodeInfo->getServerId());
+
+            $session = $store->openSession();
+            try {
+                $session->load(Genre::class, "genres/1");
+            } finally {
+                $session->close();
+            }
+            $loadedCommand = new IsDatabaseLoadedCommand();
+            $store->getRequestExecutor()->execute($loadedCommand);
+            $this->assertSame($store->getDatabase(), $loadedCommand->getResult()->getDatabaseName());
+            $this->assertTrue($loadedCommand->getResult()->isLoaded());
+
+            $toggleResult = $server->send(new ToggleDatabasesStateOperation(new ToggleDatabasesStateParameters([$name]), true));
+            $this->assertTrue($toggleResult->isDisabled());
+
+            $compaction = new CompactSettings();
+            $compaction->setDatabaseName($store->getDatabase());
+            $compaction->setDocuments(true);
+            $compactOperation = $server->sendAsync(new CompactDatabaseOperation($compaction));
+            $stateCommand = new GetServerWideOperationStateCommand($compactOperation->getId());
+            $store->getRequestExecutor()->execute($stateCommand);
+            $this->assertContains($stateCommand->getResult()["Status"], ["InProgress", "Completed", "Faulted"]);
+            try {
+                $compactOperation->waitForCompletion(Duration::ofSeconds(60));
+            } catch (RavenException) {
+                // in-memory servers cannot compact
+            }
+        } finally {
+            $store->maintenance()->server()->send(new DeleteDatabasesOperation($name, true, '', Duration::ofSeconds(30)));
+            $store->close();
+        }
+    }
+
+    public function testServerCommandsBuildRequests(): void
+    {
+        $node = new ServerNode();
+        $node->setUrl("http://localhost:8080");
+
+        $secret = (new PutSecretKeyCommand("db 1", "a2V5", true))->createRequest($node);
+        $this->assertSame("http://localhost:8080/admin/secrets?name=db+1&overwrite=true", $secret->getUrl());
+        $this->assertSame("a2V5", $secret->getOptions()['body']);
+
+        $this->assertSame("http://localhost:8080/info/tcp?tag=A", (new GetTcpInfoCommand("A"))->createUrl($node));
     }
 
     public function testCanGetInfoAutoIndexInfo(): void

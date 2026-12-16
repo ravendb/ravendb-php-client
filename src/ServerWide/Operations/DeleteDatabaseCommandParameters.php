@@ -2,6 +2,7 @@
 
 namespace RavenDB\ServerWide\Operations;
 
+use RavenDB\Type\Duration;
 use RavenDB\Type\StringArray;
 
 use Symfony\Component\Serializer\Attribute\SerializedName;
@@ -18,7 +19,7 @@ class DeleteDatabaseCommandParameters
         private StringArray $fromNodes;
 
         #[SerializedName("TimeToWaitForConfirmation")]
-        private ?\DateInterval $timeToWaitForConfirmation = null;
+        private ?Duration $timeToWaitForConfirmation = null;
 
         public function __construct()
         {
@@ -58,12 +59,12 @@ class DeleteDatabaseCommandParameters
             $this->fromNodes = $fromNodes;
         }
 
-        public function getTimeToWaitForConfirmation(): ?\DateInterval
+        public function getTimeToWaitForConfirmation(): ?Duration
         {
             return $this->timeToWaitForConfirmation;
         }
 
-        public function setTimeToWaitForConfirmation(?\DateInterval $timeToWaitForConfirmation): void {
+        public function setTimeToWaitForConfirmation(?Duration $timeToWaitForConfirmation): void {
             $this->timeToWaitForConfirmation = $timeToWaitForConfirmation;
         }
 }

@@ -39,6 +39,7 @@ class AbstractMultiMapIndexCreationTask extends AbstractGenericIndexCreationTask
         $indexDefinitionBuilder->setSuggestionsOptions($this->indexSuggestions);
         $indexDefinitionBuilder->setTermVectorsStrings($this->termVectorsStrings);
         $indexDefinitionBuilder->setSpatialIndexesStrings($this->spatialOptionsStrings);
+        $indexDefinitionBuilder->setVectorIndexesStrings($this->vectorIndexesStrings);
         $indexDefinitionBuilder->setOutputReduceToCollection($this->outputReduceToCollection);
         $indexDefinitionBuilder->setPatternForOutputReduceToCollectionReferences($this->patternForOutputReduceToCollectionReferences);
         $indexDefinitionBuilder->setPatternReferencesCollectionName($this->patternReferencesCollectionName);

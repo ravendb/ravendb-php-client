@@ -5,6 +5,7 @@ namespace RavenDB\Documents\Indexes;
 use ArrayObject;
 use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Documents\Indexes\Spatial\SpatialOptionsMap;
+use RavenDB\Documents\Indexes\Vector\VectorOptionsMap;
 use RavenDB\Exceptions\Documents\Compilation\IndexCompilationException;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Type\StringArray;
@@ -24,6 +25,7 @@ abstract class AbstractIndexDefinitionBuilder
     private ?StringSet $suggestionsOptions = null;
     private ?FieldTermVectorMap $termVectorsStrings = null;
     private ?SpatialOptionsMap $spatialIndexesStrings = null;
+    private ?VectorOptionsMap $vectorIndexesStrings = null;
     private ?IndexLockMode $lockMode = null;
     private ?IndexPriority $priority = null;
     private ?IndexState $state = null;
@@ -48,6 +50,7 @@ abstract class AbstractIndexDefinitionBuilder
         $this->analyzersStrings = new StringArray();
         $this->termVectorsStrings = new FieldTermVectorMap();
         $this->spatialIndexesStrings = new SpatialOptionsMap();
+        $this->vectorIndexesStrings = new VectorOptionsMap();
         $this->configuration = new IndexConfiguration();
     }
 
@@ -85,6 +88,12 @@ abstract class AbstractIndexDefinitionBuilder
             });
             $this->applyValues($indexDefinition, $this->spatialIndexesStrings, function ($options, $value) {
                 $options->setSpatial($value);
+            });
+            foreach ($this->vectorIndexesStrings as $vectorOptions) {
+                $vectorOptions->validate();
+            }
+            $this->applyValues($indexDefinition, $this->vectorIndexesStrings, function ($options, $value) {
+                $options->setVector($value);
             });
             $this->applyValues($indexDefinition, $suggestions, function ($options, $value) {
                 $options->setSuggestions($value);
@@ -194,6 +203,16 @@ abstract class AbstractIndexDefinitionBuilder
     public function setTermVectorsStrings(?FieldTermVectorMap $termVectorsStrings): void
     {
         $this->termVectorsStrings = $termVectorsStrings;
+    }
+
+    public function getVectorIndexesStrings(): ?VectorOptionsMap
+    {
+        return $this->vectorIndexesStrings;
+    }
+
+    public function setVectorIndexesStrings(?VectorOptionsMap $vectorIndexesStrings): void
+    {
+        $this->vectorIndexesStrings = $vectorIndexesStrings;
     }
 
     public function getSpatialIndexesStrings(): ?SpatialOptionsMap

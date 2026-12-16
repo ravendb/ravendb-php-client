@@ -11,6 +11,8 @@ class AutoFieldIndexing implements ValueObjectInterface
     private const HIGHLIGHTING = 'Highlighting';
     private const DEFAULT = 'Default';
 
+    private const FLAGS_ORDER = [self::SEARCH, self::EXACT, self::HIGHLIGHTING, self::DEFAULT];
+
     private string $value;
 
     public function __construct(string $value)
@@ -81,5 +83,23 @@ class AutoFieldIndexing implements ValueObjectInterface
     public static function default(): AutoFieldIndexing
     {
         return new AutoFieldIndexing(self::DEFAULT);
+    }
+
+    public static function combine(AutoFieldIndexing ...$values): AutoFieldIndexing
+    {
+        $flags = array_merge(...array_map(fn(AutoFieldIndexing $v) => $v->flags(), $values));
+        $ordered = array_values(array_intersect(self::FLAGS_ORDER, $flags));
+
+        return new AutoFieldIndexing(empty($ordered) ? self::NO : implode(', ', $ordered));
+    }
+
+    public function hasFlag(AutoFieldIndexing $flag): bool
+    {
+        return empty(array_diff($flag->flags(), $this->flags()));
+    }
+
+    private function flags(): array
+    {
+        return array_values(array_diff(array_map('trim', explode(',', $this->value)), [self::NO]));
     }
 }

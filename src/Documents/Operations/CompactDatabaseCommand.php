@@ -51,4 +51,13 @@ class CompactDatabaseCommand extends RavenCommand
 
         return new HttpRequest($this->createUrl($serverNode), HttpRequest::POST, $options);
     }
+
+    public function setResponse(?string $response, bool $fromCache): void
+    {
+        if ($response == null) {
+            self::throwInvalidResponse();
+        }
+
+        $this->result = $this->getMapper()->deserialize($response, OperationIdResult::class, 'json');
+    }
 }

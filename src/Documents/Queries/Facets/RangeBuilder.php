@@ -122,14 +122,14 @@ class RangeBuilder
             throw new IllegalStateException("Bounds were not set");
         }
 
-        if ($this->lessSet) {
-            $lessParamName = $addQueryParameter($this->lessBound);
-            $less = $this->path . ($this->lessInclusive ? " <= " : " < ") . "$" . $lessParamName;
-        }
-
         if ($this->greaterSet) {
             $greaterParamName = $addQueryParameter($this->greaterBound);
             $greater = $this->path . ($this->greaterInclusive ? " >= " : " > ") . "$" . $greaterParamName;
+        }
+
+        if ($this->lessSet) {
+            $lessParamName = $addQueryParameter($this->lessBound);
+            $less = $this->path . ($this->lessInclusive ? " <= " : " < ") . "$" . $lessParamName;
         }
 
         if ($less != null && $greater != null) {

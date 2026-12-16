@@ -16,6 +16,10 @@ use RavenDB\Http\RequestExecutor;
 use RavenDB\Primitives\OperationCancelledException;
 use RavenDB\Type\Duration;
 use RavenDB\Utils\Stopwatch;
+use ArrayObject;
+use RavenDB\Documents\Commands\KillOperationCommand;
+use RavenDB\Exceptions\IllegalStateException;
+use RavenDB\Primitives\ClosureArray;
 
 class Operation
 {
@@ -23,6 +27,7 @@ class Operation
     private DocumentConventions $conventions;
     private int $id;
     private ?string $nodeTag;
+    private ClosureArray $onProgressChanged;
 
     public function getId(): int
     {
@@ -40,14 +45,30 @@ class Operation
         $this->conventions = $conventions;
         $this->id = $id;
         $this->nodeTag = $nodeTag;
+        $this->onProgressChanged = new ClosureArray();
     }
 
-    private function fetchOperationsStatus(): array
+    private function fetchOperationState(): OperationState
     {
-        $command = $this->getOperationStateCommand($this->conventions, $this->id, $this->nodeTag);
-        $this->requestExecutor->execute($command);
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $command = $this->getOperationStateCommand($this->conventions, $this->id, $this->nodeTag);
+            $this->requestExecutor->execute($command);
 
-        return $command->getResult();
+            $state = $command->getResult();
+            if ($state instanceof ArrayObject) {
+                $state = $state->getArrayCopy();
+            }
+            if (is_array($state)) {
+                $state = OperationState::fromArray($state);
+            }
+            if ($state !== null) {
+                return $state;
+            }
+
+            usleep(500000);
+        }
+
+        throw new IllegalStateException("Could not fetch state of operation '" . $this->id . "' from node '" . $this->nodeTag . "'.");
     }
 
     protected function getOperationStateCommand(DocumentConventions $conventions, int $id, ?string $nodeTag = null): RavenCommand
@@ -55,14 +76,50 @@ class Operation
         return new GetOperationStateCommand($id, $nodeTag);
     }
 
-    public function getNodeTag(): string
+    protected function getKillOperationCommand(int $id, ?string $nodeTag = null): RavenCommand
+    {
+        return new KillOperationCommand($id, $nodeTag);
+    }
+
+    public function getNodeTag(): ?string
     {
         return $this->nodeTag;
     }
 
-    public function setNodeTag(string $nodeTag): void
+    public function setNodeTag(?string $nodeTag): void
     {
         $this->nodeTag = $nodeTag;
+    }
+
+    public function getStatusFetchMode(): OperationStatusFetchMode
+    {
+        return OperationStatusFetchMode::Polling;
+    }
+
+    public function addOnProgressChangedListener(Closure $handler): void
+    {
+        $this->onProgressChanged->append($handler);
+    }
+
+    public function removeOnProgressChangedListener(Closure $handler): void
+    {
+        $this->onProgressChanged->removeValue($handler);
+    }
+
+    public function kill(): void
+    {
+        $this->requestExecutor->execute($this->getKillOperationCommand($this->id, $this->nodeTag));
+    }
+
+    private function notifyProgress(?OperationProgressInterface $progress): void
+    {
+        if ($progress === null) {
+            return;
+        }
+
+        foreach ($this->onProgressChanged as $handler) {
+            $handler($this, $progress);
+        }
     }
 
     /**
@@ -88,20 +145,19 @@ class Operation
         }
 
         while (true) {
-            $status = $this->fetchOperationsStatus();
+            $state = $this->fetchOperationState();
 
-            $operationStatus = $status['Status'];
-
-            switch ($operationStatus) {
-                case 'Completed':
-                    return $this->extractResult($status['Result']);
-                case 'Canceled':
-                    throw new OperationCancelledException();
-                case 'Faulted':
-                    $result = $status['Result'];
-
+            switch ($state->getStatus()) {
+                case OperationStatus::InProgress:
+                    $this->notifyProgress($state->getProgress());
+                    break;
+                case OperationStatus::Completed:
+                    return $this->extractResult($state->getRawResult());
+                case OperationStatus::Canceled:
+                    throw new OperationCancelledException("Operation '" . $this->id . "' was canceled.");
+                case OperationStatus::Faulted:
                     /** @var OperationExceptionResult $exceptionResult */
-                    $exceptionResult = JsonExtensions::getDefaultMapper()->denormalize($result, OperationExceptionResult::class);
+                    $exceptionResult = JsonExtensions::getDefaultMapper()->denormalize($state->getRawResult(), OperationExceptionResult::class);
                     $schema = new ExceptionSchema();
 
                     $schema->setUrl($this->requestExecutor->getUrl());
@@ -109,13 +165,12 @@ class Operation
                     $schema->setMessage($exceptionResult->getMessage());
                     $schema->setType($exceptionResult->getType());
 
-                    $exception = ExceptionDispatcher::get($schema, $exceptionResult->getStatusCode());
-                    throw new $exception;
+                    throw ExceptionDispatcher::get($schema, $exceptionResult->getStatusCode() ?? 0);
             }
 
             if ($duration) {
                 if ($stopwatch->elapsedInMillis() > $duration->toMillis()) {
-                    throw new TimeoutException("Wait for completion time expired.");
+                    throw new TimeoutException("Did not get a reply for operation '" . $this->id . "'.");
                 }
             }
 

@@ -2,22 +2,23 @@
 
 namespace RavenDB\Documents\Operations;
 
-use ArrayObject;
 use RavenDB\Http\HttpRequest;
 use RavenDB\Http\HttpRequestInterface;
 use RavenDB\Http\RavenCommand;
 use RavenDB\Http\ServerNode;
+use RavenDB\Type\Duration;
 
 class GetOperationStateCommand extends RavenCommand
 {
     private int $id;
 
-    public function __construct(int $idOrCopy, string $nodeTag)
+    public function __construct(int $id, ?string $nodeTag = null)
     {
         parent::__construct(null);
 
-        $this->id = $idOrCopy;
+        $this->id = $id;
         $this->selectedNodeTag = $nodeTag;
+        $this->timeout = Duration::ofSeconds(15);
     }
 
     public function isReadRequest(): bool
@@ -46,8 +47,6 @@ class GetOperationStateCommand extends RavenCommand
             return;
         }
 
-        $array = json_decode($response, true);
-
-        $this->result = $array;
+        $this->result = OperationState::fromArray(json_decode($response, true));
     }
 }

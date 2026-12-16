@@ -31,7 +31,7 @@ class GetTcpInfoCommand extends RavenCommand
     public function createUrl(ServerNode $serverNode): string
     {
         if (StringUtils::isEmpty($this->dbName)) {
-            return $serverNode->getUrl() . "/info/tcp?tcp=" . $this->tag;
+            return $serverNode->getUrl() . "/info/tcp?tag=" . $this->tag;
         } else {
             return $serverNode->getUrl() . "/databases/" . $this->dbName . "/info/tcp?tag=" . $this->tag;
         }

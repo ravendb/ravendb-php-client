@@ -133,6 +133,11 @@ abstract class RavenCommand
         return $this->selectedNodeTag;
     }
 
+    public function setSelectedNodeTag(?string $selectedNodeTag): void
+    {
+        $this->selectedNodeTag = $selectedNodeTag;
+    }
+
     public function getNumberOfAttempts(): int
     {
         return $this->numberOfAttempts;

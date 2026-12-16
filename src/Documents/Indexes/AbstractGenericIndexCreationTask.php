@@ -6,6 +6,8 @@ use Closure;
 use RavenDB\Constants\DocumentsIndexingFields;
 use RavenDB\Documents\Indexes\Spatial\SpatialOptionsFactory;
 use RavenDB\Documents\Indexes\Spatial\SpatialOptionsMap;
+use RavenDB\Documents\Indexes\Vector\VectorOptionsFactory;
+use RavenDB\Documents\Indexes\Vector\VectorOptionsMap;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Type\StringArray;
 use RavenDB\Type\StringSet;
@@ -21,6 +23,7 @@ abstract class AbstractGenericIndexCreationTask extends AbstractIndexCreationTas
     protected ?StringSet $indexSuggestions = null;
     protected ?FieldTermVectorMap $termVectorsStrings = null;
     protected ?SpatialOptionsMap $spatialOptionsStrings = null;
+    protected ?VectorOptionsMap $vectorIndexesStrings = null;
 
     protected ?string $outputReduceToCollection = null;
     protected ?string $patternForOutputReduceToCollectionReferences = null;
@@ -35,6 +38,7 @@ abstract class AbstractGenericIndexCreationTask extends AbstractIndexCreationTas
         $this->indexSuggestions = new StringSet();
         $this->termVectorsStrings = new FieldTermVectorMap();
         $this->spatialOptionsStrings = new SpatialOptionsMap();
+        $this->vectorIndexesStrings = new VectorOptionsMap();
     }
 
     /**
@@ -70,6 +74,11 @@ abstract class AbstractGenericIndexCreationTask extends AbstractIndexCreationTas
     protected function spatial(?string $field, Closure $indexing): void
     {
         $this->spatialOptionsStrings->offsetSet($field, $indexing(new SpatialOptionsFactory()));
+    }
+
+    protected function vector(string $field, Closure $indexing): void
+    {
+        $this->vectorIndexesStrings->offsetSet($field, $indexing(new VectorOptionsFactory())->getVectorOptions());
     }
 
     protected function storeAllFields(?FieldStorage $storage): void

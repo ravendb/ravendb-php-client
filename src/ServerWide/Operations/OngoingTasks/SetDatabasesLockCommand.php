@@ -4,13 +4,14 @@ namespace RavenDB\ServerWide\Operations\OngoingTasks;
 
 use RavenDB\Http\ServerNode;
 use RavenDB\Http\HttpRequest;
+use RavenDB\Http\RaftCommandInterface;
 use RavenDB\Http\VoidRavenCommand;
 use RavenDB\Utils\RaftIdGenerator;
 use RavenDB\Http\HttpRequestInterface;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Documents\Conventions\DocumentConventions;
 
-class SetDatabasesLockCommand extends VoidRavenCommand
+class SetDatabasesLockCommand extends VoidRavenCommand implements RaftCommandInterface
 {
     private array $parameters;
 

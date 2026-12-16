@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Indexes;
 
+use RavenDB\Constants\DocumentsIndexingFields;
 use RavenDB\Documents\DataArchival\ArchivedDataProcessingBehavior;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Exceptions\IllegalStateException;
@@ -384,5 +385,256 @@ class IndexDefinition extends IndexDefinitionBase implements ResultInterface
     public function setArchivedDataProcessingBehavior(?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior): void
     {
         $this->archivedDataProcessingBehavior = $archivedDataProcessingBehavior;
+    }
+
+    public function compare(IndexDefinition $other): int
+    {
+        $result = IndexDefinitionCompareDifferences::NONE;
+
+        if ($this === $other) {
+            return $result;
+        }
+
+        $maps = array_map(self::normalize(...), $this->getMaps()->getArrayCopy());
+        $otherMaps = array_map(self::normalize(...), $other->getMaps()->getArrayCopy());
+        if (!self::setEquals($maps, $otherMaps, true)) {
+            $result |= IndexDefinitionCompareDifferences::MAPS;
+        }
+
+        if (self::normalize($this->reduce) !== self::normalize($other->reduce)) {
+            $result |= IndexDefinitionCompareDifferences::REDUCE;
+        }
+
+        $fieldsEquals = self::dictionaryEquals(
+            $this->getFields()->getArrayCopy(),
+            $other->getFields()->getArrayCopy(),
+            fn(?IndexFieldOptions $a, ?IndexFieldOptions $b) => $a === $b || ($a !== null && $a->equals($b))
+        );
+        if (!$fieldsEquals) {
+            $result |= IndexDefinitionCompareDifferences::FIELDS;
+        }
+
+        if (!self::dictionaryEquals($this->getConfiguration()->getArrayCopy(), $other->getConfiguration()->getArrayCopy())) {
+            $result |= IndexDefinitionCompareDifferences::CONFIGURATION;
+        }
+
+        if (!self::equalsIgnoreCase($this->outputReduceToCollection, $other->outputReduceToCollection)
+            || !self::equalsIgnoreCase($this->patternForOutputReduceToCollectionReferences, $other->patternForOutputReduceToCollectionReferences)
+            || !self::equalsIgnoreCase($this->patternReferencesCollectionName, $other->patternReferencesCollectionName)) {
+            $result |= IndexDefinitionCompareDifferences::REDUCE;
+        }
+
+        if (($this->lockMode ?? IndexLockMode::unlock()) != ($other->lockMode ?? IndexLockMode::unlock())) {
+            $result |= IndexDefinitionCompareDifferences::LOCK_MODE;
+        }
+
+        if ($this->archivedDataProcessingBehavior != $other->archivedDataProcessingBehavior) {
+            $result |= IndexDefinitionCompareDifferences::ARCHIVED_DATA_PROCESSING_BEHAVIOR;
+        }
+
+        if (($this->getPriority() ?? IndexPriority::normal()) != ($other->getPriority() ?? IndexPriority::normal())) {
+            $result |= IndexDefinitionCompareDifferences::PRIORITY;
+        }
+
+        if (($this->getState() ?? IndexState::normal()) != ($other->getState() ?? IndexState::normal())) {
+            $result |= IndexDefinitionCompareDifferences::STATE;
+        }
+
+        if ($other->deploymentMode !== null && $this->deploymentMode != $other->deploymentMode) {
+            $result |= IndexDefinitionCompareDifferences::DEPLOYMENT_MODE;
+        }
+
+        $compoundFields = $this->compoundFields ?? [];
+        $otherCompoundFields = $other->compoundFields ?? [];
+        if (count($compoundFields) != count($otherCompoundFields)) {
+            $result |= IndexDefinitionCompareDifferences::COMPOUND_FIELDS;
+        } else {
+            foreach ($compoundFields as $compoundField) {
+                if (!in_array($compoundField, $otherCompoundFields, true)) {
+                    $result |= IndexDefinitionCompareDifferences::COMPOUND_FIELDS;
+                    break;
+                }
+            }
+        }
+
+        $schemaDefinitionsEquals = $this->schemaDefinitions === null || $other->schemaDefinitions === null
+            ? $this->schemaDefinitions === $other->schemaDefinitions
+            : self::dictionaryEquals($this->schemaDefinitions->getArrayCopy(), $other->schemaDefinitions->getArrayCopy());
+        if (!$schemaDefinitionsEquals) {
+            $result |= IndexDefinitionCompareDifferences::SCHEMA_VALIDATION_CONFIGURATION;
+        }
+
+        $additionalSources = array_map(self::normalize(...), $this->getAdditionalSources()->getArrayCopy());
+        $otherAdditionalSources = array_map(self::normalize(...), $other->getAdditionalSources()->getArrayCopy());
+        if (!self::dictionaryEquals($additionalSources, $otherAdditionalSources)) {
+            $result |= IndexDefinitionCompareDifferences::ADDITIONAL_SOURCES;
+        }
+
+        if (!self::setEquals($this->getAdditionalAssemblies()->getArrayCopy(), $other->getAdditionalAssemblies()->getArrayCopy(), false)) {
+            $result |= IndexDefinitionCompareDifferences::ADDITIONAL_ASSEMBLIES;
+        }
+
+        return $result;
+    }
+
+    public function removeDefaultValues(): void
+    {
+        $fields = $this->getFields();
+        if ($fields->offsetExists(DocumentsIndexingFields::ALL_FIELDS)) {
+            return;
+        }
+
+        foreach ($fields->getArrayCopy() as $name => $field) {
+            $allDefault = true;
+
+            if ($field !== null) {
+                if ($field->getStorage() !== null) {
+                    if ($field->getStorage()->isNo()) {
+                        $field->setStorage(null);
+                    } else {
+                        $allDefault = false;
+                    }
+                }
+
+                if ($field->getIndexing() !== null) {
+                    if ($field->getIndexing()->isDefault()) {
+                        $field->setIndexing(null);
+                    } else {
+                        $allDefault = false;
+                    }
+                }
+
+                if (trim($field->getAnalyzer() ?? '') === '') {
+                    $field->setAnalyzer(null);
+                } else {
+                    $allDefault = false;
+                }
+
+                if ($field->getTermVector() !== null) {
+                    if ($field->getTermVector()->isNo()) {
+                        $field->setTermVector(null);
+                    } else {
+                        $allDefault = false;
+                    }
+                }
+
+                if ($field->isSuggestions() !== null) {
+                    if ($field->isSuggestions() === false) {
+                        $field->setSuggestions(null);
+                    } else {
+                        $allDefault = false;
+                    }
+                }
+
+                $allDefault = $allDefault && $field->getSpatial() === null && $field->getVector() === null;
+            }
+
+            if ($allDefault) {
+                $fields->offsetUnset($name);
+            }
+        }
+    }
+
+    public function copyTo(IndexDefinition $definition): void
+    {
+        $fields = null;
+        if ($this->fields !== null) {
+            $fields = new IndexFieldOptionsArray();
+            foreach ($this->fields as $key => $value) {
+                if ($value !== null) {
+                    $fields[$key] = clone $value;
+                }
+            }
+        }
+
+        $definition->setLockMode($this->lockMode);
+        $definition->setArchivedDataProcessingBehavior($this->archivedDataProcessingBehavior);
+        $definition->setSchemaDefinitions($this->schemaDefinitions);
+        $definition->setFields($fields);
+        $definition->setName($this->getName());
+        $definition->setPriority($this->getPriority());
+        $definition->setReduce($this->reduce);
+        $definition->setMaps(new StringSet($this->getMaps()));
+        $definition->setConfiguration(new IndexConfiguration());
+        $definition->setState($this->getState());
+        $definition->setOutputReduceToCollection($this->outputReduceToCollection);
+        $definition->setReduceOutputIndex($this->reduceOutputIndex);
+        $definition->setPatternForOutputReduceToCollectionReferences($this->patternForOutputReduceToCollectionReferences);
+        $definition->setPatternReferencesCollectionName($this->patternReferencesCollectionName);
+        $definition->setDeploymentMode($this->deploymentMode);
+        $definition->setCompoundFields($this->compoundFields);
+
+        foreach ($this->getConfiguration() as $key => $value) {
+            $definition->getConfiguration()[$key] = $value;
+        }
+
+        if ($this->additionalSources !== null) {
+            foreach ($this->additionalSources as $key => $value) {
+                $definition->getAdditionalSources()[$key] = $value;
+            }
+        }
+
+        if ($this->additionalAssemblies !== null) {
+            foreach ($this->additionalAssemblies as $additionalAssembly) {
+                $copy = clone $additionalAssembly;
+                if ($additionalAssembly->getUsings() !== null) {
+                    $copy->setUsings(new StringSet($additionalAssembly->getUsings()));
+                }
+                $definition->getAdditionalAssemblies()->append($copy);
+            }
+        }
+    }
+
+    private static function normalize(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return $value;
+        }
+
+        return preg_replace("/\r?\n/", PHP_EOL, $value);
+    }
+
+    private static function equalsIgnoreCase(?string $a, ?string $b): bool
+    {
+        if ($a === null || $b === null) {
+            return $a === $b;
+        }
+
+        return strcasecmp($a, $b) == 0;
+    }
+
+    private static function setEquals(array $a, array $b, bool $strict): bool
+    {
+        if (count($a) != count($b)) {
+            return false;
+        }
+
+        foreach ($a as $value) {
+            if (!in_array($value, $b, $strict)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static function dictionaryEquals(array $a, array $b, ?\Closure $valuesEqual = null): bool
+    {
+        if (count($a) != count($b)) {
+            return false;
+        }
+
+        foreach ($a as $key => $value) {
+            if (!array_key_exists($key, $b)) {
+                return false;
+            }
+
+            $equal = $valuesEqual !== null ? $valuesEqual($value, $b[$key]) : $value === $b[$key];
+            if (!$equal) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

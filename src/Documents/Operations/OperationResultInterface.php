@@ -2,11 +2,15 @@
 
 namespace RavenDB\Documents\Operations;
 
-class OperationResultInterface
+interface OperationResultInterface
 {
-//    string Message { get; }
-//    DynamicJsonValue ToJson();
-//    bool ShouldPersist { get; }
-//    bool CanMerge { get; }
-//    void MergeWith(IOperationResult result);
+    public function getMessage(): ?string;
+
+    public function toJson(): array;
+
+    public function isShouldPersist(): bool;
+
+    public function canMerge(): bool;
+
+    public function mergeWith(OperationResultInterface $result): void;
 }

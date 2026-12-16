@@ -3,6 +3,7 @@
 namespace RavenDB\Documents\Indexes;
 
 use RavenDB\Documents\Indexes\Spatial\AutoSpatialOptions;
+use RavenDB\Documents\Indexes\Vector\AutoVectorOptions;
 use Symfony\Component\Serializer\Attribute\Ignore;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
@@ -16,6 +17,8 @@ class AutoIndexFieldOptions
     private ?AggregationOperation $aggregation = null;
     #[SerializedName("Spatial")]
     private ?AutoSpatialOptions $spatial = null;
+    #[SerializedName("Vector")]
+    private ?AutoVectorOptions $vector = null;
     #[SerializedName("GroupByArrayBehavior")]
     private ?GroupByArrayBehavior $groupByArrayBehavior = null;
     #[SerializedName("Suggestions")]
@@ -61,6 +64,16 @@ class AutoIndexFieldOptions
     public function setSpatial(?AutoSpatialOptions $spatial): void
     {
         $this->spatial = $spatial;
+    }
+
+    public function getVector(): ?AutoVectorOptions
+    {
+        return $this->vector;
+    }
+
+    public function setVector(?AutoVectorOptions $vector): void
+    {
+        $this->vector = $vector;
     }
 
     public function getGroupByArrayBehavior(): ?GroupByArrayBehavior

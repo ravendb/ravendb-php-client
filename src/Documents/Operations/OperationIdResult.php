@@ -6,6 +6,7 @@ class OperationIdResult
 {
     private ?int $operationId = null;
     private ?string $operationNodeTag = null;
+    private mixed $result = null;
 
     public function getOperationId(): ?int
     {
@@ -25,5 +26,15 @@ class OperationIdResult
     public function setOperationNodeTag(?string $operationNodeTag): void
     {
         $this->operationNodeTag = $operationNodeTag;
+    }
+
+    public function getResult(): mixed
+    {
+        return $this->result;
+    }
+
+    public function setResult(mixed $result): void
+    {
+        $this->result = $result;
     }
 }

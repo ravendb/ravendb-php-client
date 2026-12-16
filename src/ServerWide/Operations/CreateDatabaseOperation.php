@@ -2,6 +2,7 @@
 
 namespace RavenDB\ServerWide\Operations;
 
+use Closure;
 use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\ServerWide\DatabaseRecord;
 
@@ -10,8 +11,16 @@ class CreateDatabaseOperation implements ServerOperationInterface
     private DatabaseRecord $databaseRecord;
     private int $replicationFactor;
 
-    public function __construct(DatabaseRecord $databaseRecord, ?int $replicationFactor = null)
+    public function __construct(DatabaseRecord|Closure $databaseRecordOrBuilder, ?int $replicationFactor = null)
     {
+        if ($databaseRecordOrBuilder instanceof Closure) {
+            $builder = DatabaseRecordBuilder::create();
+            $databaseRecordOrBuilder($builder);
+            $databaseRecord = $builder->toDatabaseRecord();
+        } else {
+            $databaseRecord = $databaseRecordOrBuilder;
+        }
+
         $this->databaseRecord = $databaseRecord;
 
         if (($replicationFactor != null) && ($replicationFactor > 0)) {

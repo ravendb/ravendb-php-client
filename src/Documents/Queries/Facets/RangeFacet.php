@@ -16,6 +16,8 @@ class RangeFacet extends FacetBase
 
     public function __construct(?FacetBase $parent = null, StringArray|array|null $ranges = null)
     {
+        parent::__construct();
+
         $this->parent = $parent;
 
         if ($ranges == null) {
