@@ -819,34 +819,34 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
         return $this->trackEntityInternal($className, $idOrDocumentInfo, $document, $metadata, $noTracking);
     }
 
-//    public void registerExternalLoadedIntoTheSession(DocumentInfo info) {
-//        if (noTracking) {
-//            return;
-//        }
-//
-//        DocumentInfo existing = documentsById.getValue(info.getId());
-//        if (existing != null) {
-//            if (existing.getEntity() == info.getEntity()) {
-//                return;
-//            }
-//
-//            throw new IllegalStateException("The document " + info.getId() + " is already in the session with a different entity instance.");
-//        }
-//
-//        DocumentInfo existingEntity = documentsByEntity.get(info.getEntity());
-//        if (existingEntity != null) {
-//            if (existingEntity.getId().equalsIgnoreCase(info.getId())) {
-//                return;
-//            }
-//
-//            throw new IllegalStateException("Attempted to load an entity with id " + info.getId() + ", but the entity instance already exists in the session with id: " + existing.getId());
-//        }
-//
-//        documentsByEntity.put(info.getEntity(), info);
-//        documentsById.add(info);
-//        includedDocumentsById.remove(info.getId());
-//
-//    }
+    public function registerExternalLoadedIntoTheSession(DocumentInfo $info): void
+    {
+        if ($this->noTracking) {
+            return;
+        }
+
+        $existing = $this->documentsById->getValue($info->getId());
+        if ($existing != null) {
+            if ($existing->getEntity() === $info->getEntity()) {
+                return;
+            }
+
+            throw new IllegalStateException("The document " . $info->getId() . " is already in the session with a different entity instance.");
+        }
+
+        $existingEntity = $this->documentsByEntity->get($info->getEntity());
+        if ($existingEntity != null) {
+            if (strcasecmp($existingEntity->getId(), $info->getId()) == 0) {
+                return;
+            }
+
+            throw new IllegalStateException("Attempted to load an entity with id " . $info->getId() . ", but the entity instance already exists in the session with id: " . $existingEntity->getId());
+        }
+
+        $this->documentsByEntity->put($info->getEntity(), $info);
+        $this->documentsById->add($info);
+        $this->includedDocumentsById->remove($info->getId());
+    }
 
     /**
      * @throws ExceptionInterface

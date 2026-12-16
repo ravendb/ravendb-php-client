@@ -11,6 +11,7 @@ use RavenDB\Documents\Indexes\AbstractIndexCreationTaskArray;
 use RavenDB\Documents\Indexes\AbstractIndexCreationTaskInterface;
 use RavenDB\Documents\Indexes\IndexCreation;
 use RavenDB\Documents\Operations\Indexes\PutIndexesOperation;
+use RavenDB\Documents\Subscriptions\DocumentSubscriptions;
 use RavenDB\Documents\Session\InMemoryDocumentSessionOperations;
 use RavenDB\Documents\Smuggler\DatabaseSmuggler;
 use RavenDB\Documents\TimeSeries\TimeSeriesOperations;
@@ -65,7 +66,7 @@ abstract class DocumentStoreBase implements DocumentStoreInterface
         $this->onFailedRequest = new ClosureArray();
         $this->onTopologyUpdated = new ClosureArray();
 
-//        $this->subscriptions = new DocumentSubscriptions($this);
+        $this->subscriptions = new DocumentSubscriptions($this);
     }
 
 //    public abstract void close();
@@ -278,11 +279,13 @@ abstract class DocumentStoreBase implements DocumentStoreInterface
 //
 //    public abstract BulkInsertOperation bulkInsert(String database = '', ?BulkInsertOptions $options = null);
 //
-//    private final DocumentSubscriptions _subscriptions;
-//
-//    public DocumentSubscriptions subscriptions() {
-//        return _subscriptions;
-//    }
+    private DocumentSubscriptions $subscriptions;
+
+    public function subscriptions(): DocumentSubscriptions
+    {
+        return $this->subscriptions;
+    }
+
 //
 //    private ConcurrentMap<String, Long> _lastRaftIndexPerDatabase = new ConcurrentSkipListMap<>(String::compareToIgnoreCase);
 

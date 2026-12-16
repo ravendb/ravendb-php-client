@@ -11,6 +11,7 @@ use RavenDB\Documents\Operations\OperationExecutor;
 use RavenDB\Documents\Indexes\AbstractIndexCreationTaskArray;
 use RavenDB\Documents\Indexes\AbstractIndexCreationTaskInterface;
 use RavenDB\Documents\Operations\MaintenanceOperationExecutor;
+use RavenDB\Documents\Subscriptions\DocumentSubscriptions;
 use RavenDB\Documents\Session\AfterConversionToEntityEventArgs;
 use RavenDB\Documents\Session\BeforeConversionToEntityEventArgs;
 use RavenDB\Documents\Session\DocumentSessionInterface;
@@ -150,7 +151,7 @@ interface DocumentStoreInterface
 
     public function bulkInsert(?string $database = null, ?BulkInsertOptions $options = null): BulkInsertOperation;
 
-//    DocumentSubscriptions subscriptions();
+    public function subscriptions(): DocumentSubscriptions;
 
     public function getDatabase(): ?string;
 
