@@ -270,4 +270,103 @@ class UniqueValuesTest extends RemoteTestBase
             $store->close();
         }
     }
+
+    public function testCanListValues(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            for ($i = 0; $i < 10; $i++) {
+                $user = new User();
+                $user->setName("value" . $i);
+                $store->operations()->send(new PutCompareExchangeValueOperation("test" . $i, $user, 0));
+            }
+
+            $result = $store->operations()->send(new GetCompareExchangeValuesOperation(User::class, "", 0, 3));
+            $this->assertEqualsCanonicalizing(["test0", "test1", "test2"], array_keys($result->getArrayCopy()));
+
+            $result = $store->operations()->send(new GetCompareExchangeValuesOperation(User::class, "", 1, 3));
+            $this->assertEqualsCanonicalizing(["test1", "test2", "test3"], array_keys($result->getArrayCopy()));
+
+            $result = $store->operations()->send(new GetCompareExchangeValuesOperation(User::class, "", 8, 5));
+            $this->assertEqualsCanonicalizing(["test8", "test9"], array_keys($result->getArrayCopy()));
+
+            foreach (["a", "z"] as $prefix) {
+                for ($i = 0; $i < 2; $i++) {
+                    $user = new User();
+                    $user->setName("value" . $i);
+                    $store->operations()->send(new PutCompareExchangeValueOperation($prefix . $i, $user, 0));
+                }
+            }
+
+            $result = $store->operations()->send(new GetCompareExchangeValuesOperation(User::class, "test", 0, 3));
+            $this->assertEqualsCanonicalizing(["test0", "test1", "test2"], array_keys($result->getArrayCopy()));
+
+            $result = $store->operations()->send(new GetCompareExchangeValuesOperation(User::class, "test", 1, 3));
+            $this->assertEqualsCanonicalizing(["test1", "test2", "test3"], array_keys($result->getArrayCopy()));
+
+            $result = $store->operations()->send(new GetCompareExchangeValuesOperation(User::class, "test", 8, 5));
+            $this->assertEqualsCanonicalizing(["test8", "test9"], array_keys($result->getArrayCopy()));
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testSaveSameValuesToDifferentDatabases(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $store2 = $this->getDocumentStore();
+            try {
+                $user = new User();
+                $user->setName("Karmel");
+
+                $res = $store->operations()->send(new PutCompareExchangeValueOperation("test", $user, 0));
+                $res2 = $store2->operations()->send(new PutCompareExchangeValueOperation("test", $user, 0));
+
+                $this->assertEquals("Karmel", $res->getValue()->getName());
+                $this->assertEquals("Karmel", $res2->getValue()->getName());
+                $this->assertTrue($res->isSuccessful());
+                $this->assertTrue($res2->isSuccessful());
+            } finally {
+                $store2->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testEnsureCanCompareExchangeWithCorrectCharsEscapeInKey(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $keys = [
+                'emails/foo+test@email.com',
+                'fĀthēr&s0n',
+                'Aa0 !"#$%\'()*+,-./:;<=>?@[\]^_`{|}~',
+                'ĀĒĪŌŪAa0 322',
+                'āēīōūBb1 123',
+            ];
+
+            foreach ($keys as $key) {
+                $store->operations()->send(new PutCompareExchangeValueOperation($key, "Karmel", 0));
+            }
+
+            /** @var DetailedDatabaseStatistics $stats */
+            $stats = $store->maintenance()->send(new GetDetailedStatisticsOperation());
+            $this->assertEquals(5, $stats->getCountOfCompareExchange());
+
+            foreach ($keys as $key) {
+                $res = $store->operations()->send(new GetCompareExchangeValueOperation(null, $key));
+                $this->assertEquals($key, $res->getKey());
+                $this->assertEquals("Karmel", $res->getValue());
+
+                $store->operations()->send(new DeleteCompareExchangeValueOperation(null, $key, $res->getIndex()));
+            }
+
+            $finalStats = $store->maintenance()->send(new GetDetailedStatisticsOperation());
+            $this->assertEquals(0, $finalStats->getCountOfCompareExchange());
+        } finally {
+            $store->close();
+        }
+    }
 }

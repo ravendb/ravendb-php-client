@@ -126,7 +126,7 @@ abstract class DocumentStoreBase implements DocumentStoreInterface
     public function executeIndex(AbstractIndexCreationTaskInterface $task, ?string $database = null): void
     {
         $this->assertInitialized();
-        $task->execute($this, $this->conventions, $this->database);
+        $task->execute($this, $this->conventions, $database);
     }
 
     /**

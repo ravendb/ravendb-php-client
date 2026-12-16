@@ -49,6 +49,8 @@ class AbstractMultiMapIndexCreationTask extends AbstractGenericIndexCreationTask
         $indexDefinitionBuilder->setPriority($this->getPriority());
         $indexDefinitionBuilder->setState($this->getState());
         $indexDefinitionBuilder->setDeploymentMode($this->getDeploymentMode());
+        $indexDefinitionBuilder->setCompoundFieldsStrings($this->compoundFieldsStrings);
+        $indexDefinitionBuilder->setArchivedDataProcessingBehavior($this->archivedDataProcessingBehavior);
 
         $indexDefinition = $indexDefinitionBuilder->toIndexDefinition($this->conventions, false);
         $indexDefinition->setMaps($this->maps);

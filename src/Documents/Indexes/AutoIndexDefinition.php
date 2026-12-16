@@ -15,6 +15,8 @@ class AutoIndexDefinition extends IndexDefinitionBase
     private ?AutoIndexFieldOptionsMap $mapFields = null;
     #[SerializedName("GroupByFields")]
     private ?AutoIndexFieldOptionsMap $groupByFields = null;
+    #[SerializedName("GroupByFieldNames")]
+    private ?array $groupByFieldNames = null;
 
     public function __construct()
     {
@@ -59,5 +61,15 @@ class AutoIndexDefinition extends IndexDefinitionBase
     public function setGroupByFields(?AutoIndexFieldOptionsMap $groupByFields): void
     {
         $this->groupByFields = $groupByFields;
+    }
+
+    public function getGroupByFieldNames(): ?array
+    {
+        return $this->groupByFieldNames;
+    }
+
+    public function setGroupByFieldNames(?array $groupByFieldNames): void
+    {
+        $this->groupByFieldNames = $groupByFieldNames;
     }
 }

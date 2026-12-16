@@ -44,6 +44,8 @@ abstract class AbstractIndexCreationTask extends AbstractGenericIndexCreationTas
         $indexDefinitionBuilder->setPriority($this->priority);
         $indexDefinitionBuilder->setState($this->state);
         $indexDefinitionBuilder->setDeploymentMode($this->deploymentMode);
+        $indexDefinitionBuilder->setCompoundFieldsStrings($this->compoundFieldsStrings);
+        $indexDefinitionBuilder->setArchivedDataProcessingBehavior($this->archivedDataProcessingBehavior);
 
         return $indexDefinitionBuilder->toIndexDefinition($this->conventions);
     }

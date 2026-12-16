@@ -2,7 +2,15 @@
 
 namespace tests\RavenDB\Documents\Operations\Indexes\IndexOperationsTest;
 
+use RavenDB\Constants\ConfigurationIndexes;
+use RavenDB\Documents\DataArchival\ArchivedDataProcessingBehavior;
 use RavenDB\Documents\Indexes\IndexDefinition;
+use RavenDB\Documents\Indexes\IndexResetMode;
+use RavenDB\Documents\Indexes\SearchEngineType;
+use RavenDB\Documents\Operations\GetStatisticsOperation;
+use RavenDB\Documents\Operations\Indexes\IndexPriorityParameters;
+use RavenDB\Documents\Operations\Indexes\ResetIndexOperation;
+use tests\RavenDB\Infrastructure\TestRunGuard;
 use RavenDB\Documents\Indexes\IndexErrorsArray;
 use RavenDB\Documents\Indexes\IndexingStatus;
 use RavenDB\Documents\Indexes\IndexLockMode;
@@ -81,6 +89,14 @@ class IndexOperationsTest extends RemoteTestBase
             $indexingStatus = $store->maintenance()->send(new GetIndexingStatusOperation());
 
             $indexStatus = $indexingStatus->getIndexes()[0];
+            $this->assertTrue($indexStatus->getStatus()->isRunning());
+
+            $store->maintenance()->send(new DisableIndexOperation("UsersIndex", true));
+            $indexStatus = $store->maintenance()->send(new GetIndexingStatusOperation())->getIndexes()[0];
+            $this->assertTrue($indexStatus->getStatus()->isDisabled());
+
+            $store->maintenance()->send(new EnableIndexOperation("UsersIndex", true));
+            $indexStatus = $store->maintenance()->send(new GetIndexingStatusOperation())->getIndexes()[0];
             $this->assertTrue($indexStatus->getStatus()->isRunning());
         } finally {
             $store->close();
@@ -284,6 +300,90 @@ class IndexOperationsTest extends RemoteTestBase
             $newIndexDef = $store->maintenance()->send(new GetIndexOperation($indexDef->getName()));
 
             $this->assertTrue($newIndexDef->getPriority()->isHigh());
+
+            $parameters = new IndexPriorityParameters();
+            $parameters->setIndexNames(StringArray::fromArray([$indexDef->getName()]));
+            $parameters->setPriority(IndexPriority::low());
+            $store->maintenance()->send(new SetIndexesPriorityOperation($parameters));
+
+            $newIndexDef = $store->maintenance()->send(new GetIndexOperation($indexDef->getName()));
+            $this->assertTrue($newIndexDef->getPriority()->isLow());
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanResetIndex(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $index = new UsersIndex();
+            $index->execute($store);
+
+            $session = $store->openSession();
+            try {
+                for ($i = 0; $i < 20; $i++) {
+                    $session->store(new User());
+                }
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $this->waitForIndexing($store);
+
+            $stats = $store->maintenance()->send(new GetStatisticsOperation());
+            $this->assertEmpty($stats->getStaleIndexes());
+
+            $store->maintenance()->send(new StopIndexingOperation());
+            $store->maintenance()->send(new ResetIndexOperation($index->getIndexName()));
+
+            $stats = $store->maintenance()->send(new GetStatisticsOperation());
+            $this->assertCount(1, $stats->getStaleIndexes());
+            $this->assertEquals($index->getIndexName(), $stats->getStaleIndexes()[0]->getName());
+
+            $store->maintenance()->send(new StartIndexingOperation());
+            $this->waitForIndexing($store);
+
+            foreach ([IndexResetMode::inPlace(), IndexResetMode::sideBySide()] as $mode) {
+                $store->maintenance()->send(new ResetIndexOperation($index->getIndexName(), $mode));
+                $this->waitForIndexing($store);
+
+                $indexStats = $store->maintenance()->send(new GetIndexStatisticsOperation($index->getIndexName()));
+                $this->assertEquals(20, $indexStats->getEntriesCount());
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testIndexDefinitionRoundTripsCompoundFieldsArchivalAndSchema(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $index = new UsersIndex();
+            $index->setArchivedDataProcessingBehavior(ArchivedDataProcessingBehavior::includeArchived());
+            $index->setCompoundFieldsStrings([["name", "age"]]);
+            $index->setSearchEngineType(SearchEngineType::corax());
+
+            $definition = $index->createIndexDefinition();
+            $definition->setSchemaDefinitions(["Users" => '{"properties":{"name":{"maxLength":10}}}']);
+            $store->maintenance()->send(new PutIndexesOperation($definition));
+
+            /** @var IndexDefinition $fromServer */
+            $fromServer = $store->maintenance()->send(new GetIndexOperation($index->getIndexName()));
+
+            $this->assertEquals([["name", "age"]], $fromServer->getCompoundFields());
+            $this->assertTrue($fromServer->getArchivedDataProcessingBehavior()->isIncludeArchived());
+            $this->assertEquals("Corax", $fromServer->getConfiguration()[ConfigurationIndexes::INDEXING_STATIC_SEARCH_ENGINE_TYPE]);
+
+            if (TestRunGuard::isServerVersionAtLeast(7, 2)) {
+                $this->assertEquals('{"properties":{"name":{"maxLength":10}}}', $fromServer->getSchemaDefinitions()["Users"]);
+            }
+
+            /** @var IndexStats $stats */
+            $stats = $store->maintenance()->send(new GetIndexStatisticsOperation($index->getIndexName()));
+            $this->assertTrue($stats->getArchivedDataProcessingBehavior()->isIncludeArchived());
         } finally {
             $store->close();
         }
@@ -360,6 +460,9 @@ class IndexOperationsTest extends RemoteTestBase
             /** @var IndexStats $stats */
             $stats = $store->maintenance()->send(new GetIndexStatisticsOperation($indexDef->getName()));
             $this->assertEquals(1, $stats->getEntriesCount());
+            $this->assertFalse($stats->isStale());
+            $this->assertFalse($stats->isInvalidIndex());
+            $this->assertCount(0, $stats->getReferencedCollections());
         } finally {
             $store->close();
         }

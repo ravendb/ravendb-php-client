@@ -85,16 +85,9 @@ class CompareExchangeSessionValue
                     if ($className == null) {
                         try {
                             $originalValue = $this->originalValue->getValue();
-                            if (!is_array($originalValue)) {
-                                $entity = $originalValue;
-                            } else {
-                                $entityJsonValue = null;
-                                if (array_key_exists(CompareExchange::OBJECT_FIELD_NAME, $originalValue)) {
-                                    $entityJsonValue = $originalValue[CompareExchange::OBJECT_FIELD_NAME];
-                                }
-
-                                $entity = !empty($entityJsonValue) ? $conventions->getEntityMapper()->denormalize($entityJsonValue, $className) : null;
-                            }
+                            $entity = is_array($originalValue) && array_key_exists(CompareExchange::OBJECT_FIELD_NAME, $originalValue)
+                                ? $originalValue[CompareExchange::OBJECT_FIELD_NAME]
+                                : $originalValue;
                         } catch (\Throwable $ex) {
                             throw new RavenException("Unable to read compare exchange value: " . $this->originalValue->getValue(), $ex);
                         }
@@ -167,7 +160,7 @@ class CompareExchangeSessionValue
                 $entityJson = is_array($entity) ? $entity : null;
                 $metadata = null;
                 if ($this->originalValue != null) {
-                    if (array_key_exists(DocumentsMetadata::KEY, $this->originalValue->getValue())) {
+                    if (is_array($this->originalValue->getValue()) && array_key_exists(DocumentsMetadata::KEY, $this->originalValue->getValue())) {
                         $metadata = $this->originalValue->getValue()[DocumentsMetadata::KEY];
                     }
                 }

@@ -3,33 +3,26 @@
 namespace RavenDB\Documents\Indexes;
 
 use RavenDB\Documents\Conventions\DocumentConventions;
+use RavenDB\Documents\DocumentStoreBase;
 use RavenDB\Documents\DocumentStoreInterface;
 use RavenDB\Documents\Operations\Indexes\PutIndexesOperation;
 
 class IndexCreation
 {
-//    private static final Log logger = LogFactory.getLog(IndexCreation.class);
-
     public static function createIndexes(
         AbstractIndexCreationTaskArray $indexes,
         ?DocumentStoreInterface $store,
-        ?DocumentConventions $conventions = null
+        ?DocumentConventions $conventions = null,
+        ?string $database = null
     ): void {
-        if ($conventions == null) {
-            $conventions = $store->getConventions();
+        $indexesToAdd = self::createIndexesToAdd($indexes, $conventions ?? $store->getConventions());
+        if ($indexesToAdd->isEmpty()) {
+            return;
         }
 
-        try {
-            $indexesToAdd = self::createIndexesToAdd($indexes, $conventions);
-            $store->maintenance()->send(new PutIndexesOperation($indexesToAdd));
-        } catch (\Throwable $e) { // For old servers that don't have the new endpoint for executing multiple indexes
-            // @todo: add logger
-//            logger.info("Could not create indexes in one shot (maybe using older version of RavenDB ?)", e);
-
-            foreach ($indexes as $index) {
-                $index->execute($store, $conventions);
-            }
-        }
+        $store->maintenance()
+            ->forDatabase(DocumentStoreBase::getEffectiveDatabaseForStore($store, $database))
+            ->send(new PutIndexesOperation($indexesToAdd));
     }
 
     public static function createIndexesToAdd(

@@ -184,4 +184,29 @@ class AdvancedPatchingTest extends RemoteTestBase
             $store->close();
         }
     }
+
+    public function testCanDoPatchIfMissing(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $store->operations()->send(new PatchOperation(
+                "CustomTypes/123",
+                null,
+                PatchRequest::forScript("{}"),
+                PatchRequest::forScript("this.value = 12;")
+            ));
+
+            $session = $store->openSession();
+            try {
+                /** @var CustomType $result */
+                $result = $session->load(CustomType::class, "CustomTypes/123");
+                $this->assertNotNull($result);
+                $this->assertEquals(12, $result->getValue());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
 }

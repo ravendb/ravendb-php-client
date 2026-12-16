@@ -10,6 +10,7 @@ use RavenDB\Documents\Operations\TimeSeries\TimeSeriesCountRange;
 use RavenDB\Documents\Operations\TimeSeries\TimeSeriesRange;
 use RavenDB\Documents\Operations\TimeSeries\TimeSeriesTimeRange;
 use RavenDB\Documents\Queries\HashCalculator;
+use RavenDB\Documents\Session\TransactionMode;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Http\HttpRequest;
 use RavenDB\Http\HttpRequestInterface;
@@ -41,10 +42,16 @@ class GetDocumentsCommand extends RavenCommand
     private ?int $pageSize = null;
     private ?string $exclude = null;
     private ?string $startAfter = null;
+    private ?TransactionMode $transactionMode = null;
 
     public function __construct()
     {
         parent::__construct(GetDocumentsResult::class);
+    }
+
+    public function setTransactionMode(?TransactionMode $transactionMode): void
+    {
+        $this->transactionMode = $transactionMode;
     }
 
     protected function setIds(StringArray|array|null $ids): void
@@ -246,6 +253,10 @@ class GetDocumentsCommand extends RavenCommand
         $path .= $serverNode->getDatabase();
         $path .= '/docs?';
 
+        if ($this->transactionMode?->isClusterWide()) {
+            $path .= '&txMode=ClusterWide';
+        }
+
         if ($this->start != null) {
             $path .= '&start=' . $this->start;
         }
@@ -270,7 +281,7 @@ class GetDocumentsCommand extends RavenCommand
             }
 
             if ($this->startAfter != null) {
-                $path .= '&startAfter=' . $this->startAfter;
+                $path .= '&startAfter=' . UrlUtils::escapeDataString($this->startAfter);
             }
         }
 

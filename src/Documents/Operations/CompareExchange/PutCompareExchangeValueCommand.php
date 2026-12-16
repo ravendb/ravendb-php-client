@@ -5,6 +5,7 @@ namespace RavenDB\Documents\Operations\CompareExchange;
 use RavenDB\Utils\UrlUtils;
 use RavenDB\Http\ServerNode;
 use RavenDB\Http\HttpRequest;
+use RavenDB\Http\RaftCommandInterface;
 use RavenDB\Http\RavenCommand;
 use RavenDB\Utils\StringUtils;
 use RavenDB\Utils\RaftIdGenerator;
@@ -23,7 +24,7 @@ use RavenDB\Documents\Operations\CompareExchangeSessionValue;
  *
  * @extends RavenCommand<T>
  */
-class PutCompareExchangeValueCommand extends RavenCommand
+class PutCompareExchangeValueCommand extends RavenCommand implements RaftCommandInterface
 {
 
     private ?string $key = null;

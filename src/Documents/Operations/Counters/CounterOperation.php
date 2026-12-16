@@ -13,7 +13,7 @@ class CounterOperation
     #[SerializedName("CounterName")]
     private ?string $counterName = null;
     #[SerializedName("Delta")]
-    private ?int $delta = null;
+    private ?int $delta = 1;
 
     #[Ignore]
     protected ?string $changeVector = null;
@@ -58,7 +58,7 @@ class CounterOperation
         $this->changeVector = $changeVector;
     }
 
-    public static function create(?string $counterName, ?CounterOperationType $type, ?int $delta = null): CounterOperation
+    public static function create(?string $counterName, ?CounterOperationType $type, ?int $delta = 1): CounterOperation
     {
         $operation = new CounterOperation();
         $operation->setCounterName($counterName);

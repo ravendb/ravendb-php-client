@@ -163,6 +163,9 @@ class BatchOperation
                 case CommandType::PATCH:
                     $this->handlePatch($batchResult);
                     break;
+                case CommandType::JSON_PATCH:
+                    $this->handleJsonPatch($batchResult);
+                    break;
                 case CommandType::ATTACHMENT_PUT:
                     $this->handleAttachmentPut($batchResult);
                     break;
@@ -419,6 +422,13 @@ class BatchOperation
                 }
 
                 break;
+        }
+    }
+
+    private function handleJsonPatch(array $batchResult): void
+    {
+        if (($batchResult['PatchStatus'] ?? null) == PatchStatus::PATCHED) {
+            $this->handlePatch($batchResult);
         }
     }
 

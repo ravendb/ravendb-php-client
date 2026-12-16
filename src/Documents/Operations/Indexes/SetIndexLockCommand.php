@@ -6,17 +6,21 @@ use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Http\HttpRequest;
 use RavenDB\Http\HttpRequestInterface;
+use RavenDB\Http\RaftCommandInterface;
 use RavenDB\Http\ServerNode;
 use RavenDB\Http\VoidRavenCommand;
 use RavenDB\Utils\RaftIdGenerator;
 
-class SetIndexLockCommand extends VoidRavenCommand
+class SetIndexLockCommand extends VoidRavenCommand implements RaftCommandInterface
 {
+    private string $raftUniqueRequestId;
     private array $parameters;
 
     public function __construct(?DocumentConventions $conventions, ?IndexLockParameters $parameters)
     {
         parent::__construct();
+
+        $this->raftUniqueRequestId = RaftIdGenerator::newId();
 
         if ($conventions == null) {
             throw new IllegalArgumentException("Conventions cannot be null");
@@ -50,6 +54,6 @@ class SetIndexLockCommand extends VoidRavenCommand
 
     public function getRaftUniqueRequestId(): string
     {
-        return RaftIdGenerator::newId();
+        return $this->raftUniqueRequestId;
     }
 }

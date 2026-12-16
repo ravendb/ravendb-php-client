@@ -11,14 +11,16 @@ use RavenDB\Utils\StringBuilder;
 
 class GetRevisionsBinEntryCommand extends RavenCommand
 {
-    private ?int $etag = null;
-    private ?int $pageSize = null;
+    private int $start;
+    private ?int $pageSize;
+    private ?string $continuationToken;
 
-    public function __construct(int $etag, int $pageSize)
+    public function __construct(int $start = 0, ?int $pageSize = null, ?string $continuationToken = null)
     {
         parent::__construct(null);
-        $this->etag = $etag;
+        $this->start = $start;
         $this->pageSize = $pageSize;
+        $this->continuationToken = $continuationToken;
     }
 
     public function createUrl(ServerNode $serverNode): string
@@ -27,12 +29,17 @@ class GetRevisionsBinEntryCommand extends RavenCommand
         $path
             ->append("/databases/")
             ->append($serverNode->getDatabase())
-            ->append("/revisions/bin?etag=")
-            ->append($this->etag);
+            ->append("/revisions/bin?&start=")
+            ->append($this->start);
 
         if ($this->pageSize != null) {
             $path->append("&pageSize=")
                 ->append($this->pageSize);
+        }
+
+        if (!empty($this->continuationToken)) {
+            $path->append("&continuationToken=")
+                ->append($this->continuationToken);
         }
 
         return $path->__toString();

@@ -34,9 +34,10 @@ class DatabaseStatistics implements ResultInterface
 
     public function getStaleIndexes(): IndexInformationArray
     {
-        return IndexInformationArray::fromArray(array_map(function (IndexInformation $index) {
-            return $index->isStale();
-        }, $this->indexes->getArrayCopy()));
+        return IndexInformationArray::fromArray(array_values(array_filter(
+            $this->indexes->getArrayCopy(),
+            fn (IndexInformation $index) => $index->isStale()
+        )));
     }
 
     public function getIndexes(): ?IndexInformationArray

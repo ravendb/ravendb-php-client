@@ -36,7 +36,7 @@ class CompareExchangeResult implements ResultInterface
     ): CompareExchangeResult {
         $response = json_decode($responseString, true);
 
-        if (!array_key_exists('Index', $response) || empty($response['Index'])) {
+        if (!array_key_exists('Index', $response) || $response['Index'] === null) {
             throw new IllegalStateException("Response is invalid. Index is missing");
         }
 

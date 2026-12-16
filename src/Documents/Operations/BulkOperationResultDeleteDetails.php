@@ -35,8 +35,8 @@ class BulkOperationResultDeleteDetails implements BulkOperationDetailsInterface
             $object->setId($data['Id']);
         }
 
-        if (array_key_exists('ETag', $data)) {
-            $object->setEtag($data['ETag']);
+        if (array_key_exists('Etag', $data)) {
+            $object->setEtag($data['Etag']);
         }
 
         return $object;

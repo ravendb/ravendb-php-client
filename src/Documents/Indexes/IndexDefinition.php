@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Indexes;
 
+use RavenDB\Documents\DataArchival\ArchivedDataProcessingBehavior;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Exceptions\IllegalStateException;
 use RavenDB\Http\ResultInterface;
@@ -60,6 +61,15 @@ class IndexDefinition extends IndexDefinitionBase implements ResultInterface
 
     #[SerializedName("DeploymentMode")]
     private ?IndexDeploymentMode $deploymentMode = null;
+
+    #[SerializedName("CompoundFields")]
+    private ?array $compoundFields = null;
+
+    #[SerializedName("SchemaDefinitions")]
+    private ?IndexSchemaDefinitions $schemaDefinitions = null;
+
+    #[SerializedName("ArchivedDataProcessingBehavior")]
+    private ?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior = null;
 
     /**
      * Index lock mode:
@@ -337,5 +347,42 @@ class IndexDefinition extends IndexDefinitionBase implements ResultInterface
     public function setDeploymentMode(?IndexDeploymentMode $deploymentMode): void
     {
         $this->deploymentMode = $deploymentMode;
+    }
+
+    /**
+     * Expert: compound fields used by the Corax engine to optimize certain queries. No effect on Lucene indexes.
+     * @return array|null list of field name pairs
+     */
+    public function getCompoundFields(): ?array
+    {
+        return $this->compoundFields;
+    }
+
+    public function setCompoundFields(?array $compoundFields): void
+    {
+        $this->compoundFields = $compoundFields;
+    }
+
+    public function getSchemaDefinitions(): ?IndexSchemaDefinitions
+    {
+        return $this->schemaDefinitions;
+    }
+
+    public function setSchemaDefinitions(null|IndexSchemaDefinitions|array $schemaDefinitions): void
+    {
+        if (is_array($schemaDefinitions)) {
+            $schemaDefinitions = IndexSchemaDefinitions::fromArray($schemaDefinitions);
+        }
+        $this->schemaDefinitions = $schemaDefinitions;
+    }
+
+    public function getArchivedDataProcessingBehavior(): ?ArchivedDataProcessingBehavior
+    {
+        return $this->archivedDataProcessingBehavior;
+    }
+
+    public function setArchivedDataProcessingBehavior(?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior): void
+    {
+        $this->archivedDataProcessingBehavior = $archivedDataProcessingBehavior;
     }
 }

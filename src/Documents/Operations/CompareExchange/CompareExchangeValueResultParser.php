@@ -90,7 +90,9 @@ class CompareExchangeValueResultParser
         $index = intval($indexNode);
 
         if ($raw == null) {
-            return new CompareExchangeValue($key, $index, null);
+            $result = new CompareExchangeValue($key, $index, null);
+            $result->setChangeVector($item['ChangeVector'] ?? null);
+            return $result;
         }
 
         $metadata = null;
@@ -109,7 +111,9 @@ class CompareExchangeValueResultParser
                 $value = $className == null ? $rawValue : $conventions->getEntityMapper()->denormalize($rawValue, $className);
             }
 
-            return new CompareExchangeValue($key, $index, $value, $metadata);
+            $result = new CompareExchangeValue($key, $index, $value, $metadata);
+            $result->setChangeVector($item['ChangeVector'] ?? null);
+            return $result;
 //        } else if (ObjectNode.class.equals(clazz)) {
 //            if (raw == null || !raw.has(Constants.CompareExchange.OBJECT_FIELD_NAME)) {
 //                return new CompareExchangeValue<>(key, index, null, metadata);

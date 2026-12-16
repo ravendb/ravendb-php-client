@@ -5,11 +5,12 @@ namespace RavenDB\Documents\Operations\Refresh;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Http\HttpRequest;
 use RavenDB\Http\HttpRequestInterface;
+use RavenDB\Http\RaftCommandInterface;
 use RavenDB\Http\RavenCommand;
 use RavenDB\Http\ServerNode;
 use RavenDB\Utils\RaftIdGenerator;
 
-class ConfigureRefreshCommand extends RavenCommand
+class ConfigureRefreshCommand extends RavenCommand implements RaftCommandInterface
 {
     private ?RefreshConfiguration $configuration = null;
 

@@ -11,6 +11,7 @@ class CounterOperationType implements ValueObjectInterface
     private const DELETE = 'Delete';
     private const GET = 'Get';
     private const PUT = 'Put';
+    private const GET_ALL = 'GetAll';
 
     private string $value;
 
@@ -82,6 +83,16 @@ class CounterOperationType implements ValueObjectInterface
     public static function put(): CounterOperationType
     {
         return new CounterOperationType(self::PUT);
+    }
+
+    public function isGetAll(): bool
+    {
+        return $this->value == self::GET_ALL;
+    }
+
+    public static function getAll(): CounterOperationType
+    {
+        return new CounterOperationType(self::GET_ALL);
     }
 
     public function equals(CounterOperationType $that): bool

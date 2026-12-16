@@ -16,6 +16,7 @@ class CompareExchangeValue implements CompareExchangeValueInterface, ResultInter
 {
     private ?string $key = null;
     private ?int $index = null;
+    private ?string $changeVector = null;
     /** @var T */
     private $value;
     private ?MetadataDictionaryInterface $metadataAsDictionary = null;
@@ -53,6 +54,16 @@ class CompareExchangeValue implements CompareExchangeValueInterface, ResultInter
     public function setIndex(?int $index): void
     {
         $this->index = $index;
+    }
+
+    public function getChangeVector(): ?string
+    {
+        return $this->changeVector;
+    }
+
+    public function setChangeVector(?string $changeVector): void
+    {
+        $this->changeVector = $changeVector;
     }
 
     /**

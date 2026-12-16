@@ -51,7 +51,10 @@ class PutDocumentCommand extends RavenCommand
             ]
         ];
 
-        return new HttpRequest($this->createUrl($serverNode), HttpRequest::PUT, $options);
+        $request = new HttpRequest($this->createUrl($serverNode), HttpRequest::PUT, $options);
+        $this->addChangeVectorIfNotNull($this->changeVector, $request);
+
+        return $request;
     }
 
     public function isReadRequest(): bool

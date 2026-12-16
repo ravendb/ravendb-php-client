@@ -71,7 +71,7 @@ class LoadOperation
         }
 
         if ($this->includeAllCounters) {
-            return GetDocumentsCommand::withAllCounters(
+            $command = GetDocumentsCommand::withAllCounters(
                 $this->ids,
                 $this->includes,
                 true,
@@ -79,18 +79,22 @@ class LoadOperation
                 $this->compareExchangeValuesToInclude,
                 false
             );
+        } else {
+            $command = GetDocumentsCommand::withCounters(
+                $this->ids,
+                $this->includes,
+                $this->countersToInclude,
+                $this->revisionsToIncludeByChangeVector,
+                $this->revisionsToIncludeByDateTimeBefore,
+                $this->timeSeriesToInclude,
+                $this->compareExchangeValuesToInclude,
+                false
+            );
         }
 
-        return GetDocumentsCommand::withCounters(
-            $this->ids,
-            $this->includes,
-            $this->countersToInclude,
-            $this->revisionsToIncludeByChangeVector,
-            $this->revisionsToIncludeByDateTimeBefore,
-            $this->timeSeriesToInclude,
-            $this->compareExchangeValuesToInclude,
-            false
-        );
+        $command->setTransactionMode($this->session->getTransactionMode());
+
+        return $command;
     }
 
     public function byId(string $id): LoadOperation

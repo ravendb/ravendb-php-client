@@ -8,6 +8,6 @@ class AbstractIndexCreationTaskArray extends TypedArray
 {
     public function __construct()
     {
-        parent::__construct(AbstractIndexCreationTask::class);
+        parent::__construct(AbstractIndexCreationTaskInterface::class);
     }
 }

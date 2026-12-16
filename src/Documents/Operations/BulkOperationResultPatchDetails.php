@@ -51,7 +51,7 @@ class BulkOperationResultPatchDetails implements BulkOperationDetailsInterface
         }
 
         if (array_key_exists('Status', $data)) {
-            $object->setStatus($data['Status']);
+            $object->setStatus($data['Status'] !== null ? new PatchStatus($data['Status']) : null);
         }
 
         return $object;

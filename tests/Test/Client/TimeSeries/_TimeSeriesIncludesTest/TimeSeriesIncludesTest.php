@@ -7,8 +7,12 @@ use Exception;
 use RavenDB\Constants\PhpClient;
 use RavenDB\Documents\Operations\TimeSeries\TimeSeriesRangeResultList;
 use RavenDB\Documents\Operations\TimeSeries\TimeSeriesRangeType;
+use RavenDB\Documents\Session\CmpXchg;
+use RavenDB\Documents\Session\DocumentSessionInterface;
 use RavenDB\Documents\Session\InMemoryDocumentSessionOperations;
+use RavenDB\Documents\Session\SessionOptions;
 use RavenDB\Documents\Session\TimeSeries\TimeSeriesEntryArray;
+use RavenDB\Documents\Session\TransactionMode;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Primitives\TimeValue;
 use RavenDB\Utils\DateUtils;
@@ -1727,5 +1731,235 @@ class TimeSeriesIncludesTest extends RemoteTestBase
         } finally {
             $store->close();
         }
+    }
+
+    public function testQueryIncludeTimeSeriesAndDocumentsAndCounters(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $baseLine = DateUtils::truncateDayOfMonth(new DateTime());
+
+            $session = $store->openSession();
+            try {
+                $user = new User();
+                $user->setName("Oren");
+                $user->setWorksAt("companies/1");
+                $session->store($user, "users/ayende");
+
+                $company = new Company();
+                $company->setName("HR");
+                $session->store($company, "companies/1");
+
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $tsf = $session->timeSeriesFor("users/ayende", "Heartrate");
+
+                for ($i = 0; $i < 360; $i++) {
+                    $tsf->append(DateUtils::addSeconds($baseLine, $i * 10), 67, "watches/fitbit");
+                }
+
+                $session->countersFor("users/ayende")->increment("likes", 100);
+                $session->countersFor("users/ayende")->increment("dislikes", 5);
+
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $user = $session->query(User::class)
+                    ->include(function ($i) use ($baseLine) {
+                        $i->includeDocuments("worksAt")
+                            ->includeTimeSeries("Heartrate", $baseLine, DateUtils::addMinutes($baseLine, 30))
+                            ->includeCounter("likes")
+                            ->includeCounter("dislikes");
+                    })
+                    ->first();
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertEquals("Oren", $user->getName());
+
+                $company = $session->load(Company::class, $user->getWorksAt());
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertEquals("HR", $company->getName());
+
+                $vals = $session->timeSeriesFor("users/ayende", "Heartrate")
+                    ->get($baseLine, DateUtils::addMinutes($baseLine, 30));
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertCount(181, $vals);
+                $this->assertEquals($baseLine, $vals[0]->getTimestamp());
+                $this->assertEquals("watches/fitbit", $vals[0]->getTag());
+                $this->assertEquals(67, $vals[0]->getValues()[0]);
+                $this->assertEquals(DateUtils::addMinutes($baseLine, 30), $vals[180]->getTimestamp());
+
+                $counters = $session->countersFor("users/ayende")->getAll();
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertEquals(100, $counters["likes"]);
+                $this->assertEquals(5, $counters["dislikes"]);
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanFilterByCmpXchgAndIncludeTimeSeriesAndCounters(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $baseLine = DateUtils::truncateDayOfMonth(new DateTime());
+
+            $session = $store->openSession();
+            try {
+                foreach ([1 => ["Oren", "companies/1"], 2 => ["Rahien", "companies/2"]] as $i => [$name, $worksAt]) {
+                    $user = new User();
+                    $user->setName($name);
+                    $user->setWorksAt($worksAt);
+                    $session->store($user, "users/$i");
+                }
+
+                foreach ([1 => "HR", 2 => "HP"] as $i => $name) {
+                    $company = new Company();
+                    $company->setName($name);
+                    $session->store($company, "companies/$i");
+                }
+
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $tsf = $session->timeSeriesFor("users/1", "Heartrate");
+                $tsf2 = $session->timeSeriesFor("users/2", "Heartrate");
+
+                for ($i = 0; $i < 360; $i++) {
+                    $tsf->append(DateUtils::addSeconds($baseLine, $i * 10), 67, "watches/fitbit");
+
+                    if ($i % 2 == 0) {
+                        continue;
+                    }
+
+                    $tsf2->append(DateUtils::addSeconds($baseLine, $i * 10), 67, "watches/apple");
+                }
+
+                $session->countersFor("users/1")->increment("likes", 5);
+                $session->countersFor("users/2")->increment("likes", 10);
+
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $sessionOptions = new SessionOptions();
+            $sessionOptions->setTransactionMode(TransactionMode::clusterWide());
+
+            $session = $store->openSession($sessionOptions);
+            try {
+                $session->advanced()->clusterTransaction()->createCompareExchangeValue("names/ayende", "Oren");
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $result = $this->queryUsersByCmpXchgIncludingWorksAtLikesAndHeartrate($session, $baseLine);
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertEquals("Oren", $result[0]->getName());
+
+                $company = $session->load(Company::class, $result[0]->getWorksAt());
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+                $this->assertEquals("HR", $company->getName());
+
+                $counter = $session->countersFor($result[0]->getId())->get("likes");
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+                $this->assertEquals(5, $counter);
+
+                $vals = $session->timeSeriesFor($result[0], "Heartrate")
+                    ->get($baseLine, DateUtils::addMinutes($baseLine, 30));
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertCount(181, $vals);
+                $this->assertEquals($baseLine, $vals[0]->getTimestamp());
+                $this->assertEquals("watches/fitbit", $vals[0]->getTag());
+                $this->assertEquals(67, $vals[0]->getValues()[0]);
+                $this->assertEquals(DateUtils::addMinutes($baseLine, 30), $vals[180]->getTimestamp());
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession($sessionOptions);
+            try {
+                $cmpxchg = $session->advanced()->clusterTransaction()->getCompareExchangeValue(null, "names/ayende");
+                $cmpxchg->setValue("Rahien");
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $result = $this->queryUsersByCmpXchgIncludingWorksAtLikesAndHeartrate($session, $baseLine);
+
+                $this->assertEquals("Rahien", $result[0]->getName());
+
+                $company = $session->load(Company::class, $result[0]->getWorksAt());
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+                $this->assertEquals("HP", $company->getName());
+
+                $counter = $session->countersFor($result[0]->getId())->get("likes");
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+                $this->assertEquals(10, $counter);
+
+                $vals = $session->timeSeriesFor($result[0], "Heartrate")
+                    ->get($baseLine, DateUtils::addMinutes($baseLine, 30));
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertCount(90, $vals);
+                $this->assertEquals(DateUtils::addSeconds($baseLine, 10), $vals[0]->getTimestamp());
+                $this->assertEquals("watches/apple", $vals[0]->getTag());
+                $this->assertEquals(67, $vals[0]->getValues()[0]);
+                $this->assertEquals(DateUtils::addSeconds(DateUtils::addMinutes($baseLine, 30), -10), $vals[89]->getTimestamp());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    private function queryUsersByCmpXchgIncludingWorksAtLikesAndHeartrate(DocumentSessionInterface $session, DateTime $baseLine): array
+    {
+        return $session->query(User::class)
+            ->whereEquals("name", CmpXchg::value("names/ayende"))
+            ->include(function ($i) use ($baseLine) {
+                $i->includeDocuments("worksAt")
+                    ->includeCounter("likes")
+                    ->includeTimeSeries("Heartrate", DateUtils::addHours($baseLine, -1), DateUtils::addHours($baseLine, 1));
+            })
+            ->toList();
     }
 }

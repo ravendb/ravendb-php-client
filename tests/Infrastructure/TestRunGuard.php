@@ -70,6 +70,12 @@ class TestRunGuard
         }
     }
 
+    public static function isServerVersionAtLeast(int $major, int $minor): bool
+    {
+        $version = self::getServerVersion();
+        return version_compare(intval($version[self::$MAJOR_VERSION]) . '.' . intval($version[self::$MINOR_VERSION] ?? 0), $major . '.' . $minor, '>=');
+    }
+
     public static function isServerVersionGreaterOrEqualThan60(): bool
     {
         $version = self::getServerVersion();

@@ -25,8 +25,6 @@ class OperationExecutor
         $this->databaseName = $databaseName != null ? $databaseName : $store->getDatabase();
         if (StringUtils::isNotBlank($this->databaseName)) {
             $this->requestExecutor = $store->getRequestExecutor($this->databaseName);
-        } else {
-            throw new IllegalStateException("Cannot use operations without a database defined, did you forget to call forDatabase?");
         }
     }
 
@@ -41,15 +39,15 @@ class OperationExecutor
 
     public function sendAsync(?OperationInterface $operation, ?SessionInfo $sessionInfo = null): Operation
     {
-        $command = $operation->getCommand($this->store, $this->requestExecutor->getConventions(), $this->requestExecutor->getCache());
+        $command = $operation->getCommand($this->store, $this->getRequestExecutor()->getConventions(), $this->getRequestExecutor()->getCache());
 
-        $this->requestExecutor->execute($command, $sessionInfo);
+        $this->getRequestExecutor()->execute($command, $sessionInfo);
         $node = $command->getSelectedNodeTag() ?? $command->getResult()->getOperationNodeTag();
 
         $store = $this->store;
         return new Operation(
-                $this->requestExecutor,
-                $this->requestExecutor->getConventions(),
+                $this->getRequestExecutor(),
+                $this->getRequestExecutor()->getConventions(),
                 $command->getResult()->getOperationId(),
                 $node);
     }
@@ -119,17 +117,17 @@ class OperationExecutor
             return $this->sendPatchOperation($operation, $sessionInfo);
         }
 
-        $command = $operation->getCommand($this->store, $this->requestExecutor->getConventions(), $this->requestExecutor->getCache());
-        $this->requestExecutor->execute($command, $sessionInfo);
+        $command = $operation->getCommand($this->store, $this->getRequestExecutor()->getConventions(), $this->getRequestExecutor()->getCache());
+        $this->getRequestExecutor()->execute($command, $sessionInfo);
 
         return $command->getResult();
     }
 
     protected function sendPatchOperation(?PatchOperation $operation, ?SessionInfo $sessionInfo = null): PatchStatus
     {
-        $command = $operation->getCommand($this->store, $this->requestExecutor->getConventions(), $this->requestExecutor->getCache());
+        $command = $operation->getCommand($this->store, $this->getRequestExecutor()->getConventions(), $this->getRequestExecutor()->getCache());
 
-        $this->requestExecutor->execute($command, $sessionInfo);
+        $this->getRequestExecutor()->execute($command, $sessionInfo);
 
         if ($command->getStatusCode() == HttpStatusCode::NOT_MODIFIED) {
             return PatchStatus::notModified();
@@ -144,9 +142,9 @@ class OperationExecutor
 
     public function sendEntityClass(string $entityClass, ?PatchOperation $operation, ?SessionInfo $sessionInfo = null): PatchOperationResult
     {
-        $command = $operation->getCommand($this->store, $this->requestExecutor->getConventions(), $this->requestExecutor->getCache());
+        $command = $operation->getCommand($this->store, $this->getRequestExecutor()->getConventions(), $this->getRequestExecutor()->getCache());
 
-        $this->requestExecutor->execute($command, $sessionInfo);
+        $this->getRequestExecutor()->execute($command, $sessionInfo);
 
         $result = new PatchOperationResult();
 
@@ -162,10 +160,19 @@ class OperationExecutor
 
         try {
             $result->setStatus($command->getResult()->getStatus());
-            $result->setDocument($this->requestExecutor->getConventions()->getEntityMapper()->denormalize($command->getResult()->getModifiedDocument(), $entityClass));
+            $result->setDocument($this->getRequestExecutor()->getConventions()->getEntityMapper()->denormalize($command->getResult()->getModifiedDocument(), $entityClass));
             return $result;
         } catch (Throwable $e) {
             throw new RuntimeException("Unable to read patch result: " . $e->getMessage(), $e->getCode(), $e);
         }
+    }
+
+    private function getRequestExecutor(): RequestExecutor
+    {
+        if ($this->requestExecutor == null) {
+            throw new IllegalStateException("Cannot use operations without a database defined, did you forget to call forDatabase?");
+        }
+
+        return $this->requestExecutor;
     }
 }

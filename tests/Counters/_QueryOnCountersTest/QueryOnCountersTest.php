@@ -3,6 +3,10 @@
 namespace tests\RavenDB\Counters\_QueryOnCountersTest;
 
 use Closure;
+use DateTime;
+use RavenDB\Documents\DocumentStoreInterface;
+use RavenDB\Documents\Session\DocumentSessionInterface;
+use tests\RavenDB\Infrastructure\Entity\Address;
 use tests\RavenDB\Infrastructure\Entity\Company;
 use tests\RavenDB\Infrastructure\Entity\Employee;
 use tests\RavenDB\Infrastructure\Entity\Order;
@@ -1145,4 +1149,475 @@ class QueryOnCountersTest extends RemoteTestBase
         }
     }
 
+    public function testSessionQueryIncludeCounterAndDocumentWithWhere(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                foreach ([1 => "Brazil", 2 => "Russia", 3 => "Brazil"] as $i => $country) {
+                    $shipTo = new Address();
+                    $shipTo->setCountry($country);
+                    $order = new Order();
+                    $order->setCompany("companies/$i-A");
+                    $order->setShipTo($shipTo);
+                    $session->store($order, "orders/$i-A");
+                }
+
+                foreach ([1 => "HR", 2 => "HP", 3 => "Google"] as $i => $name) {
+                    $company = new Company();
+                    $company->setName($name);
+                    $session->store($company, "companies/$i-A");
+                }
+
+                $session->countersFor("orders/1-A")->increment("Downloads", 100);
+                $session->countersFor("orders/2-A")->increment("Downloads", 200);
+                $session->countersFor("orders/3-A")->increment("Downloads", 300);
+
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $query = $session->query(Order::class)
+                        ->include(function($i) { $i
+                                ->includeCounter("Downloads")
+                                ->includeDocuments("company");
+                        })
+                        ->whereEquals("shipTo.country", "Brazil");
+
+                $this->assertEquals("from 'Orders' where shipTo.country = \$p0 include company,counters('Downloads')", $query->toString());
+
+                $queryResult = $query->toList();
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $session->load(Company::class, "companies/1-A", "companies/3-A");
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $order = $queryResult[0];
+                $this->assertEquals("orders/1-A", $order->getId());
+                $this->assertEquals(100, $session->countersFor($order)->get("Downloads"));
+
+                $order = $queryResult[1];
+                $this->assertEquals("orders/3-A", $order->getId());
+                $this->assertEquals(300, $session->countersFor($order)->get("Downloads"));
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $session->load(Company::class, "companies/2-A");
+                $this->assertEquals(2, $session->advanced()->getNumberOfRequests());
+
+                $this->assertEquals(200, $session->countersFor("orders/2-A")->get("Downloads"));
+                $this->assertEquals(3, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testRawQueryIncludeCounterWithParameter(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $this->storeOrdersWithCompanies($store);
+
+            $session = $store->openSession();
+            try {
+                $session->countersFor("orders/1-A")->increment("Downloads", 100);
+                $session->countersFor("orders/2-A")->increment("Downloads", 200);
+                $session->countersFor("orders/3-A")->increment("Downloads", 300);
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $orders = $session->advanced()
+                        ->rawQuery(Order::class, "from orders include counters(\$p0)")
+                        ->addParameter("p0", "Downloads")
+                        ->toList();
+                usort($orders, fn($a, $b) => strcmp($a->getId(), $b->getId()));
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                foreach (["orders/1-A" => 100, "orders/2-A" => 200, "orders/3-A" => 300] as $index => $expected) {
+                    $order = array_shift($orders);
+                    $this->assertEquals($index, $order->getId());
+                    $this->assertEquals($expected, $session->countersFor($order)->get("Downloads"));
+                }
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testRawQueryIncludeCounterWithArrayParameter(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $this->storeOrdersWithCompanies($store);
+
+            $session = $store->openSession();
+            try {
+                $session->countersFor("orders/1-A")->increment("Downloads", 100);
+                $session->countersFor("orders/2-A")->increment("Downloads", 200);
+                $session->countersFor("orders/3-A")->increment("Downloads", 300);
+                $session->countersFor("orders/1-A")->increment("Likes", 1000);
+                $session->countersFor("orders/2-A")->increment("Likes", 2000);
+                $session->countersFor("orders/3-A")->increment("Likes", 3000);
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $orders = $session->advanced()
+                        ->rawQuery(Order::class, "from orders include counters(\$p0)")
+                        ->addParameter("p0", ["Downloads", "Likes"])
+                        ->toList();
+                usort($orders, fn($a, $b) => strcmp($a->getId(), $b->getId()));
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                foreach (["orders/1-A" => 100, "orders/2-A" => 200, "orders/3-A" => 300] as $id => $downloads) {
+                    $order = array_shift($orders);
+                    $this->assertEquals($id, $order->getId());
+                    $dic = $session->countersFor($order)->get(["Downloads", "Likes"]);
+                    $this->assertEquals($downloads, $dic["Downloads"]);
+                    $this->assertEquals($downloads * 10, $dic["Likes"]);
+                }
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testRawQueryIncludeCounterOfLoadedDocument(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $this->storeOrdersWithEmployees($store);
+
+            $session = $store->openSession();
+            try {
+                $session->countersFor("employees/1-A")->increment("Downloads", 100);
+                $session->countersFor("employees/2-A")->increment("Downloads", 200);
+                $session->countersFor("employees/3-A")->increment("Downloads", 300);
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $session->advanced()
+                        ->rawQuery(Order::class, "from orders as o load o.employee as e include counters(e, 'Downloads')")
+                        ->toList();
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertEquals(100, $session->countersFor("employees/1-A")->get("Downloads"));
+                $this->assertEquals(200, $session->countersFor("employees/2-A")->get("Downloads"));
+                $this->assertEquals(300, $session->countersFor("employees/3-A")->get("Downloads"));
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testRawQueryIncludeAllCountersOfLoadedDocument(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $this->storeOrdersWithEmployees($store);
+
+            $session = $store->openSession();
+            try {
+                $session->countersFor("employees/1-A")->increment("Downloads", 100);
+                $session->countersFor("employees/2-A")->increment("Downloads", 200);
+                $session->countersFor("employees/3-A")->increment("Downloads", 300);
+                $session->countersFor("employees/1-A")->increment("Likes", 1000);
+                $session->countersFor("employees/2-A")->increment("Likes", 2000);
+                $session->countersFor("employees/3-A")->increment("Cats", 5);
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $session->advanced()
+                        ->rawQuery(Order::class, "from orders as o load o.employee as e include counters(e)")
+                        ->toList();
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $dic = $session->countersFor("employees/1-A")->getAll();
+                $this->assertCount(2, $dic);
+                $this->assertEquals(100, $dic["Downloads"]);
+                $this->assertEquals(1000, $dic["Likes"]);
+
+                $dic = $session->countersFor("employees/2-A")->getAll();
+                $this->assertCount(2, $dic);
+                $this->assertEquals(200, $dic["Downloads"]);
+                $this->assertEquals(2000, $dic["Likes"]);
+
+                $dic = $session->countersFor("employees/3-A")->getAll();
+                $this->assertCount(2, $dic);
+                $this->assertEquals(300, $dic["Downloads"]);
+                $this->assertEquals(5, $dic["Cats"]);
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testRawQueryIncludeCountersOfDocumentAndOfLoadedDocument(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $this->storeOrdersWithEmployees($store);
+            $this->incrementOrderLikesAndEmployeeDownloads($store);
+
+            $session = $store->openSession();
+            try {
+                $orders = $session->advanced()
+                        ->rawQuery(Order::class, "from orders as o load o.employee as e include counters(o, 'Likes'), counters(e, 'Downloads')")
+                        ->toList();
+                usort($orders, fn($a, $b) => strcmp($a->getId(), $b->getId()));
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                foreach ([1, 2, 3] as $index => $i) {
+                    $order = $orders[$index];
+                    $this->assertEquals("orders/$i-A", $order->getId());
+                    $this->assertEquals($i * 100, $session->countersFor($order)->get("Likes"));
+                    $this->assertEquals($i * 1000, $session->countersFor("employees/$i-A")->get("Downloads"));
+                }
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testSessionQueryIncludeCountersOfDocumentAndOfRelatedDocumentWhere(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                foreach ([1 => "1999-01-21", 2 => "2016-06-06", 3 => "1942-08-01"] as $i => $orderedAt) {
+                    $order = new Order();
+                    $order->setEmployee("employees/$i-A");
+                    $order->setOrderedAt(new DateTime($orderedAt));
+                    $session->store($order, "orders/$i-A");
+                }
+                $this->storeEmployees($session);
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $this->incrementOrderLikesAndEmployeeDownloads($store);
+
+            $session = $store->openSession();
+            try {
+                $query = $session->query(Order::class)
+                        ->include(function($i) { $i
+                                ->includeCounter("Likes")
+                                ->includeCounter("employee", "Downloads");
+                        })
+                        ->whereLessThan("orderedAt.Year", 2000);
+
+                $this->assertEquals("from 'Orders' where orderedAt.Year < \$p0 include counters('Likes'),counters(employee, 'Downloads')", $query->toString());
+
+                $orders = $query->toList();
+                usort($orders, fn($a, $b) => strcmp($a->getId(), $b->getId()));
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertCount(2, $orders);
+
+                $order = $orders[0];
+                $this->assertEquals("orders/1-A", $order->getId());
+                $this->assertEquals(100, $session->countersFor($order)->get("Likes"));
+                $this->assertEquals(1000, $session->countersFor($order->getEmployee())->get("Downloads"));
+
+                $order = $orders[1];
+                $this->assertEquals("orders/3-A", $order->getId());
+                $this->assertEquals(300, $session->countersFor($order)->get("Likes"));
+                $this->assertEquals(3000, $session->countersFor($order->getEmployee())->get("Downloads"));
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testSessionQueryIncludeCountersWithSelect(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $this->storeOrdersWithEmployees($store);
+            $this->incrementOrderLikesAndEmployeeDownloads($store);
+
+            $session = $store->openSession();
+            try {
+                $query = $session->query(Order::class)
+                        ->include(function($i) { $i
+                                ->includeCounter("Likes")
+                                ->includeCounter("employee", "Downloads");
+                        })
+                        ->selectFields(Order::class, "id", "employee");
+
+                $this->assertEquals("from 'Orders' select id() as id, employee include counters('Likes'),counters(employee, 'Downloads')", $query->toString());
+
+                $results = $query->toList();
+                usort($results, fn($a, $b) => strcmp($a->getId(), $b->getId()));
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertCount(3, $results);
+
+                foreach ([1, 2, 3] as $index => $i) {
+                    $order = $results[$index];
+                    $this->assertEquals("orders/$i-A", $order->getId());
+                    $this->assertEquals($i * 100, $session->countersFor($order->getId())->get("Likes"));
+                    $this->assertEquals($i * 1000, $session->countersFor($order->getEmployee())->get("Downloads"));
+                }
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testSessionQueryIncludeDocumentAndCountersOfDocumentAndOfRelatedDocument(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $this->storeOrdersWithEmployees($store);
+            $this->incrementOrderLikesAndEmployeeDownloads($store);
+
+            $session = $store->openSession();
+            try {
+                $query = $session->query(Order::class)
+                        ->include(function($i) { $i
+                                ->includeDocuments("employee")
+                                ->includeCounter("Likes")
+                                ->includeCounter("employee", "Downloads");
+                        });
+
+                $this->assertEquals("from 'Orders' include employee,counters('Likes'),counters(employee, 'Downloads')", $query->toString());
+
+                $orders = $query->toList();
+                usort($orders, fn($a, $b) => strcmp($a->getId(), $b->getId()));
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $employees = $session->load(Employee::class, "employees/1-A", "employees/2-A", "employees/3-A");
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                foreach ([1, 2, 3] as $index => $i) {
+                    $order = $orders[$index];
+                    $this->assertEquals("orders/$i-A", $order->getId());
+                    $this->assertEquals($i * 100, $session->countersFor($order)->get("Likes"));
+                }
+
+                foreach ([1, 2, 3] as $i) {
+                    $employee = $employees["employees/$i-A"];
+                    $this->assertEquals($i * 1000, $session->countersFor($employee)->get("Downloads"));
+                }
+
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    private function storeOrdersWithCompanies(DocumentStoreInterface $store): void
+    {
+        $session = $store->openSession();
+        try {
+            foreach ([1, 2, 3] as $i) {
+                $order = new Order();
+                $order->setCompany("companies/$i-A");
+                $session->store($order, "orders/$i-A");
+            }
+            $session->saveChanges();
+        } finally {
+            $session->close();
+        }
+    }
+
+    private function storeOrdersWithEmployees(DocumentStoreInterface $store): void
+    {
+        $session = $store->openSession();
+        try {
+            foreach ([1, 2, 3] as $i) {
+                $order = new Order();
+                $order->setEmployee("employees/$i-A");
+                $session->store($order, "orders/$i-A");
+            }
+            $this->storeEmployees($session);
+            $session->saveChanges();
+        } finally {
+            $session->close();
+        }
+    }
+
+    private function storeEmployees(DocumentSessionInterface $session): void
+    {
+        foreach ([1 => "Aviv", 2 => "Jerry", 3 => "Bob"] as $i => $firstName) {
+            $employee = new Employee();
+            $employee->setFirstName($firstName);
+            $session->store($employee, "employees/$i-A");
+        }
+    }
+
+    private function incrementOrderLikesAndEmployeeDownloads(DocumentStoreInterface $store): void
+    {
+        $session = $store->openSession();
+        try {
+            foreach ([1, 2, 3] as $i) {
+                $session->countersFor("orders/$i-A")->increment("Likes", $i * 100);
+                $session->countersFor("employees/$i-A")->increment("Downloads", $i * 1000);
+            }
+            $session->saveChanges();
+        } finally {
+            $session->close();
+        }
+    }
 }

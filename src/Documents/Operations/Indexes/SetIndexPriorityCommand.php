@@ -6,17 +6,21 @@ use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Http\HttpRequest;
 use RavenDB\Http\HttpRequestInterface;
+use RavenDB\Http\RaftCommandInterface;
 use RavenDB\Http\ServerNode;
 use RavenDB\Http\VoidRavenCommand;
 use RavenDB\Utils\RaftIdGenerator;
 
-class SetIndexPriorityCommand extends VoidRavenCommand
+class SetIndexPriorityCommand extends VoidRavenCommand implements RaftCommandInterface
 {
+    private string $raftUniqueRequestId;
     private array $parameters = [];
 
     public function __construct(?DocumentConventions $conventions, ?IndexPriorityParameters $parameters)
     {
         parent::__construct();
+
+        $this->raftUniqueRequestId = RaftIdGenerator::newId();
 
         if ($conventions == null) {
             throw new IllegalArgumentException("Conventions cannot be null");
@@ -45,8 +49,8 @@ class SetIndexPriorityCommand extends VoidRavenCommand
         return new HttpRequest($this->createUrl($serverNode), HttpRequest::POST, $options);
     }
 
-    public function getRaftUniquesRequestId(): string
+    public function getRaftUniqueRequestId(): string
     {
-        return RaftIdGenerator::newId();
+        return $this->raftUniqueRequestId;
     }
 }

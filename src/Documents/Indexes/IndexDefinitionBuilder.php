@@ -3,15 +3,27 @@
 namespace RavenDB\Documents\Indexes;
 
 use RavenDB\Documents\Conventions\DocumentConventions;
+use RavenDB\Documents\DataArchival\ArchivedDataProcessingBehavior;
 use RavenDB\Exceptions\IllegalStateException;
 
 class IndexDefinitionBuilder extends AbstractIndexDefinitionBuilder
 {
     private ?string $map = null;
+    private ?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior = null;
 
     public function __construct(?string $indexName = null)
     {
         parent::__construct($indexName);
+    }
+
+    public function getArchivedDataProcessingBehavior(): ?ArchivedDataProcessingBehavior
+    {
+        return $this->archivedDataProcessingBehavior;
+    }
+
+    public function setArchivedDataProcessingBehavior(?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior): void
+    {
+        $this->archivedDataProcessingBehavior = $archivedDataProcessingBehavior;
     }
 
     public function getMap(): ?string
@@ -35,7 +47,9 @@ class IndexDefinitionBuilder extends AbstractIndexDefinitionBuilder
             throw new IllegalStateException("Map is required to generate an index, you cannot create an index without a valid Map property (in index " . $this->indexName . ").");
         }
 
-        return parent::toIndexDefinition($conventions, $validateMap);
+        $definition = parent::toIndexDefinition($conventions, $validateMap);
+        $definition->setArchivedDataProcessingBehavior($this->archivedDataProcessingBehavior);
+        return $definition;
     }
 
     protected function addToIndexDefinition(IndexDefinition $indexDefinition, ?DocumentConventions $conventions): void

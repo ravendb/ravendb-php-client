@@ -11,9 +11,12 @@ use RavenDB\Http\HttpRequest;
 use RavenDB\Http\HttpRequestInterface;
 use RavenDB\Http\RavenCommand;
 use RavenDB\Http\ServerNode;
+use RavenDB\Type\Duration;
 
 class QueryCommand extends RavenCommand
 {
+    private const ADDITIONAL_TIME_TO_ADD_TO_TIMEOUT_IN_MILLIS = 10000;
+
     private ?InMemoryDocumentSessionOperations $session;
     private IndexQuery $indexQuery;
     private bool $metadataOnly;
@@ -32,6 +35,11 @@ class QueryCommand extends RavenCommand
         $this->indexQuery = $indexQuery;
         $this->metadataOnly = $metadataOnly;
         $this->indexEntriesOnly = $indexEntriesOnly;
+
+        $waitTimeout = $indexQuery->getWaitForNonStaleResultsTimeout();
+        if ($waitTimeout != null) {
+            $this->timeout = Duration::ofMillis($waitTimeout->toMillis() + self::ADDITIONAL_TIME_TO_ADD_TO_TIMEOUT_IN_MILLIS);
+        }
     }
 
     public function createUrl(ServerNode $serverNode): string
@@ -81,7 +89,7 @@ class QueryCommand extends RavenCommand
     public function setResponse(?string $response, bool $fromCache): void
     {
         if (empty($response)) {
-            $result = null;
+            $this->result = null;
             return;
         }
 

@@ -4,12 +4,13 @@ namespace RavenDB\Documents\Operations;
 
 use RavenDB\Http\ServerNode;
 use RavenDB\Http\HttpRequest;
+use RavenDB\Http\RaftCommandInterface;
 use RavenDB\Http\RavenCommand;
 use RavenDB\Utils\RaftIdGenerator;
 use RavenDB\Http\HttpRequestInterface;
 use RavenDB\Exceptions\IllegalArgumentException;
 
-class ToggleDatabaseStateCommand extends RavenCommand
+class ToggleDatabaseStateCommand extends RavenCommand implements RaftCommandInterface
 {
     private bool $disable = false;
     private ToggleDatabasesStateParameters $parameters;

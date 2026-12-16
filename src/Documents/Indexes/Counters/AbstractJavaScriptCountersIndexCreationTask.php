@@ -116,6 +116,7 @@ class AbstractJavaScriptCountersIndexCreationTask extends AbstractIndexCreationT
         $this->definition->setPriority($this->priority);
         $this->definition->setState($this->state);
         $this->definition->setDeploymentMode($this->deploymentMode);
+        $this->definition->setCompoundFields($this->compoundFieldsStrings);
         return $this->definition;
     }
 }

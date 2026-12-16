@@ -1635,4 +1635,43 @@ class SessionCountersTest extends RemoteTestBase
             $store->close();
         }
     }
+
+    public function testIncrementCounterAndModifyDocInOneSession(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                $user = new User();
+                $user->setName("Aviv");
+                $session->store($user, "users/1-A");
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $user = $session->load(User::class, "users/1-A");
+                $session->countersFor($user)->increment("likes", 100);
+                $user->setName($user->getName() . "2");
+
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $user = $session->load(User::class, "users/1-A");
+                $this->assertEquals("Aviv2", $user->getName());
+
+                $this->assertEquals(100, $session->countersFor($user)->get("likes"));
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
 }

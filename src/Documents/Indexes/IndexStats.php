@@ -4,7 +4,9 @@ namespace RavenDB\Documents\Indexes;
 
 use DateTimeInterface;
 
+use RavenDB\Documents\DataArchival\ArchivedDataProcessingBehavior;
 use RavenDB\Http\ResultInterface;
+use RavenDB\Type\StringSet;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class IndexStats implements ResultInterface
@@ -75,7 +77,7 @@ class IndexStats implements ResultInterface
     #[SerializedName("LastIndexingTime")]
     private ?DateTimeInterface $lastIndexingTime = null;
 
-    #[SerializedName("Stale")]
+    #[SerializedName("IsStale")]
     private bool $stale = false;
 
     #[SerializedName("LockMode")]
@@ -86,6 +88,15 @@ class IndexStats implements ResultInterface
 
     #[SerializedName("SearchEngineType")]
     private ?SearchEngineType $searchEngineType = null;
+
+    #[SerializedName("ArchivedDataProcessingBehavior")]
+    private ?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior = null;
+
+    #[SerializedName("ReferencedCollections")]
+    private ?StringSet $referencedCollections = null;
+
+    #[SerializedName("Memory")]
+    private ?MemoryStats $memory = null;
 
     #[SerializedName("Status")]
     private ?IndexRunningStatus $status = null;
@@ -360,6 +371,49 @@ class IndexStats implements ResultInterface
     public function setSearchEngineType(?SearchEngineType $searchEngineType): void
     {
         $this->searchEngineType = $searchEngineType;
+    }
+
+    public function getArchivedDataProcessingBehavior(): ?ArchivedDataProcessingBehavior
+    {
+        return $this->archivedDataProcessingBehavior;
+    }
+
+    public function setArchivedDataProcessingBehavior(?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior): void
+    {
+        $this->archivedDataProcessingBehavior = $archivedDataProcessingBehavior;
+    }
+
+    public function getReferencedCollections(): ?StringSet
+    {
+        return $this->referencedCollections;
+    }
+
+    public function setReferencedCollections(?StringSet $referencedCollections): void
+    {
+        $this->referencedCollections = $referencedCollections;
+    }
+
+    public function getMemory(): ?MemoryStats
+    {
+        return $this->memory;
+    }
+
+    public function setMemory(?MemoryStats $memory): void
+    {
+        $this->memory = $memory;
+    }
+
+    public function isInvalidIndex(): bool
+    {
+        return IndexFailureInformation::checkIndexInvalid(
+            $this->mapAttempts ?? 0,
+            $this->mapErrors ?? 0,
+            $this->mapReferenceAttempts,
+            $this->mapReferenceErrors,
+            $this->reduceAttempts,
+            $this->reduceErrors,
+            $this->stale
+        );
     }
 
     public function getStatus(): ?IndexRunningStatus

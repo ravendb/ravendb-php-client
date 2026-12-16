@@ -44,6 +44,7 @@ class SetIndexesPriorityOperation implements VoidMaintenanceOperationInterface
             }
 
             $this->parameters = $parameters[0];
+            return;
         }
 
         throw new IllegalArgumentException('Class instantiated with illegal arguments.');

@@ -5,6 +5,7 @@ namespace RavenDB\Documents\Operations\CompareExchange;
 use RavenDB\Utils\UrlUtils;
 use RavenDB\Http\ServerNode;
 use RavenDB\Http\HttpRequest;
+use RavenDB\Http\RaftCommandInterface;
 use RavenDB\Http\RavenCommand;
 use RavenDB\Utils\StringUtils;
 use RavenDB\Utils\RaftIdGenerator;
@@ -12,7 +13,7 @@ use RavenDB\Http\HttpRequestInterface;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Documents\Conventions\DocumentConventions;
 
-class RemoveCompareExchangeCommand extends RavenCommand
+class RemoveCompareExchangeCommand extends RavenCommand implements RaftCommandInterface
 {
     private ?string $className = null;
     private ?string $key = null;

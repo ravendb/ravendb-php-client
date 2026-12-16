@@ -34,12 +34,16 @@ class PatchByQueryCommand extends RavenCommand
     public function createUrl(ServerNode $serverNode): string
     {
         $path = $serverNode->getUrl() . "/databases/" . $serverNode->getDatabase() . "/queries?allowStale="
-                    . $this->options->isAllowStale();
+                    . ($this->options->isAllowStale() ? 'true' : 'false');
             if ($this->options->getMaxOpsPerSecond() != null) {
                 $path .= "&maxOpsPerSec=" . $this->options->getMaxOpsPerSecond();
             }
 
-            $path .= "&details=" . $this->options->isRetrieveDetails();
+            $path .= "&details=" . ($this->options->isRetrieveDetails() ? 'true' : 'false');
+
+            if ($this->options->isIgnoreMaxStepsForScript()) {
+                $path .= "&ignoreMaxStepsForScript=true";
+            }
 
             if ($this->options->getStaleTimeout() != null) {
                 $path .= "&staleTimeout=" . TimeUtils::durationToTimeSpan($this->options->getStaleTimeout());

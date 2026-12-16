@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Operations\Indexes;
 
+use RavenDB\Documents\Indexes\IndexResetMode;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Http\HttpRequest;
 use RavenDB\Http\HttpRequestInterface;
@@ -12,8 +13,9 @@ use RavenDB\Utils\UrlUtils;
 class ResetIndexCommand extends VoidRavenCommand
 {
     private ?string $indexName = null;
+    private ?IndexResetMode $indexResetMode = null;
 
-    public function __construct(?string $indexName = null)
+    public function __construct(?string $indexName = null, ?IndexResetMode $indexResetMode = null)
     {
         parent::__construct();
 
@@ -21,11 +23,18 @@ class ResetIndexCommand extends VoidRavenCommand
             throw new IllegalArgumentException("Index name cannot be null");
         }
         $this->indexName = $indexName;
+        $this->indexResetMode = $indexResetMode;
     }
 
     public function createUrl(ServerNode $serverNode): string
     {
-        return $serverNode->getUrl() . "/databases/" . $serverNode->getDatabase() . "/indexes?name=" . UrlUtils::escapeDataString($this->indexName);
+        $url = $serverNode->getUrl() . "/databases/" . $serverNode->getDatabase() . "/indexes?name=" . UrlUtils::escapeDataString($this->indexName);
+
+        if ($this->indexResetMode != null) {
+            $url .= "&mode=" . $this->indexResetMode->getValue();
+        }
+
+        return $url;
     }
 
     public function createRequest(ServerNode $serverNode): HttpRequestInterface

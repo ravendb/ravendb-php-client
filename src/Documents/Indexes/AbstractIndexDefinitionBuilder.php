@@ -34,6 +34,7 @@ abstract class AbstractIndexDefinitionBuilder
     private ?AdditionalSourcesArray $additionalSources = null;
     private ?AdditionalAssemblySet $additionalAssemblies = null;
     private ?IndexConfiguration $configuration = null;
+    private ?array $compoundFieldsStrings = null;
 
     protected function __construct(?string $indexName = null)
     {
@@ -63,6 +64,7 @@ abstract class AbstractIndexDefinitionBuilder
             $indexDefinition->setOutputReduceToCollection($this->outputReduceToCollection);
             $indexDefinition->setPatternForOutputReduceToCollectionReferences($this->patternForOutputReduceToCollectionReferences);
             $indexDefinition->setPatternReferencesCollectionName($this->patternReferencesCollectionName);
+            $indexDefinition->setCompoundFields($this->compoundFieldsStrings);
 
             $suggestions = new ArrayObject();
             foreach ($this->suggestionsOptions as $suggestionsOption) {
@@ -302,5 +304,15 @@ abstract class AbstractIndexDefinitionBuilder
     public function setConfiguration(?IndexConfiguration $configuration): void
     {
         $this->configuration = $configuration;
+    }
+
+    public function getCompoundFieldsStrings(): ?array
+    {
+        return $this->compoundFieldsStrings;
+    }
+
+    public function setCompoundFieldsStrings(?array $compoundFieldsStrings): void
+    {
+        $this->compoundFieldsStrings = $compoundFieldsStrings;
     }
 }

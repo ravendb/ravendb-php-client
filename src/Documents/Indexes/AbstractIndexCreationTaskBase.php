@@ -4,6 +4,7 @@ namespace RavenDB\Documents\Indexes;
 
 use RavenDB\Constants\ConfigurationIndexes;
 use RavenDB\Documents\Conventions\DocumentConventions;
+use RavenDB\Documents\DataArchival\ArchivedDataProcessingBehavior;
 use RavenDB\Documents\DocumentStoreBase;
 use RavenDB\Documents\DocumentStoreInterface;
 use RavenDB\Documents\Operations\Indexes\PutIndexesOperation;
@@ -25,6 +26,8 @@ abstract class AbstractIndexCreationTaskBase extends AbstractCommonApiForIndexes
     protected ?IndexDeploymentMode $deploymentMode = null;
     protected ?SearchEngineType $searchEngineType = null;
     protected ?IndexState $state = null;
+    protected ?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior = null;
+    protected ?array $compoundFieldsStrings = null;
 
     /**
      * Gets the conventions that should be used when index definition is created.
@@ -94,6 +97,40 @@ abstract class AbstractIndexCreationTaskBase extends AbstractCommonApiForIndexes
         $this->state = $state;
     }
 
+    public function getArchivedDataProcessingBehavior(): ?ArchivedDataProcessingBehavior
+    {
+        return $this->archivedDataProcessingBehavior;
+    }
+
+    public function setArchivedDataProcessingBehavior(?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior): void
+    {
+        $this->archivedDataProcessingBehavior = $archivedDataProcessingBehavior;
+    }
+
+    public function getCompoundFieldsStrings(): ?array
+    {
+        return $this->compoundFieldsStrings;
+    }
+
+    public function setCompoundFieldsStrings(?array $compoundFieldsStrings): void
+    {
+        $this->compoundFieldsStrings = $compoundFieldsStrings;
+    }
+
+    protected function compoundField(string $firstField, string $secondField): void
+    {
+        $this->compoundFieldsStrings[] = [$firstField, $secondField];
+    }
+
+    public function getConfiguration(): IndexConfiguration
+    {
+        $configuration = parent::getConfiguration();
+        if ($this->searchEngineType != null) {
+            $configuration[ConfigurationIndexes::INDEXING_STATIC_SEARCH_ENGINE_TYPE] = SharpEnum::value($this->searchEngineType);
+        }
+        return $configuration;
+    }
+
     /**
      * Executes the index creation against the specified document database using the specified conventions
      * @param ?DocumentStoreInterface $store target document store
@@ -122,12 +159,12 @@ abstract class AbstractIndexCreationTaskBase extends AbstractCommonApiForIndexes
                 $indexDefinition->setState($this->state);
             }
 
-            if ($this->deploymentMode != null) {
-                $indexDefinition->setDeploymentMode($this->deploymentMode);
+            if ($this->archivedDataProcessingBehavior != null) {
+                $indexDefinition->setArchivedDataProcessingBehavior($this->archivedDataProcessingBehavior);
             }
 
-            if ($this->searchEngineType != null) {
-                $indexDefinition->getConfiguration()[ConfigurationIndexes::INDEXING_STATIC_SEARCH_ENGINE_TYPE] = SharpEnum::value($this->searchEngineType);
+            if ($this->deploymentMode != null) {
+                $indexDefinition->setDeploymentMode($this->deploymentMode);
             }
 
             $store->maintenance()
