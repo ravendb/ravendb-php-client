@@ -50,6 +50,21 @@ class TimeSeriesConfigurationTest extends RemoteTestBase
         $this->assertEquals(0, $timeValue->getValue());
     }
 
+    public function testAddValueNameIgnoresCase(): void
+    {
+        $config = new TimeSeriesConfiguration();
+
+        $config->addValueName("Users", "HeartRate", ["BPM"]);
+        $this->assertFalse($config->tryAddValueName("users", "heartrate", ["Other"]));
+        $this->assertTrue($config->tryAddValueName("Users", "Pressure", ["Sys", "Dia"]));
+
+        $config->addValueName("USERS", "HEARTRATE", ["Pulse"]);
+
+        $this->assertEquals(["Pulse"], $config->getNames("users", "heartRate"));
+        $this->assertEquals(["Sys", "Dia"], $config->getNames("Users", "pressure"));
+        $this->assertCount(2, $config->getNamedValues()["Users"]);
+    }
+
     public function testCanConfigureTimeSeries(): void
     {
         TestRunGuard::disableTestIfLicenseNotAvailable($this);

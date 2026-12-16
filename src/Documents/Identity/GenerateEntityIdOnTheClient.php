@@ -98,7 +98,7 @@ class GenerateEntityIdOnTheClient
             $id = call_user_func($this->generateId, $entity);
         }
 
-        if ($id != null && StringUtils::startsWith("/", $id)) {
+        if ($id != null && StringUtils::startsWith($id, "/")) {
             throw new IllegalStateException(
                 "Cannot use value '" . $id . "' as a document id because it begins with a '/'"
             );

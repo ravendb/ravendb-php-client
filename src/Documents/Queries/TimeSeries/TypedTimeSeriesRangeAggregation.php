@@ -30,6 +30,14 @@ class TypedTimeSeriesRangeAggregation
     /** @var T */
     private mixed $count = null;
 
+    private ?array $percentile = null;
+
+    private ?array $slope = null;
+
+    private ?array $standardDeviation = null;
+
+    private mixed $key = null;
+
     private ?DateTime $to = null;
 
     private ?DateTime $from = null;
@@ -122,5 +130,45 @@ class TypedTimeSeriesRangeAggregation
     public function setFrom(?DateTime $from): void
     {
         $this->from = $from;
+    }
+
+    public function getPercentile(): ?array
+    {
+        return $this->percentile;
+    }
+
+    public function setPercentile(?array $percentile): void
+    {
+        $this->percentile = $percentile;
+    }
+
+    public function getSlope(): ?array
+    {
+        return $this->slope;
+    }
+
+    public function setSlope(?array $slope): void
+    {
+        $this->slope = $slope;
+    }
+
+    public function getStandardDeviation(): ?array
+    {
+        return $this->standardDeviation;
+    }
+
+    public function setStandardDeviation(?array $standardDeviation): void
+    {
+        $this->standardDeviation = $standardDeviation;
+    }
+
+    public function getKey(): mixed
+    {
+        return $this->key;
+    }
+
+    public function setKey(mixed $key): void
+    {
+        $this->key = $key;
     }
 }

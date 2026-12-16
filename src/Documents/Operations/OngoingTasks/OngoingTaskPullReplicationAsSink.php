@@ -38,6 +38,12 @@ class OngoingTaskPullReplicationAsSink extends OngoingTask
     #[SerializedName("AllowedSinkToHubPaths")]
     private ?StringArray $allowedSinkToHubPaths = null;
 
+    #[SerializedName("HubCursor")]
+    private ?string $hubCursor = null;
+
+    #[SerializedName("SinkCursor")]
+    private ?string $sinkCursor = null;
+
     public function __construct()
     {
         $this->setTaskType(OngoingTaskType::pullReplicationAsSink());
@@ -141,5 +147,25 @@ class OngoingTaskPullReplicationAsSink extends OngoingTask
     public function setAllowedSinkToHubPaths(?StringArray $allowedSinkToHubPaths): void
     {
         $this->allowedSinkToHubPaths = $allowedSinkToHubPaths;
+    }
+
+    public function getHubCursor(): ?string
+    {
+        return $this->hubCursor;
+    }
+
+    public function setHubCursor(?string $hubCursor): void
+    {
+        $this->hubCursor = $hubCursor;
+    }
+
+    public function getSinkCursor(): ?string
+    {
+        return $this->sinkCursor;
+    }
+
+    public function setSinkCursor(?string $sinkCursor): void
+    {
+        $this->sinkCursor = $sinkCursor;
     }
 }

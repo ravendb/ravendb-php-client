@@ -3,13 +3,19 @@
 namespace RavenDB\Documents\Operations;
 
 use RavenDB\Documents\Operations\OngoingTasks\OngoingTask;
+use RavenDB\Documents\Operations\OngoingTasks\EmbeddingsGeneration;
+use RavenDB\Documents\Operations\OngoingTasks\GenAi;
 use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskBackup;
+use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskCdcSink;
 use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskElasticSearchEtlDetails;
 use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskOlapEtlDetails;
+use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskPullReplicationAsHub;
 use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskPullReplicationAsSink;
 use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskQueueEtlDetails;
 use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskRavenEtlDetails;
+use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskQueueSink;
 use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskReplication;
+use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskSnowflakeEtlDetails;
 use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskSqlEtlDetails;
 use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskSubscription;
 use RavenDB\Documents\Operations\OngoingTasks\OngoingTaskType;
@@ -32,7 +38,7 @@ class GetOngoingTaskInfoCommand extends RavenCommand
     {
         parent::__construct(OngoingTask::class);
 
-        if (empty($taskNameOrTaskId)) {
+        if ($taskNameOrTaskId === null || (is_string($taskNameOrTaskId) && trim($taskNameOrTaskId) === '')) {
             throw new IllegalArgumentException('Value cannot be empty');
         }
 
@@ -48,7 +54,7 @@ class GetOngoingTaskInfoCommand extends RavenCommand
 
     public function createUrl(ServerNode $serverNode): string
     {
-        if ($this->taskName != null) {
+        if ($this->taskName !== null) {
             return $serverNode->getUrl() . "/databases/" . $serverNode->getDatabase() . "/task?taskName=" . UrlUtils::escapeDataString($this->taskName) . "&type=" . SharpEnum::value($this->type);
         }
 
@@ -91,6 +97,24 @@ class GetOngoingTaskInfoCommand extends RavenCommand
                         break;
                     case OngoingTaskType::PULL_REPLICATION_AS_SINK:
                         $this->result = $this->getMapper()->deserialize($response, OngoingTaskPullReplicationAsSink::class, 'json');
+                        break;
+                    case OngoingTaskType::PULL_REPLICATION_AS_HUB:
+                        $this->result = $this->getMapper()->deserialize($response, OngoingTaskPullReplicationAsHub::class, 'json');
+                        break;
+                    case OngoingTaskType::SNOWFLAKE_ETL:
+                        $this->result = $this->getMapper()->deserialize($response, OngoingTaskSnowflakeEtlDetails::class, 'json');
+                        break;
+                    case OngoingTaskType::QUEUE_SINK:
+                        $this->result = $this->getMapper()->deserialize($response, OngoingTaskQueueSink::class, 'json');
+                        break;
+                    case OngoingTaskType::CDC_SINK:
+                        $this->result = $this->getMapper()->deserialize($response, OngoingTaskCdcSink::class, 'json');
+                        break;
+                    case OngoingTaskType::EMBEDDINGS_GENERATION:
+                        $this->result = $this->getMapper()->deserialize($response, EmbeddingsGeneration::class, 'json');
+                        break;
+                    case OngoingTaskType::GEN_AI:
+                        $this->result = $this->getMapper()->deserialize($response, GenAi::class, 'json');
                         break;
                     default:
                         throw new IllegalStateException();

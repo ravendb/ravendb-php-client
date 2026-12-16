@@ -23,14 +23,14 @@ class GetOngoingTaskInfoOperation implements MaintenanceOperationInterface
         }
         $this->type = $type;
 
-        if ($type->isPullReplicationAsHub()) {
+        if ($this->taskName === null && $type->isPullReplicationAsHub()) {
             throw new IllegalArgumentException($type->getValue() . " type is not supported. Please use GetPullReplicationTasksInfoOperation instead.");
         }
     }
 
     public function getCommand(DocumentConventions $conventions): RavenCommand
     {
-        if ($this->taskName != null) {
+        if ($this->taskName !== null) {
             return new GetOngoingTaskInfoCommand($this->taskName, $this->type);
         }
 

@@ -92,7 +92,7 @@ class HttpClient implements HttpClientInterface
         }
 
         $body = $options['body'] ?? null;
-        if ($this->requestCompression === null || !is_string($body) || $body === '') {
+        if ($this->requestCompression === null || !is_string($body) || $body === '' || isset($options['headers']['Content-Encoding'])) {
             return;
         }
 

@@ -1137,11 +1137,11 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
      * @param string $field
      * @param OrderingType|string|null $sorterNameOrOrdering
      */
-    public function _orderBy(string $field, OrderingType|string|null $sorterNameOrOrdering = null): void
+    public function _orderBy(string $field, OrderingType|string|null $sorterNameOrOrdering = null, ?NullsOrdering $nulls = null): void
     {
         $this->assertNoRawQuery();
         $f = $this->ensureValidFieldName($field, false);
-        $this->orderByTokens->append(OrderByToken::createAscending($f, $sorterNameOrOrdering ?? OrderingType::string()));
+        $this->orderByTokens->append(OrderByToken::createAscending($f, $sorterNameOrOrdering ?? OrderingType::string(), $nulls));
     }
 
     /**
@@ -1151,11 +1151,11 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
      * @param string $field Field to use
      * @param string|OrderingType|null $sorterNameOrOrdering Sorter to use
      */
-    public function _orderByDescending(string $field, OrderingType|string|null $sorterNameOrOrdering = null): void
+    public function _orderByDescending(string $field, OrderingType|string|null $sorterNameOrOrdering = null, ?NullsOrdering $nulls = null): void
     {
         $this->assertNoRawQuery();
         $f = $this->ensureValidFieldName($field, false);
-        $this->orderByTokens->append(OrderByToken::createDescending($f, $sorterNameOrOrdering ?? OrderingType::string()));
+        $this->orderByTokens->append(OrderByToken::createDescending($f, $sorterNameOrOrdering ?? OrderingType::string(), $nulls));
     }
 
     public function _orderByScore(): void
@@ -1279,6 +1279,7 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         $this->buildOrderBy($queryText);
 
         $this->buildLoad($queryText);
+        $this->buildFilter($queryText);
         $this->buildSelect($queryText);
         $this->buildInclude($queryText);
 
@@ -1590,7 +1591,7 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
 
     private function buildFilter(StringBuilder $writer): void
     {
-        if ($this->filterTokes->isEmpty()) {
+        if ($this->filterTokens->isEmpty()) {
             return;
         }
 
@@ -2117,66 +2118,66 @@ abstract class AbstractDocumentQuery implements AbstractDocumentQueryInterface
         $tokens->append($criteria->toQueryToken($fieldName, Closure::fromCallable([$this, 'addQueryParameter'])));
     }
 
-    public function _orderByDistanceDSFFromPoint(?DynamicSpatialField $field, float $latitude, float $longitude): void
+    public function _orderByDistanceDSFFromPoint(?DynamicSpatialField $field, float $latitude, float $longitude, ?NullsOrdering $nulls = null): void
     {
         if ($field == null) {
             throw new IllegalArgumentException("Field cannot be null");
         }
         $this->assertIsDynamicQuery($field, "orderByDistance");
 
-        $this->_orderByDistanceFromPoint("'" . $field->toField(Closure::fromCallable([$this, 'ensureValidFieldName'])) . "'", $latitude, $longitude, $field->getRoundFactor() ?? 0);
+        $this->_orderByDistanceFromPoint($field->toField(Closure::fromCallable([$this, 'ensureValidFieldName'])), $latitude, $longitude, $field->getRoundFactor() ?? 0, $nulls);
     }
 
-    public function _orderByDistanceFromPoint(?string $fieldName, float $latitude, float $longitude, float $roundFactor = 0): void
+    public function _orderByDistanceFromPoint(?string $fieldName, float $latitude, float $longitude, float $roundFactor = 0, ?NullsOrdering $nulls = null): void
     {
         $roundFactorParameterName = $roundFactor == 0 ? null : $this->addQueryParameter($roundFactor);
-        $this->orderByTokens->append(OrderByToken::createDistanceAscendingFromPoint($fieldName, $this->addQueryParameter($latitude), $this->addQueryParameter($longitude), $roundFactorParameterName));
+        $this->orderByTokens->append(OrderByToken::createDistanceAscendingFromPoint($fieldName, $this->addQueryParameter($latitude), $this->addQueryParameter($longitude), $roundFactorParameterName, $nulls));
     }
 
-    public function _orderByDistanceDSFFromWkt(?DynamicSpatialField $field, string $shapeWkt): void
+    public function _orderByDistanceDSFFromWkt(?DynamicSpatialField $field, string $shapeWkt, ?NullsOrdering $nulls = null): void
     {
         if ($field == null) {
             throw new IllegalArgumentException("Field cannot be null");
         }
         $this->assertIsDynamicQuery($field, "orderByDistance");
 
-        $this->_orderByDistanceFromWkt("'" . $field->toField(Closure::fromCallable([$this, 'ensureValidFieldName'])) . "'", $shapeWkt, $field->getRoundFactor() ?? 0);
+        $this->_orderByDistanceFromWkt($field->toField(Closure::fromCallable([$this, 'ensureValidFieldName'])), $shapeWkt, $field->getRoundFactor() ?? 0, $nulls);
     }
 
-    public function _orderByDistanceFromWkt(string $fieldName, string $shapeWkt, float $roundFactor = 0): void
+    public function _orderByDistanceFromWkt(string $fieldName, string $shapeWkt, float $roundFactor = 0, ?NullsOrdering $nulls = null): void
     {
         $roundFactorParameterName = $roundFactor == 0 ? null : $this->addQueryParameter($roundFactor);
-        $this->orderByTokens->append(OrderByToken::createDistanceAscendingFromWkt($fieldName, $this->addQueryParameter($shapeWkt), $roundFactorParameterName));
+        $this->orderByTokens->append(OrderByToken::createDistanceAscendingFromWkt($fieldName, $this->addQueryParameter($shapeWkt), $roundFactorParameterName, $nulls));
     }
 
-    public function _orderByDistanceDescendingDSFFromPoint(?DynamicSpatialField $field, float $latitude, float $longitude): void
+    public function _orderByDistanceDescendingDSFFromPoint(?DynamicSpatialField $field, float $latitude, float $longitude, ?NullsOrdering $nulls = null): void
     {
         if ($field == null) {
             throw new IllegalArgumentException("Field cannot be null");
         }
         $this->assertIsDynamicQuery($field, "orderByDistanceDescending");
-        $this->_orderByDistanceDescendingFromPoint("'" . $field->toField(Closure::fromCallable([$this, 'ensureValidFieldName'])) . "'", $latitude, $longitude, $field->getRoundFactor() ?? 0);
+        $this->_orderByDistanceDescendingFromPoint($field->toField(Closure::fromCallable([$this, 'ensureValidFieldName'])), $latitude, $longitude, $field->getRoundFactor() ?? 0, $nulls);
     }
 
-    public function _orderByDistanceDescendingFromPoint(string $fieldName, float $latitude, float $longitude, float $roundFactor = 0): void
+    public function _orderByDistanceDescendingFromPoint(string $fieldName, float $latitude, float $longitude, float $roundFactor = 0, ?NullsOrdering $nulls = null): void
     {
         $roundFactorParameterName = $roundFactor == 0 ? null : $this->addQueryParameter($roundFactor);
-        $this->orderByTokens->append(OrderByToken::createDistanceDescendingFromPoint($fieldName, $this->addQueryParameter($latitude), $this->addQueryParameter($longitude), $roundFactorParameterName));
+        $this->orderByTokens->append(OrderByToken::createDistanceDescendingFromPoint($fieldName, $this->addQueryParameter($latitude), $this->addQueryParameter($longitude), $roundFactorParameterName, $nulls));
     }
 
-    public function _orderByDistanceDescendingDSFFromWkt(?DynamicSpatialField $field, string $shapeWkt): void
+    public function _orderByDistanceDescendingDSFFromWkt(?DynamicSpatialField $field, string $shapeWkt, ?NullsOrdering $nulls = null): void
     {
         if ($field == null) {
             throw new IllegalArgumentException("Field cannot be null");
         }
         $this->assertIsDynamicQuery($field, "orderByDistanceDescending");
-        $this->_orderByDistanceDescendingFromWkt("'" . $field->toField(Closure::fromCallable([$this, 'ensureValidFieldName'])) . "'", $shapeWkt, $field->getRoundFactor() ?? 0);
+        $this->_orderByDistanceDescendingFromWkt($field->toField(Closure::fromCallable([$this, 'ensureValidFieldName'])), $shapeWkt, $field->getRoundFactor() ?? 0, $nulls);
     }
 
-    public function _orderByDistanceDescendingFromWkt(string $fieldName, string $shapeWkt, float $roundFactor = 0): void
+    public function _orderByDistanceDescendingFromWkt(string $fieldName, string $shapeWkt, float $roundFactor = 0, ?NullsOrdering $nulls = null): void
     {
         $factorParamName = $roundFactor == 0 ? null : $this->addQueryParameter($roundFactor);
-        $this->orderByTokens->append(OrderByToken::createDistanceDescendingFromWkt($fieldName, $this->addQueryParameter($shapeWkt), $factorParamName));
+        $this->orderByTokens->append(OrderByToken::createDistanceDescendingFromWkt($fieldName, $this->addQueryParameter($shapeWkt), $factorParamName, $nulls));
     }
 
     private function assertIsDynamicQuery(?DynamicSpatialField $dynamicField, ?string $methodName): void

@@ -5,6 +5,7 @@ namespace tests\RavenDB\Test\Client\_WhatChangedTest;
 use RavenDB\Constants\DocumentsMetadata;
 use RavenDB\Documents\Commands\GetDocumentsCommand;
 use RavenDB\Documents\DocumentStore;
+use Ramsey\Uuid\Uuid;
 use tests\RavenDB\Infrastructure\Entity\User;
 use tests\RavenDB\RemoteTestBase;
 
@@ -427,6 +428,73 @@ class WhatChangedTest extends RemoteTestBase
                 $this->assertTrue($session->advanced()->hasChanged($u1));
                 $this->assertFalse($session->advanced()->hasChanged($u2));
                 $this->assertTrue($session->advanced()->hasChanges());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testWhatChangedDeleteAfterChangeValue(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                $id = "ABC";
+                $o = new TestObject();
+                $o->setId($id);
+                $o->setA("A");
+                $o->setB("A");
+                $session->store($o);
+                $session->saveChanges();
+                $this->assertFalse($session->advanced()->hasChanges());
+
+                $o = $session->load(TestObject::class, $id);
+                $o->setA("B");
+                $o->setB("C");
+                $session->delete($o);
+
+                $whatChanged = $session->advanced()->whatChanged();
+
+                $this->assertCount(1, $whatChanged);
+                $this->assertTrue(reset($whatChanged)[0]->getChange()->isDocumentDeleted());
+
+                $session->saveChanges();
+
+                $o = $session->load(TestObject::class, $id);
+                $this->assertNull($o);
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanSeeChangesWhenAddingGuidsToArray(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                $d = new Doc();
+                $d->addSomeGuid(Uuid::uuid4()->toString());
+                $session->store($d, "d/1");
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $d = $session->load(Doc::class, "d/1");
+                $d->addSomeGuid(Uuid::uuid4()->toString());
+
+                $changes = $session->advanced()->whatChanged();
+                $this->assertCount(1, $changes);
+                $this->assertTrue(reset($changes)[0]->getChange()->isArrayValueAdded());
             } finally {
                 $session->close();
             }

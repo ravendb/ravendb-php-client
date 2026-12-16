@@ -131,7 +131,7 @@ class DocumentConventions
     private ?string $topologyCacheLocation = null;
     private bool $sendApplicationIdentifier = false;
 
-//    private final BulkInsertConventions _bulkInsert;
+    private BulkInsertConventions $bulkInsert;
 //
 //    private final AggressiveCacheConventions _aggressiveCache;
 //
@@ -165,33 +165,6 @@ class DocumentConventions
 //        }
 //    }
 //
-//    public BulkInsertConventions bulkInsert() {
-//        return _bulkInsert;
-//    }
-//
-//    public static class BulkInsertConventions {
-//        private final DocumentConventions _conventions;
-//        private int _timeSeriesBatchSize;
-//
-//        public BulkInsertConventions(DocumentConventions conventions) {
-//            _conventions = conventions;
-//            _timeSeriesBatchSize = 1024;
-//        }
-//
-//        public int getTimeSeriesBatchSize() {
-//            return _timeSeriesBatchSize;
-//        }
-//
-//        public void setTimeSeriesBatchSize(int batchSize) {
-//            _conventions.assertNotFrozen();
-//
-//            if (batchSize <= 0) {
-//                throw new IllegalArgumentException("BatchSize must be positive");
-//            }
-//            _timeSeriesBatchSize = batchSize;
-//        }
-//
-//    }
 
 
     public function __construct()
@@ -240,7 +213,7 @@ class DocumentConventions
         $this->findCollectionName = Closure::fromCallable([$this, 'defaultGetCollectionName']);
 
         $this->maxNumberOfRequestsPerSession = 30;
-//        _bulkInsert = new BulkInsertConventions(this);
+        $this->bulkInsert = new BulkInsertConventions($this);
         $this->maxHttpCacheSize = 128 * 1024 * 1024;
 
         $this->entityMapper = JsonExtensions::getDefaultEntityMapper();
@@ -1382,6 +1355,11 @@ class DocumentConventions
         return $this->customRangeTypes[$type] ?? RangeType::None;
     }
 
+    public function bulkInsert(): BulkInsertConventions
+    {
+        return $this->bulkInsert;
+    }
+
     public function freeze(): void
     {
         $this->frozen = true;
@@ -1390,7 +1368,7 @@ class DocumentConventions
     /**
      * @throws IllegalStateException
      */
-    private function assertNotFrozen(): void
+    public function assertNotFrozen(): void
     {
         if ($this->frozen) {
             throw new IllegalStateException(

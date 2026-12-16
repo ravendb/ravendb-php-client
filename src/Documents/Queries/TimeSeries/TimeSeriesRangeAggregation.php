@@ -29,6 +29,18 @@ class TimeSeriesRangeAggregation
     #[SerializedName("Sum")]
     private ?array $sum = null;
 
+    #[SerializedName("Percentile")]
+    private ?array $percentile = null;
+
+    #[SerializedName("Slope")]
+    private ?array $slope = null;
+
+    #[SerializedName("StandardDeviation")]
+    private ?array $standardDeviation = null;
+
+    #[SerializedName("Key")]
+    private mixed $key = null;
+
     #[SerializedName("To")]
     private ?DateTime $to = null;
 
@@ -125,6 +137,46 @@ class TimeSeriesRangeAggregation
         $this->from = $from;
     }
 
+    public function getPercentile(): ?array
+    {
+        return $this->percentile;
+    }
+
+    public function setPercentile(?array $percentile): void
+    {
+        $this->percentile = $percentile;
+    }
+
+    public function getSlope(): ?array
+    {
+        return $this->slope;
+    }
+
+    public function setSlope(?array $slope): void
+    {
+        $this->slope = $slope;
+    }
+
+    public function getStandardDeviation(): ?array
+    {
+        return $this->standardDeviation;
+    }
+
+    public function setStandardDeviation(?array $standardDeviation): void
+    {
+        $this->standardDeviation = $standardDeviation;
+    }
+
+    public function getKey(): mixed
+    {
+        return $this->key;
+    }
+
+    public function setKey(mixed $key): void
+    {
+        $this->key = $key;
+    }
+
     public function asTypedEntry(string $className): TypedTimeSeriesRangeAggregation
     {
         $typedEntry = new TypedTimeSeriesRangeAggregation();
@@ -137,6 +189,10 @@ class TimeSeriesRangeAggregation
         $typedEntry->setLast($this->last != null ? TimeSeriesValuesHelper::setFields($className, $this->last, false) : null);
         $typedEntry->setSum($this->sum != null ? TimeSeriesValuesHelper::setFields($className, $this->sum, false) : null);
         $typedEntry->setCount($this->count != null ? TimeSeriesValuesHelper::setFields($className, $this->count, false) : null);
+        $typedEntry->setPercentile($this->percentile);
+        $typedEntry->setSlope($this->slope);
+        $typedEntry->setStandardDeviation($this->standardDeviation);
+        $typedEntry->setKey($this->key);
         $typedEntry->setAverage($this->average != null ? TimeSeriesValuesHelper::setFields($className, $this->average, false) : null);
 
         return $typedEntry;

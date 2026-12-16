@@ -57,14 +57,14 @@ interface DocumentQueryCustomizationInterface
      * @param Closure $action action to call
      * @return DocumentQueryCustomizationInterface customization object
      */
-//    IDocumentQueryCustomization addAfterStreamExecutedCallback(Consumer<ObjectNode> action);
+    public function addAfterStreamExecutedListener(Closure $action): DocumentQueryCustomizationInterface;
 
     /**
      * Callback to get the raw objects streamed by the query
      * @param Closure $action action to call
      * @return DocumentQueryCustomizationInterface customization object
      */
-//    IDocumentQueryCustomization removeAfterStreamExecutedCallback(Consumer<ObjectNode> action);
+    public function removeAfterStreamExecutedListener(Closure $action): DocumentQueryCustomizationInterface;
 
     /**
      * Disables caching for query results.

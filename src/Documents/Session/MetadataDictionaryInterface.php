@@ -22,15 +22,17 @@ interface MetadataDictionaryInterface extends TypedArrayInterface
     public function count(): int;
     public function toSimpleArray(): array;
 
-//    public function getObjects(string key): MetadataDictionaryInterface;
+    public function remove(string $key): bool;
+    public function clear(): void;
 
-//    public function getString(string key): string;
-//
-//    long getLong(String key);
-//
-//    boolean getBoolean(String key);
-//
-//    double getDouble(String key);
-//
-//    IMetadataDictionary getObject(String key);
+    public function getString(?string $key): ?string;
+    public function getLong(string $key): int;
+    public function getBoolean(string $key): bool;
+    public function getDouble(string $key): float;
+    public function getObject(string $key): ?MetadataDictionaryInterface;
+
+    /**
+     * @return MetadataDictionaryInterface[]|null
+     */
+    public function getObjects(string $key): ?array;
 }

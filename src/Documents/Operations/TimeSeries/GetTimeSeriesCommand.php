@@ -76,7 +76,7 @@ class GetTimeSeriesCommand extends RavenCommand
         }
 
         if ($this->returnFullResults) {
-            $path .= '&full=' . (string) $this->returnFullResults;
+            $path .= '&full=true';
         }
 
         return $path;

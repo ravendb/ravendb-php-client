@@ -13,13 +13,15 @@ class UpdateEtlCommand extends RavenCommand implements RaftCommandInterface
 {
     private ?int $taskId = null;
     private ?EtlConfiguration $configuration = null;
+    private ?array $transformationsToReset;
 
-    public function __construct(?int $taskId, ?EtlConfiguration $configuration)
+    public function __construct(?int $taskId, ?EtlConfiguration $configuration, ?array $transformationsToReset = null)
     {
         parent::__construct(UpdateEtlOperationResult::class);
 
         $this->taskId = $taskId;
         $this->configuration = $configuration;
+        $this->transformationsToReset = $transformationsToReset;
     }
 
     public function isReadRequest(): bool
@@ -29,7 +31,13 @@ class UpdateEtlCommand extends RavenCommand implements RaftCommandInterface
 
     public function createUrl(ServerNode $serverNode): string
     {
-        return $serverNode->getUrl() . "/databases/" . $serverNode->getDatabase() . "/admin/etl?id=" . $this->taskId;
+        $url = $serverNode->getUrl() . "/databases/" . $serverNode->getDatabase() . "/admin/etl?id=" . $this->taskId;
+
+        foreach ($this->transformationsToReset ?? [] as $transformation) {
+            $url .= "&reset=" . urlencode($transformation);
+        }
+
+        return $url;
     }
 
     public function createRequest(ServerNode $serverNode): HttpRequestInterface

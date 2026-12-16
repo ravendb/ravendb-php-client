@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Session;
 
+use Closure;
 use RavenDB\Exceptions\IllegalArgumentException;
 
 class GroupByDocumentQuery implements GroupByDocumentQueryInterface
@@ -44,17 +45,9 @@ class GroupByDocumentQuery implements GroupByDocumentQueryInterface
         return $this->query;
     }
 
-//    @Override
-//    public IGroupByDocumentQuery<T> filter(Consumer<IFilterFactory<T>> builder) {
-//        return filter(builder, Integer.MAX_VALUE);
-//    }
-//    @Override
-//    public IGroupByDocumentQuery<T> filter(Consumer<IFilterFactory<T>> builder, int limit) {
-//        try (CleanCloseable mode = _query.setFilterMode(true)) {
-//            FilterFactory<T> f = new FilterFactory<>(_query, limit);
-//            builder.accept(f);
-//        }
-//
-//        return this;
-//    }
+    public function filter(Closure $builder, ?int $limit = null): GroupByDocumentQueryInterface
+    {
+        $this->query->filter($builder, $limit);
+        return $this;
+    }
 }

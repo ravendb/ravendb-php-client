@@ -3,6 +3,7 @@
 namespace RavenDB\Documents\Operations\OngoingTasks;
 
 use RavenDB\Documents\Operations\Etl\RavenEtlConfiguration;
+use RavenDB\Type\StringArray;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OngoingTaskRavenEtlDetails extends OngoingTask
@@ -12,6 +13,15 @@ class OngoingTaskRavenEtlDetails extends OngoingTask
 
     #[SerializedName("Configuration")]
     private ?RavenEtlConfiguration $configuration = null;
+
+    #[SerializedName("DestinationDatabase")]
+    private ?string $destinationDatabase = null;
+
+    #[SerializedName("ConnectionStringName")]
+    private ?string $connectionStringName = null;
+
+    #[SerializedName("TopologyDiscoveryUrls")]
+    private ?StringArray $topologyDiscoveryUrls = null;
 
     public function __construct()
     {
@@ -36,5 +46,35 @@ class OngoingTaskRavenEtlDetails extends OngoingTask
     public function setConfiguration(?RavenEtlConfiguration $configuration): void
     {
         $this->configuration = $configuration;
+    }
+
+    public function getDestinationDatabase(): ?string
+    {
+        return $this->destinationDatabase;
+    }
+
+    public function setDestinationDatabase(?string $destinationDatabase): void
+    {
+        $this->destinationDatabase = $destinationDatabase;
+    }
+
+    public function getConnectionStringName(): ?string
+    {
+        return $this->connectionStringName;
+    }
+
+    public function setConnectionStringName(?string $connectionStringName): void
+    {
+        $this->connectionStringName = $connectionStringName;
+    }
+
+    public function getTopologyDiscoveryUrls(): ?StringArray
+    {
+        return $this->topologyDiscoveryUrls;
+    }
+
+    public function setTopologyDiscoveryUrls(?StringArray $topologyDiscoveryUrls): void
+    {
+        $this->topologyDiscoveryUrls = $topologyDiscoveryUrls;
     }
 }

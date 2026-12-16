@@ -16,6 +16,24 @@ class OngoingTaskPullReplicationAsHub extends OngoingTask
     #[SerializedName("DelayReplicationFor")]
     private ?Duration $delayReplicationFor = null;
 
+    #[SerializedName("FromToString")]
+    private ?string $fromToString = null;
+
+    #[SerializedName("HandlerId")]
+    private ?string $handlerId = null;
+
+    #[SerializedName("LastAcceptedChangeVectorFromDestination")]
+    private ?string $lastAcceptedChangeVectorFromDestination = null;
+
+    #[SerializedName("SourceDatabaseChangeVector")]
+    private ?string $sourceDatabaseChangeVector = null;
+
+    #[SerializedName("LastSentEtag")]
+    private ?int $lastSentEtag = null;
+
+    #[SerializedName("LastDatabaseEtag")]
+    private ?int $lastDatabaseEtag = null;
+
     public function __construct()
     {
         $this->setTaskType(OngoingTaskType::pullReplicationAsHub());
@@ -49,5 +67,65 @@ class OngoingTaskPullReplicationAsHub extends OngoingTask
     public function setDelayReplicationFor(?Duration $delayReplicationFor): void
     {
         $this->delayReplicationFor = $delayReplicationFor;
+    }
+
+    public function getFromToString(): ?string
+    {
+        return $this->fromToString;
+    }
+
+    public function setFromToString(?string $fromToString): void
+    {
+        $this->fromToString = $fromToString;
+    }
+
+    public function getHandlerId(): ?string
+    {
+        return $this->handlerId;
+    }
+
+    public function setHandlerId(?string $handlerId): void
+    {
+        $this->handlerId = $handlerId;
+    }
+
+    public function getLastAcceptedChangeVectorFromDestination(): ?string
+    {
+        return $this->lastAcceptedChangeVectorFromDestination;
+    }
+
+    public function setLastAcceptedChangeVectorFromDestination(?string $lastAcceptedChangeVectorFromDestination): void
+    {
+        $this->lastAcceptedChangeVectorFromDestination = $lastAcceptedChangeVectorFromDestination;
+    }
+
+    public function getSourceDatabaseChangeVector(): ?string
+    {
+        return $this->sourceDatabaseChangeVector;
+    }
+
+    public function setSourceDatabaseChangeVector(?string $sourceDatabaseChangeVector): void
+    {
+        $this->sourceDatabaseChangeVector = $sourceDatabaseChangeVector;
+    }
+
+    public function getLastSentEtag(): ?int
+    {
+        return $this->lastSentEtag;
+    }
+
+    public function setLastSentEtag(?int $lastSentEtag): void
+    {
+        $this->lastSentEtag = $lastSentEtag;
+    }
+
+    public function getLastDatabaseEtag(): ?int
+    {
+        return $this->lastDatabaseEtag;
+    }
+
+    public function setLastDatabaseEtag(?int $lastDatabaseEtag): void
+    {
+        $this->lastDatabaseEtag = $lastDatabaseEtag;
     }
 }

@@ -1962,4 +1962,83 @@ class TimeSeriesIncludesTest extends RemoteTestBase
             })
             ->toList();
     }
+
+    public function testQueryIncludeTimeSeriesLastRange(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $baseLine = DateUtils::truncateDayOfMonth(new DateTime());
+
+            $session = $store->openSession();
+            try {
+                $user = new User();
+                $user->setName("Oren");
+                $session->store($user, "users/ayende");
+
+                $tsf = $session->timeSeriesFor("users/ayende", "Heartrate");
+                $bloodPressure = $session->timeSeriesFor("users/ayende", "BloodPressure");
+                for ($i = 0; $i < 60; $i++) {
+                    $tsf->append(DateUtils::addSeconds($baseLine, $i * 10), 60 + $i, "watches/fitbit");
+                    $bloodPressure->append(DateUtils::addSeconds($baseLine, $i * 10), 120, "watches/fitbit");
+                }
+
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $lastElevenFrom = DateUtils::addSeconds($baseLine, 490);
+
+            $session = $store->openSession();
+            try {
+                $session->query(User::class)
+                    ->include(function ($i) {
+                        $i->includeTimeSeriesRangeType("Heartrate", TimeSeriesRangeType::last(), 11);
+                    })
+                    ->toList();
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $vals = $session->timeSeriesFor("users/ayende", "Heartrate")->get($lastElevenFrom, null);
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+                $this->assertCount(11, $vals);
+                $this->assertEquals($lastElevenFrom, $vals[0]->getTimestamp());
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $session->query(User::class)
+                    ->include(function ($i) {
+                        $i->includeTimeSeriesRangeType(["Heartrate", "BloodPressure"], TimeSeriesRangeType::last(), TimeValue::ofMinutes(10));
+                    })
+                    ->toList();
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertCount(60, $session->timeSeriesFor("users/ayende", "Heartrate")->get($baseLine, null));
+                $this->assertCount(60, $session->timeSeriesFor("users/ayende", "BloodPressure")->get($baseLine, null));
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $session->query(User::class)
+                    ->include(function ($i) {
+                        $i->includeAllTimeSeries(TimeSeriesRangeType::last(), 11);
+                    })
+                    ->toList();
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertCount(11, $session->timeSeriesFor("users/ayende", "Heartrate")->get($lastElevenFrom, null));
+                $this->assertCount(11, $session->timeSeriesFor("users/ayende", "BloodPressure")->get($lastElevenFrom, null));
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
 }

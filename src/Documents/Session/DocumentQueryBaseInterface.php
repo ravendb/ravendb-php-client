@@ -99,7 +99,7 @@ interface DocumentQueryBaseInterface extends QueryBaseInterface, FilterDocumentQ
      *
      * @return DocumentQueryBaseInterface
      */
-    function orderBy(string $field, OrderingType|string|null $sorterNameOrOrdering = null): DocumentQueryBaseInterface;
+    function orderBy(string $field, OrderingType|string|null $sorterNameOrOrdering = null, ?NullsOrdering $nulls = null): DocumentQueryBaseInterface;
 
     //TBD expr TSelf OrderBy<TValue>(params Expression<Func<T, TValue>>[] propertySelectors);
     //TBD expr TSelf OrderBy<TValue>(Expression<Func<T, TValue>> propertySelector, string sorterName);
@@ -112,7 +112,7 @@ interface DocumentQueryBaseInterface extends QueryBaseInterface, FilterDocumentQ
      *
      * @return DocumentQueryBaseInterface
      */
-    function orderByDescending(string $field, OrderingType|string|null $sorterNameOrOrdering = null): DocumentQueryBaseInterface;
+    function orderByDescending(string $field, OrderingType|string|null $sorterNameOrOrdering = null, ?NullsOrdering $nulls = null): DocumentQueryBaseInterface;
 
     //TBD expr TSelf OrderByDescending<TValue>(params Expression<Func<T, TValue>>[] propertySelectors);
     //TBD expr TSelf OrderByDescending<TValue>(Expression<Func<T, TValue>> propertySelector, string sorterName);
@@ -164,7 +164,7 @@ interface DocumentQueryBaseInterface extends QueryBaseInterface, FilterDocumentQ
      * @param float $roundFactor
      * @return DocumentQueryInterface Query instance
      */
-    function orderByDistance(DynamicSpatialField|string $field, float|string $latitudeOrShapeWkt, ?float $longitude = null, float $roundFactor = 0): DocumentQueryInterface;
+    function orderByDistance(DynamicSpatialField|string $field, float|string $latitudeOrShapeWkt, ?float $longitude = null, float $roundFactor = 0, ?NullsOrdering $nulls = null): DocumentQueryInterface;
 
     //TBD expr TSelf OrderByDistance(Func<DynamicSpatialFieldFactory<T>, DynamicSpatialField> field, double latitude, double longitude);
 
@@ -189,7 +189,7 @@ interface DocumentQueryBaseInterface extends QueryBaseInterface, FilterDocumentQ
      * @param float $roundFactor
      * @return DocumentQueryInterface instance
      */
-    function orderByDistanceDescending(DynamicSpatialField|string $field, float|string $latitudeOrShapeWkt, ?float $longitude = null, float $roundFactor = 0): DocumentQueryInterface;
+    function orderByDistanceDescending(DynamicSpatialField|string $field, float|string $latitudeOrShapeWkt, ?float $longitude = null, float $roundFactor = 0, ?NullsOrdering $nulls = null): DocumentQueryInterface;
 
     //TBD expr TSelf OrderByDistanceDescending(Func<DynamicSpatialFieldFactory<T>, DynamicSpatialField> field, double latitude, double longitude);
 

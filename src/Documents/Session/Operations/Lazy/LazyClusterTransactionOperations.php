@@ -25,12 +25,9 @@ class LazyClusterTransactionOperations extends ClusterTransactionOperationsBase 
         );
     }
 
-    public function getCompareExchangeValues(?string $className, StringArray|array $keys, ?Closure $onEval = null): Lazy
+    public function getCompareExchangeValues(?string $className, StringArray|array|string $keysOrStartsWith, ?Closure $onEval = null, int $start = 0, int $pageSize = 25): Lazy
     {
-        if (is_array($keys)) {
-            $keys = StringArray::fromArray($keys);
-        }
         return $this->session->addLazyOperation(null,
-                new LazyGetCompareExchangeValuesOperation($this, $className, $this->session->getConventions(), $keys), $onEval);
+                new LazyGetCompareExchangeValuesOperation($this, $className, $this->session->getConventions(), $keysOrStartsWith, $start, $pageSize), $onEval);
     }
 }

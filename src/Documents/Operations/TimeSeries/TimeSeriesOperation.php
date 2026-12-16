@@ -3,6 +3,7 @@
 namespace RavenDB\Documents\Operations\TimeSeries;
 
 use RavenDB\Documents\Conventions\DocumentConventions;
+use RavenDB\Exceptions\IllegalStateException;
 use RavenDB\Primitives\NetISO8601Utils;
 
 class TimeSeriesOperation
@@ -73,7 +74,23 @@ class TimeSeriesOperation
         }
 
         $timestamp = NetISO8601Utils::format($incrementOperation->getTimestamp());
-        $this->appends[$timestamp] = $incrementOperation;
+        $existing = $this->increments[$timestamp] ?? null;
+        if ($existing === null) {
+            $this->increments[$timestamp] = $incrementOperation;
+            return;
+        }
+
+        $existingValues = $existing->getValues();
+        $values = $incrementOperation->getValues();
+        if (count($existingValues) != count($values)) {
+            throw new IllegalStateException("Previous increment to timestamp " . $timestamp . " had different number of values "
+                . count($existingValues) . " vs. current with " . count($values));
+        }
+
+        foreach ($values as $i => $value) {
+            $existingValues[$i] += $value;
+        }
+        $existing->setValues($existingValues);
     }
 
     public function append(AppendOperation $appendOperation): void

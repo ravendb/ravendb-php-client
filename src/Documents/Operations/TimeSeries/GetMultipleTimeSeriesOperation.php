@@ -19,8 +19,9 @@ class GetMultipleTimeSeriesOperation implements OperationInterface
     private ?int $start = null;
     private ?int $pageSize = null;
     private ?Closure $includes = null;
+    private bool $returnFullResults = false;
 
-    public function __construct(?string $docId, null|TimeSeriesRangeList|array $ranges, int $start = 0, int $pageSize = PhpClient::INT_MAX_VALUE, ?Closure $includes = null)
+    public function __construct(?string $docId, null|TimeSeriesRangeList|array $ranges, int $start = 0, int $pageSize = PhpClient::INT_MAX_VALUE, ?Closure $includes = null, bool $returnFullResults = false)
     {
         if (empty($ranges)) {
             throw new IllegalArgumentException("Ranges cannot be null");
@@ -33,6 +34,7 @@ class GetMultipleTimeSeriesOperation implements OperationInterface
         $this->init($docId, $start, $pageSize, $includes);
 
         $this->ranges = $ranges;
+        $this->returnFullResults = $returnFullResults;
     }
 
     private function init(?string $docId, int $start, int $pageSize, ?Closure $includes): void
@@ -49,6 +51,6 @@ class GetMultipleTimeSeriesOperation implements OperationInterface
 
     public function getCommand(?DocumentStoreInterface $store, ?DocumentConventions $conventions, ?HttpCache $cache, bool $returnDebugInformation = false, bool $test = false): RavenCommand
     {
-        return new GetMultipleTimeSeriesCommand($this->docId, $this->ranges, $this->start, $this->pageSize, $this->includes);
+        return new GetMultipleTimeSeriesCommand($this->docId, $this->ranges, $this->start, $this->pageSize, $this->includes, $this->returnFullResults);
     }
 }

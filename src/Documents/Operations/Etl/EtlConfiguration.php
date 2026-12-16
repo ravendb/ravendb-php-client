@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Operations\Etl;
 
+use Symfony\Component\Serializer\Attribute\Ignore;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
 abstract class EtlConfiguration
@@ -35,6 +36,30 @@ abstract class EtlConfiguration
     public function __construct()
     {
         $this->transforms =  new TransformationList();
+    }
+
+    #[Ignore]
+    public function getTaskKey(): int
+    {
+        return $this->taskId;
+    }
+
+    #[Ignore]
+    public function getTaskName(): ?string
+    {
+        return $this->name;
+    }
+
+    #[Ignore]
+    public function isResourceIntensive(): bool
+    {
+        return false;
+    }
+
+    #[Ignore]
+    public function isPinnedToMentorNode(): bool
+    {
+        return $this->pinToMentorNode;
     }
 
     public function getTaskId(): int

@@ -10,6 +10,8 @@ class ElasticSearchApiKeyAuthentication
     private ?string $apiKeyId = null;
     #[SerializedName("ApiKey")]
     private ?string $apiKey = null;
+    #[SerializedName("EncodedApiKey")]
+    private ?string $encodedApiKey = null;
 
     public function getApiKeyId(): ?string
     {
@@ -29,5 +31,15 @@ class ElasticSearchApiKeyAuthentication
     public function setApiKey(?string $apiKey): void
     {
         $this->apiKey = $apiKey;
+    }
+
+    public function getEncodedApiKey(): ?string
+    {
+        return $this->encodedApiKey;
+    }
+
+    public function setEncodedApiKey(?string $encodedApiKey): void
+    {
+        $this->encodedApiKey = $encodedApiKey;
     }
 }

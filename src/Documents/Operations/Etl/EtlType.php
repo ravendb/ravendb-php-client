@@ -11,6 +11,9 @@ class EtlType implements ValueObjectInterface
     private const OLAP = 'Olap';
     private const ELASTIC_SEARCH = "ElasticSearch";
     private const QUEUE = "Queue";
+    private const SNOWFLAKE = 'Snowflake';
+    private const EMBEDDINGS_GENERATION = 'EmbeddingsGeneration';
+    private const GEN_AI = 'GenAi';
 
     private string $value;
 
@@ -82,5 +85,35 @@ class EtlType implements ValueObjectInterface
     public static function queue(): EtlType
     {
         return new EtlType(self::QUEUE);
+    }
+
+    public function isSnowflake(): bool
+    {
+        return $this->value == self::SNOWFLAKE;
+    }
+
+    public static function snowflake(): EtlType
+    {
+        return new EtlType(self::SNOWFLAKE);
+    }
+
+    public function isEmbeddingsGeneration(): bool
+    {
+        return $this->value == self::EMBEDDINGS_GENERATION;
+    }
+
+    public static function embeddingsGeneration(): EtlType
+    {
+        return new EtlType(self::EMBEDDINGS_GENERATION);
+    }
+
+    public function isGenAi(): bool
+    {
+        return $this->value == self::GEN_AI;
+    }
+
+    public static function genAi(): EtlType
+    {
+        return new EtlType(self::GEN_AI);
     }
 }

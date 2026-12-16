@@ -12,6 +12,8 @@ class ConnectionStringType implements ValueObjectInterface
     private const OLAP = 'Olap';
     private const ELASTIC_SEARCH = "ElasticSearch";
     private const QUEUE = "Queue";
+    private const SNOWFLAKE = 'Snowflake';
+    private const AI = 'Ai';
 
     private string $value;
 
@@ -93,5 +95,25 @@ class ConnectionStringType implements ValueObjectInterface
     public static function queue(): ConnectionStringType
     {
         return new ConnectionStringType(self::QUEUE);
+    }
+
+    public function isSnowflake(): bool
+    {
+        return $this->value == self::SNOWFLAKE;
+    }
+
+    public static function snowflake(): ConnectionStringType
+    {
+        return new ConnectionStringType(self::SNOWFLAKE);
+    }
+
+    public function isAi(): bool
+    {
+        return $this->value == self::AI;
+    }
+
+    public static function ai(): ConnectionStringType
+    {
+        return new ConnectionStringType(self::AI);
     }
 }

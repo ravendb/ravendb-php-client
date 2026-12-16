@@ -3,6 +3,11 @@
 namespace tests\RavenDB\Test\Client\TimeSeries;
 
 use DateTime;
+use DateTimeZone;
+use RavenDB\Documents\DocumentStoreInterface;
+use RavenDB\Documents\Operations\TimeSeries\GetMultipleTimeSeriesOperation;
+use RavenDB\Documents\Operations\TimeSeries\TimeSeriesDetails;
+use RavenDB\Documents\Operations\TimeSeries\TimeSeriesRange;
 use RavenDB\Documents\Operations\TimeSeries\TimeSeriesRangeResultList;
 use RavenDB\Documents\Session\InMemoryDocumentSessionOperations;
 use RavenDB\Documents\Session\TimeSeries\TimeSeriesEntry;
@@ -1133,6 +1138,220 @@ class TimeSeriesSessionTest extends RemoteTestBase
             }
         } finally {
             $store->close();
+        }
+    }
+
+    public function testCanDeleteTimestamp3(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $baseline = DateUtils::today();
+            $this->appendHeartrates($store, $baseline, [1 => 59, 2 => 69, 3 => 79, 4 => 89, 5 => 99]);
+
+            $this->deleteHeartratesAt($store, DateUtils::addMinutes($baseline, 2), DateUtils::addMinutes($baseline, 3));
+            $this->assertEquals([59, 89, 99], $this->heartrateValues($store));
+
+            $this->deleteHeartratesAt($store, DateUtils::addMinutes($baseline, 4));
+            $this->assertEquals([59, 99], $this->heartrateValues($store));
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanDeleteTimestamp4(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $baseline = DateUtils::today();
+            $this->appendHeartrates($store, $baseline, [1 => 59, 2 => 69, 3 => 79]);
+
+            $this->deleteHeartratesAt($store, DateUtils::addMinutes($baseline, 2));
+            $this->assertEquals([59, 79], $this->heartrateValues($store));
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testUsingDifferentNumberOfValues_SmallToLargeSplit(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $baseline = DateUtils::today();
+            $this->appendHeartrates($store, $baseline, [1 => 59, 4 => 89, 5 => 99]);
+
+            $session = $store->openSession();
+            try {
+                $tsf = $session->timeSeriesFor("users/ayende", "Heartrate");
+                $tsf->append(DateUtils::addMinutes($baseline, 2), [69]);
+                $tsf->append(DateUtils::addMinutes($baseline, 3), [79, 666]);
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $vals = $session->timeSeriesFor("users/ayende", "Heartrate")->get();
+
+                $this->assertCount(5, $vals);
+                $expected = [[59], [69], [79, 666], [89], [99]];
+                foreach ($expected as $index => $values) {
+                    $this->assertEquals($values, $vals[$index]->getValues());
+                    $this->assertEquals(DateUtils::addMinutes($baseline, $index + 1), $vals[$index]->getTimestamp());
+                }
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanUseLocalDateTimeWhenRequestingTimeSeriesRange(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $baseline = DateUtils::today();
+            $this->appendHeartrates($store, $baseline, range(0, 9));
+
+            for ($i = 0; $i < 10; $i++) {
+                $session = $store->openSession();
+                try {
+                    $vals = $session->timeSeriesFor("users/ayende", "Heartrate")->get(DateUtils::addMinutes($baseline, $i));
+                    $this->assertCount(10 - $i, $vals);
+                    foreach ($vals as $j => $val) {
+                        $this->assertEquals([$j + $i], $val->getValues());
+                    }
+                } finally {
+                    $session->close();
+                }
+            }
+
+            $maxTimeStamp = DateUtils::addMinutes($baseline, 9);
+            for ($i = 1; $i < 10; $i++) {
+                $session = $store->openSession();
+                try {
+                    $vals = $session->timeSeriesFor("users/ayende", "Heartrate")->get($baseline, DateUtils::addMinutes($maxTimeStamp, -$i));
+                    $this->assertCount(10 - $i, $vals);
+                    foreach ($vals as $j => $val) {
+                        $this->assertEquals([$j], $val->getValues());
+                    }
+                } finally {
+                    $session->close();
+                }
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanGetTimeSeriesRange(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $this->appendMonthlyHeartrates($store);
+
+            foreach (self::timeSeriesRangeCases() as [$from, $to, $expected]) {
+                $session = $store->openSession();
+                try {
+                    $this->assertCount($expected, $session->timeSeriesFor("users/ayende", "Heartrate")->get($from, $to));
+                } finally {
+                    $session->close();
+                }
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testCanGetMultipleTimeSeriesRange(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $this->appendMonthlyHeartrates($store);
+
+            $cases = self::timeSeriesRangeCases();
+            $ranges = array_map(fn($case) => new TimeSeriesRange("Heartrate", $case[0], $case[1]), $cases);
+
+            /** @var TimeSeriesDetails $results */
+            $results = $store->operations()->send(new GetMultipleTimeSeriesOperation("users/ayende", $ranges));
+
+            foreach ($cases as $index => [$from, $to, $expected]) {
+                $rangeResult = $results->getValues()["Heartrate"][$index];
+                $this->assertEquals($from, $rangeResult->getFrom());
+                $this->assertEquals($to, $rangeResult->getTo());
+                $this->assertCount($expected, $rangeResult->getEntries());
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    private static function timeSeriesRangeCases(): array
+    {
+        $january = new DateTime('2020-01-01', new DateTimeZone('UTC'));
+        $february = new DateTime('2020-02-01', new DateTimeZone('UTC'));
+        return [
+            [null, null, 4],
+            [$january, null, 3],
+            [null, $february, 3],
+            [$january, $february, 2],
+        ];
+    }
+
+    private function appendMonthlyHeartrates(DocumentStoreInterface $store): void
+    {
+        $baseline = new DateTime('2019-12-01', new DateTimeZone('UTC'));
+
+        $session = $store->openSession();
+        try {
+            $session->store(new User(), "users/ayende");
+            $tsf = $session->timeSeriesFor("users/ayende", "Heartrate");
+            $tsf->append($baseline, [58], "watches/fitbit");
+            for ($month = 1; $month <= 3; $month++) {
+                $tsf->append(DateUtils::addMonths($baseline, $month), [60], "watches/fitbit");
+            }
+            $session->saveChanges();
+        } finally {
+            $session->close();
+        }
+    }
+
+    private function appendHeartrates(DocumentStoreInterface $store, DateTime $baseline, array $valuesByMinute): void
+    {
+        $session = $store->openSession();
+        try {
+            $session->store(new User(), "users/ayende");
+            $tsf = $session->timeSeriesFor("users/ayende", "Heartrate");
+            foreach ($valuesByMinute as $minute => $value) {
+                $tsf->append(DateUtils::addMinutes($baseline, $minute), $value);
+            }
+            $session->saveChanges();
+        } finally {
+            $session->close();
+        }
+    }
+
+    private function deleteHeartratesAt(DocumentStoreInterface $store, DateTime ...$timestamps): void
+    {
+        $session = $store->openSession();
+        try {
+            foreach ($timestamps as $timestamp) {
+                $session->timeSeriesFor("users/ayende", "Heartrate")->deleteAt($timestamp);
+            }
+            $session->saveChanges();
+        } finally {
+            $session->close();
+        }
+    }
+
+    private function heartrateValues(DocumentStoreInterface $store): array
+    {
+        $session = $store->openSession();
+        try {
+            return array_map(fn($entry) => $entry->getValue(), $session->timeSeriesFor("users/ayende", "Heartrate")->get()->getArrayCopy());
+        } finally {
+            $session->close();
         }
     }
 }

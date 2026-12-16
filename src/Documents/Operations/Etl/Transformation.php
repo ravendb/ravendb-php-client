@@ -3,6 +3,7 @@
 namespace RavenDB\Documents\Operations\Etl;
 
 use RavenDB\Type\StringList;
+use Symfony\Component\Serializer\Attribute\Ignore;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class Transformation
@@ -28,6 +29,25 @@ class Transformation
     public function __construct()
     {
         $this->collections = new StringList();
+    }
+
+    #[Ignore]
+    public function getCollectionsFromScript(): ?array
+    {
+        $script = $this->script ?? "";
+        preg_match_all('/loadTo(\w+)/', $script, $match);
+        preg_match_all("/loadTo\\('([\\w.]*)'|loadTo\\(\"([\\w.]*)\"/", $script, $matchAlt, PREG_SET_ORDER);
+
+        if (empty($match[1]) && empty($matchAlt)) {
+            return null;
+        }
+
+        $collections = $match[1];
+        foreach ($matchAlt as $alt) {
+            $collections[] = ($alt[1] ?? '') !== '' ? $alt[1] : ($alt[2] ?? '');
+        }
+
+        return $collections;
     }
 
     public function getName(): ?string

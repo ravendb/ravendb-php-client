@@ -16,6 +16,15 @@ class QueueConnectionString extends ConnectionString
     #[SerializedName("RabbitMqConnectionSettings")]
     private ?RabbitMqConnectionSettings $rabbitMqConnectionSettings = null;
 
+    #[SerializedName("AzureQueueStorageConnectionSettings")]
+    private ?AzureQueueStorageConnectionSettings $azureQueueStorageConnectionSettings = null;
+
+    #[SerializedName("AmazonSqsConnectionSettings")]
+    private ?AmazonSqsConnectionSettings $amazonSqsConnectionSettings = null;
+
+    #[SerializedName("AzureServiceBusConnectionSettings")]
+    private ?AzureServiceBusConnectionSettings $azureServiceBusConnectionSettings = null;
+
     #[SerializedName("Type")]
     public function getType(): ConnectionStringType
     {
@@ -50,5 +59,35 @@ class QueueConnectionString extends ConnectionString
     public function setRabbitMqConnectionSettings(?RabbitMqConnectionSettings $rabbitMqConnectionSettings): void
     {
         $this->rabbitMqConnectionSettings = $rabbitMqConnectionSettings;
+    }
+
+    public function getAzureQueueStorageConnectionSettings(): ?AzureQueueStorageConnectionSettings
+    {
+        return $this->azureQueueStorageConnectionSettings;
+    }
+
+    public function setAzureQueueStorageConnectionSettings(?AzureQueueStorageConnectionSettings $azureQueueStorageConnectionSettings): void
+    {
+        $this->azureQueueStorageConnectionSettings = $azureQueueStorageConnectionSettings;
+    }
+
+    public function getAmazonSqsConnectionSettings(): ?AmazonSqsConnectionSettings
+    {
+        return $this->amazonSqsConnectionSettings;
+    }
+
+    public function setAmazonSqsConnectionSettings(?AmazonSqsConnectionSettings $amazonSqsConnectionSettings): void
+    {
+        $this->amazonSqsConnectionSettings = $amazonSqsConnectionSettings;
+    }
+
+    public function getAzureServiceBusConnectionSettings(): ?AzureServiceBusConnectionSettings
+    {
+        return $this->azureServiceBusConnectionSettings;
+    }
+
+    public function setAzureServiceBusConnectionSettings(?AzureServiceBusConnectionSettings $azureServiceBusConnectionSettings): void
+    {
+        $this->azureServiceBusConnectionSettings = $azureServiceBusConnectionSettings;
     }
 }

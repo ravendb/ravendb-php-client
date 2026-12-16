@@ -16,14 +16,19 @@ class MultiDatabaseHiLoIdGenerator implements HiLoIdGeneratorInterface
         $this->store = $store;
     }
 
-    public function generateDocumentId(?string $database, object $entity): string
+    public function generateDocumentId(?string $database, null|string|object $collectionNameOrEntity): ?string
+    {
+        return $this->generatorFor($database)->generateDocumentId($collectionNameOrEntity);
+    }
+
+    private function generatorFor(?string $database): MultiTypeHiLoIdGenerator
     {
         $database = $this->store->getEffectiveDatabase($database);
         if (!$this->generators->offsetExists($database)) {
             $this->generators->offsetSet($database, $this->generateMultiTypeHiLoFunc($database));
         }
-        $generator = $this->generators->offsetGet($database);
-        return $generator->generateDocumentId($entity);
+
+        return $this->generators->offsetGet($database);
     }
 
     public function generateMultiTypeHiLoFunc(?string $database): MultiTypeHiLoIdGenerator
@@ -40,16 +45,6 @@ class MultiDatabaseHiLoIdGenerator implements HiLoIdGeneratorInterface
 
     public function generateNextIdFor(?string $database, null|string|object $collectionNameOrEntity): int
     {
-        $collectionName = $this->store->getConventions()->getCollectionName($collectionNameOrEntity);;
-
-        $database = $this->store->getEffectiveDatabase($database);
-        if (!$this->generators->offsetExists($database)) {
-            $this->generators->offsetSet($database, $this->generateMultiTypeHiLoFunc($database));
-        }
-
-        /** @var MultiTypeHiLoIdGenerator $generator */
-        $generator = $this->generators->offsetGet($database);
-
-        return $generator->generateNextIdFor($collectionName);
+        return $this->generatorFor($database)->generateNextIdFor($collectionNameOrEntity);
     }
 }

@@ -2,10 +2,11 @@
 
 namespace RavenDB\Documents\Operations\Etl\Queue;
 
+use RavenDB\Documents\Operations\Etl\EtlConfiguration;
 use RavenDB\Documents\Operations\Etl\EtlType;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
-class QueueEtlConfiguration
+class QueueEtlConfiguration extends EtlConfiguration
 {
     #[SerializedName("Queues")]
     private ?EtlQueueList $queues = null;

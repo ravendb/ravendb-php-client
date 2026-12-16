@@ -37,11 +37,11 @@ class DeletedEntitiesHolder implements CleanCloseable
 
     public function remove(object $entity): void
     {
-        if ($key = array_search($entity, $this->deletedEntities) !== false) {
+        if (($key = array_search($entity, $this->deletedEntities, true)) !== false) {
             unset($this->deletedEntities[$key]);
         }
 
-        if ($key = array_search($entity, $this->onBeforeDeletedEntities) !== false) {
+        if (($key = array_search($entity, $this->onBeforeDeletedEntities, true)) !== false) {
             unset($this->onBeforeDeletedEntities[$key]);
         }
     }
@@ -52,18 +52,14 @@ class DeletedEntitiesHolder implements CleanCloseable
             throw new IllegalStateException('Cannot Evict entity during OnBeforeDelete');
         }
 
-        if ($key = array_search($entity, $this->deletedEntities) !== false) {
+        if (($key = array_search($entity, $this->deletedEntities, true)) !== false) {
             unset($this->deletedEntities[$key]);
         }
     }
 
     public function contains(object $entity): bool
     {
-        if (in_array($entity, $this->deletedEntities)) {
-            return true;
-        }
-
-        return in_array($entity, $this->onBeforeDeletedEntities);
+        return in_array($entity, $this->deletedEntities, true) || in_array($entity, $this->onBeforeDeletedEntities, true);
     }
 
     public function clear(): void

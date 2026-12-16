@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Session;
 
+use Closure;
 
 interface GroupByDocumentQueryInterface
 {
@@ -11,6 +12,5 @@ interface GroupByDocumentQueryInterface
 
     function selectCount(string $projectedName = 'count'): DocumentQueryInterface;
 
-//    IGroupByDocumentQuery<T> filter(Consumer<IFilterFactory<T>> builder);
-//    IGroupByDocumentQuery<T> filter(Consumer<IFilterFactory<T>> builder, int limit);
+    function filter(Closure $builder, ?int $limit = null): GroupByDocumentQueryInterface;
 }

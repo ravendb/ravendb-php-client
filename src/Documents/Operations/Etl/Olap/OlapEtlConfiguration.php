@@ -2,10 +2,11 @@
 
 namespace RavenDB\Documents\Operations\Etl\Olap;
 
+use RavenDB\Documents\Operations\Etl\EtlConfiguration;
 use RavenDB\Documents\Operations\Etl\EtlType;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
-class OlapEtlConfiguration
+class OlapEtlConfiguration extends EtlConfiguration
 {
     #[SerializedName("RunFrequency")]
     private ?string $runFrequency = null;

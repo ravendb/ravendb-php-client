@@ -14,5 +14,3 @@ parameters:
             - src/Documents/Queries/Suggestions/SuggestionQueryBase.php
             - src/Documents/Session/Tokens/GraphQueryToken.php
             - src/Documents/TimeSeries/TimeSeriesOperations.php
-        analyseAndScan:
-            - src/Documents/Operations/OngoingTasks/OngoingTaskReplication.php

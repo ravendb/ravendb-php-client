@@ -29,31 +29,39 @@ class MultiTypeHiLoIdGenerator
         $this->identityPartsSeparator = $this->conventions->getIdentityPartsSeparator();
     }
 
-    public function generateDocumentId(object $entity): ?string
+    public function generateDocumentId(null|string|object $collectionNameOrEntity): ?string
     {
         $identityPartsSeparator = $this->conventions->getIdentityPartsSeparator();
         if ($this->identityPartsSeparator != $identityPartsSeparator) {
             $this->maybeRefresh($identityPartsSeparator);
         }
 
-        $typeTagName = $this->conventions->getCollectionName($entity);
-
-        if (StringUtils::isEmpty($typeTagName)) {
+        $collectionName = $this->collectionNameOf($collectionNameOrEntity);
+        if (StringUtils::isEmpty($collectionName)) {
             return null;
         }
 
-        $f = $this->conventions->getTransformClassCollectionNameToDocumentIdPrefix();
-        $tag = $f($typeTagName);
+        return $this->generatorFor($collectionName)->generateDocumentId(is_object($collectionNameOrEntity) ? $collectionNameOrEntity : null);
+    }
 
-        if (!$this->idGeneratorsByTag->offsetExists($tag)) {
-            $value = $this->createGeneratorFor($tag);
-            $this->idGeneratorsByTag->offsetSet($tag, $value);
+    private function collectionNameOf(null|string|object $collectionNameOrEntity): ?string
+    {
+        if (is_object($collectionNameOrEntity) || (is_string($collectionNameOrEntity) && class_exists($collectionNameOrEntity))) {
+            return $this->conventions->getCollectionName($collectionNameOrEntity);
         }
 
-        /** @var HiLoIdGenerator $value */
-        $value = $this->idGeneratorsByTag->offsetGet($tag);
+        return $collectionNameOrEntity;
+    }
 
-        return $value->generateDocumentId($entity);
+    private function generatorFor(string $collectionName): HiLoIdGenerator
+    {
+        $tag = ($this->conventions->getTransformClassCollectionNameToDocumentIdPrefix())($collectionName);
+
+        if (!$this->idGeneratorsByTag->offsetExists($tag)) {
+            $this->idGeneratorsByTag->offsetSet($tag, $this->createGeneratorFor($tag));
+        }
+
+        return $this->idGeneratorsByTag->offsetGet($tag);
     }
 
     private function maybeRefresh(?string $identityPartsSeparator): void
@@ -76,21 +84,9 @@ class MultiTypeHiLoIdGenerator
         }
     }
 
-    public function generateNextIdFor(?string $collectionName): int
+    public function generateNextIdFor(null|string|object $collectionNameOrEntity): int
     {
-        $value = null;
-        if ($this->idGeneratorsByTag->containsValue($collectionName)) {
-            $value = $this->idGeneratorsByTag[$collectionName];
-        }
-
-        if ($value != null) {
-            return $value->nextId();
-        }
-
-        $value = $this->createGeneratorFor($collectionName);
-        $this->idGeneratorsByTag->offsetSet($collectionName, $value);
-
-        return $value->nextId();
+        return $this->generatorFor($this->collectionNameOf($collectionNameOrEntity))->nextId();
     }
 
     protected function createGeneratorFor(string $tag): HiLoIdGenerator

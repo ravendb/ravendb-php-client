@@ -3,6 +3,7 @@
 namespace tests\RavenDB\Test\Client\Spatial\_SpatialSearchTest;
 
 use DateTime;
+use RavenDB\Documents\Indexes\Spatial\SpatialUnits;
 use RavenDB\Documents\Queries\Query;
 use RavenDB\Documents\Session\QueryStatistics;
 use RavenDB\Utils\DateUtils;
@@ -200,6 +201,45 @@ class SpatialSearchTest extends RemoteTestBase
 
                 $venues = array_map(function($x) { return $x->getVenue();}, $events);
                 $this->assertEquals(["a/1", "a/2", "a/3", "b/1", "b/2", "b/3", "c/1", "c/2", "c/3"], $venues);
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testPolandTestOrderByDistance(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            (new SpatialIdx())->execute($store);
+
+            $session = $store->openSession();
+            try {
+                $session->store(new Event("czestochowa", 50.776147, 19.136877));
+                $session->store(new Event("katowice", 50.259591, 19.024823));
+                $session->store(new Event("hadera", 32.437408, 34.925621));
+                $session->store(new Event("torun", 53.005565, 18.628870));
+                $session->store(new Event("bydgoszcz", 53.116155, 17.999482));
+                $session->store(new Event("plock", 52.527658, 19.713035));
+                $session->store(new Event("kalisz", 51.759978, 18.076977));
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $this->waitForIndexing($store);
+
+            $session = $store->openSession();
+            try {
+                $events = $session->advanced()->documentQuery(Event::class, "SpatialIdx")
+                    ->withinRadiusOf("coordinates", 700, 53.060699, 18.624821, SpatialUnits::kilometers())
+                    ->orderByDistance("coordinates", 53.060699, 18.624821)
+                    ->toList();
+
+                $venues = array_map(fn(Event $x) => $x->getVenue(), $events);
+                $this->assertEquals(["torun", "bydgoszcz", "plock", "kalisz", "czestochowa", "katowice"], $venues);
             } finally {
                 $session->close();
             }

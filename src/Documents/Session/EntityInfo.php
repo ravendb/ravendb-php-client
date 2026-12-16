@@ -5,7 +5,7 @@ namespace RavenDB\Documents\Session;
 class EntityInfo
 {
     private ?string $id = null;
-    private ?array $entity = null;
+    private ?object $entity = null;
     private bool $isDeleted = false;
 
     public function getId(): ?string
@@ -18,12 +18,12 @@ class EntityInfo
         $this->id = $id;
     }
 
-    public function getEntity(): ?array
+    public function getEntity(): ?object
     {
         return $this->entity;
     }
 
-    public function setEntity(?array $entity): void
+    public function setEntity(?object $entity): void
     {
         $this->entity = $entity;
     }

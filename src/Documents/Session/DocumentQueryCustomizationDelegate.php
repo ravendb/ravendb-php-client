@@ -52,17 +52,17 @@ class DocumentQueryCustomizationDelegate implements DocumentQueryCustomizationIn
         return $this;
     }
 
-//    public function addAfterStreamExecutedCallback(Closure $action): DocumentQueryCustomizationInterface
-//    {
-//        $this->query->_addAfterStreamExecutedListener($action);
-//        return $this;
-//    }
+    public function addAfterStreamExecutedListener(Closure $action): DocumentQueryCustomizationInterface
+    {
+        $this->query->_addAfterStreamExecutedListener($action);
+        return $this;
+    }
 
-//    public function removeAfterStreamExecutedCallback(Closure $action): DocumentQueryCustomizationInterface
-//    {
-//        $this->query->_removeAfterStreamExecutedListener($action);
-//        return $this;
-//    }
+    public function removeAfterStreamExecutedListener(Closure $action): DocumentQueryCustomizationInterface
+    {
+        $this->query->_removeAfterStreamExecutedListener($action);
+        return $this;
+    }
 
     public function noCaching(): DocumentQueryCustomizationInterface
     {

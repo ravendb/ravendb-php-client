@@ -16,6 +16,11 @@ class OngoingTaskType implements ValueObjectInterface
     public const SUBSCRIPTION = 'Subscription';
     public const PULL_REPLICATION_AS_HUB = 'PullReplicationAsHub';
     public const PULL_REPLICATION_AS_SINK = 'PullReplicationAsSink';
+    public const SNOWFLAKE_ETL = 'SnowflakeEtl';
+    public const QUEUE_SINK = 'QueueSink';
+    public const CDC_SINK = 'CdcSink';
+    public const EMBEDDINGS_GENERATION = 'EmbeddingsGeneration';
+    public const GEN_AI = 'GenAi';
 
     private string $value;
 
@@ -137,5 +142,55 @@ class OngoingTaskType implements ValueObjectInterface
     public static function pullReplicationAsSink(): OngoingTaskType
     {
         return new OngoingTaskType(self::PULL_REPLICATION_AS_SINK);
+    }
+
+    public function isSnowflakeEtl(): bool
+    {
+        return $this->value == self::SNOWFLAKE_ETL;
+    }
+
+    public static function snowflakeEtl(): OngoingTaskType
+    {
+        return new OngoingTaskType(self::SNOWFLAKE_ETL);
+    }
+
+    public function isQueueSink(): bool
+    {
+        return $this->value == self::QUEUE_SINK;
+    }
+
+    public static function queueSink(): OngoingTaskType
+    {
+        return new OngoingTaskType(self::QUEUE_SINK);
+    }
+
+    public function isCdcSink(): bool
+    {
+        return $this->value == self::CDC_SINK;
+    }
+
+    public static function cdcSink(): OngoingTaskType
+    {
+        return new OngoingTaskType(self::CDC_SINK);
+    }
+
+    public function isEmbeddingsGeneration(): bool
+    {
+        return $this->value == self::EMBEDDINGS_GENERATION;
+    }
+
+    public static function embeddingsGeneration(): OngoingTaskType
+    {
+        return new OngoingTaskType(self::EMBEDDINGS_GENERATION);
+    }
+
+    public function isGenAi(): bool
+    {
+        return $this->value == self::GEN_AI;
+    }
+
+    public static function genAi(): OngoingTaskType
+    {
+        return new OngoingTaskType(self::GEN_AI);
     }
 }

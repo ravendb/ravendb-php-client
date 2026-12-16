@@ -71,4 +71,47 @@ class QueriesWithCustomFunctionsTest extends RemoteTestBase
             $store->close();
         }
     }
+
+    public function testQueryCmpXchgWhereUsingDocumentQuery(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $store->operations()->send(new PutCompareExchangeValueOperation("Hera", "Zeus", 0));
+
+            $session = $store->openSession();
+            try {
+                $zeus = new User();
+                $zeus->setName("Zeus");
+                $zeus->setLastName("Olympian");
+                $session->store($zeus, "users/1");
+
+                $jerry = new User();
+                $jerry->setName("Jerry");
+                $jerry->setLastName("Mouse");
+                $session->store($jerry, "users/2");
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $q = $session->advanced()
+                    ->documentQuery(User::class)
+                    ->whereEquals("name", CmpXchg::value("Hera"));
+
+                $this->assertEquals("from 'Users' where name = cmpxchg(\$p0)", $q->toString());
+
+                /** @var User[] $results */
+                $results = $q->toList();
+
+                $this->assertCount(1, $results);
+                $this->assertEquals("Zeus", $results[0]->getName());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
 }

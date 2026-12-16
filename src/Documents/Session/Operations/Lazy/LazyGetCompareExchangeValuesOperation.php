@@ -34,14 +34,21 @@ class LazyGetCompareExchangeValuesOperation implements LazyOperationInterface
         ?ClusterTransactionOperationsBase $clusterSession,
         ?string                           $className,
         ?DocumentConventions              $conventions,
-        null|array|StringArray            $keys)
+        null|array|StringArray|string     $keysOrStartsWith,
+        int                               $start = 0,
+        int                               $pageSize = 25)
     {
-        if ($keys == null || count($keys) == 0) {
-            throw new IllegalArgumentException("Keys cannot be null or empty");
-        }
+        if (is_string($keysOrStartsWith)) {
+            $keys = null;
+            $this->startsWith = $keysOrStartsWith;
+        } else {
+            if ($keysOrStartsWith == null || count($keysOrStartsWith) == 0) {
+                throw new IllegalArgumentException("Keys cannot be null or empty");
+            }
 
-        if (is_array($keys)) {
-            $keys = StringArray::fromArray($keys);
+            $keys = is_array($keysOrStartsWith) ? StringArray::fromArray($keysOrStartsWith) : $keysOrStartsWith;
+            $start = 0;
+            $pageSize = 0;
         }
 
         if ($clusterSession == null) {
@@ -56,31 +63,9 @@ class LazyGetCompareExchangeValuesOperation implements LazyOperationInterface
         $this->className = $className;
         $this->conventions = $conventions;
         $this->keys = $keys;
-        $this->start = 0;
-        $this->pageSize = 0;
-        $this->startsWith = null;
+        $this->start = $start;
+        $this->pageSize = $pageSize;
     }
-
-//    public LazyGetCompareExchangeValuesOperation(ClusterTransactionOperationsBase clusterSession,
-//                                                 Class<T> clazz, DocumentConventions conventions, String startsWith,
-//                                                 int start, int pageSize) {
-//        if (clusterSession == null) {
-//            throw new IllegalArgumentException("ClusterSession cannot be null");
-//        }
-//
-//        if (conventions == null) {
-//            throw new IllegalArgumentException("Conventions cannot be null");
-//        }
-//
-//        this._clazz = clazz;
-//        this._clusterSession = clusterSession;
-//        this._conventions = conventions;
-//        this._startsWith = startsWith;
-//        this._start = start;
-//        this._pageSize = pageSize;
-//
-//        this._keys = null;
-//    }
 
     public function getResult(): mixed
     {
@@ -147,6 +132,7 @@ class LazyGetCompareExchangeValuesOperation implements LazyOperationInterface
             return;
         }
 
+        $returnedKeys = [];
         try {
             if ($response->getResult() != null) {
                 if ($this->clusterSession->getSession()->noTracking) {
@@ -167,6 +153,7 @@ class LazyGetCompareExchangeValuesOperation implements LazyOperationInterface
                 }
 
                 foreach (CompareExchangeValueResultParser::getValues(null, $response->getResult(), false, $this->conventions) as $key => $value) {
+                    $returnedKeys[] = $key;
                     if ($value == null) {
                         continue;
                     }
@@ -186,9 +173,10 @@ class LazyGetCompareExchangeValuesOperation implements LazyOperationInterface
             }
 
             $reference = new StringSet();
-            $this->result = $this->clusterSession->getCompareExchangeValuesFromSessionInternal($this->className, $this->keys, $reference);
+            $this->result = $this->clusterSession->getCompareExchangeValuesFromSessionInternal($this->className, $this->keys ?? $returnedKeys, $reference);
         } catch (Throwable $e) {
-            throw new RavenException("Unable to get compare exchange values: " . implode(", ", $this->keys->getArrayCopy()));
+            $what = $this->keys != null ? implode(", ", $this->keys->getArrayCopy()) : "starting with '" . $this->startsWith . "'";
+            throw new RavenException("Unable to get compare exchange values: " . $what, $e);
         } finally {
             usleep(1);
         }

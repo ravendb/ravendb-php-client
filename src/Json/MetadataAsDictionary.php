@@ -15,7 +15,7 @@ class MetadataAsDictionary implements MetadataDictionaryInterface
         DocumentsMetadata::ID,
         DocumentsMetadata::CHANGE_VECTOR,
         DocumentsMetadata::LAST_MODIFIED,
-        DocumentsMetadata::RAVEN_JAVA_TYPE
+        DocumentsMetadata::RAVEN_PHP_TYPE
     ];
 
     private ?MetadataDictionaryInterface $parent = null;
@@ -54,6 +54,9 @@ class MetadataAsDictionary implements MetadataDictionaryInterface
             throw new IllegalArgumentException("ParentKey cannot be null");
         }
 
+        $instance->parent = $parent;
+        $instance->parentKey = $parentKey;
+
         return $instance;
     }
 
@@ -71,9 +74,13 @@ class MetadataAsDictionary implements MetadataDictionaryInterface
             $this->metadata[$fieldName] = $this->convertValue($fieldName, $metadata[$fieldName]);
         }
 
-        if ($this->parent != null) { // mark parent as dirty
-            $this->parent[$this->parentKey] = $this;
-        }
+    }
+
+    private function markChanged(): void
+    {
+        $this->hasChanges = true;
+
+        $this->parent?->put($this->parentKey, $this->toSimpleArray());
     }
 
     /**
@@ -142,7 +149,7 @@ class MetadataAsDictionary implements MetadataDictionaryInterface
         }
 
         $this->metadata[$key] = $value;
-        $this->hasChanges = true;
+        $this->markChanged();
     }
 
     public function get($key)
@@ -165,57 +172,30 @@ class MetadataAsDictionary implements MetadataDictionaryInterface
         return $result;
     }
 
-//    public IMetadataDictionary[] getObjects(String key) {
-//        Object[] obj = (Object[]) get(key);
-//        if (obj == null) {
-//            return null;
-//        }
-//        IMetadataDictionary[] list = new IMetadataDictionary[obj.length];
-//        for (int i = 0; i < obj.length; i++) {
-//            list[i] = (IMetadataDictionary) obj[i];
-//        }
-//
-//        return list;
-//    }
-
     public function isEmpty(): bool
     {
         return $this->size() == 0;
     }
 
-//    @Override
-//    public void putAll(Map<? extends String, ? > m) {
-//        if (_metadata == null) {
-//            initialize(_source);
-//        }
-//        hasChanges = true;
-//
-//        _metadata.putAll(m);
-//    }
-//
-//    @Override
-//    public void clear() {
-//        if (_metadata == null) {
-//            initialize(_source);
-//        }
-//
-//        Set<String> keysToRemove = new HashSet<>();
-//
-//        for (Entry<String, Object> item : _metadata.entrySet()) {
-//            if (RESERVED_METADATA_PROPERTIES.contains(item.getKey())) {
-//                continue;
-//            }
-//            keysToRemove.add(item.getKey());
-//        }
-//
-//        if (!keysToRemove.isEmpty()) {
-//            for (String s : keysToRemove) {
-//                _metadata.remove(s);
-//            }
-//
-//            _hasChanges = true;
-//        }
-//    }
+    public function clear(): void
+    {
+        if ($this->metadata === null) {
+            $this->initialize($this->source);
+        }
+
+        $removed = false;
+        foreach (array_keys($this->metadata) as $key) {
+            if (in_array($key, self::RESERVED_METADATA_PROPERTIES, true)) {
+                continue;
+            }
+            unset($this->metadata[$key]);
+            $removed = true;
+        }
+
+        if ($removed) {
+            $this->markChanged();
+        }
+    }
 
     public function containsKey($key): bool
     {
@@ -243,45 +223,21 @@ class MetadataAsDictionary implements MetadataDictionaryInterface
         return $this->metadata;
     }
 
-//    public Set<Entry<String, Object>> entrySet() {
-//        if (_metadata == null) {
-//            initialize(_source);
-//        }
-//
-//        return _metadata.entrySet();
-//    }
-//
-//    @Override
-//    public Object remove(Object key) {
-//        if (_metadata == null) {
-//            initialize(_source);
-//        }
-//
-//        Object oldValue = _metadata.remove(key);
-//
-//        _hasChanges |= oldValue != null;
-//
-//        return oldValue;
-//    }
-//
-//    @Override
-//    public boolean containsValue(Object value) {
-//        if (_metadata == null) {
-//            initialize(_source);
-//        }
-//
-//        return _metadata.containsValue(value);
-//    }
-//
-//    @Override
-//    public Collection<Object> values() {
-//        if (_metadata == null) {
-//            initialize(_source);
-//        }
-//
-//        return _metadata.values();
-//    }
-//
+    public function remove(string $key): bool
+    {
+        if ($this->metadata === null) {
+            $this->initialize($this->source);
+        }
+
+        if (!array_key_exists($key, $this->metadata)) {
+            return false;
+        }
+
+        unset($this->metadata[$key]);
+        $this->markChanged();
+
+        return true;
+    }
 
     public function keySet(): StringSet
     {
@@ -298,55 +254,49 @@ class MetadataAsDictionary implements MetadataDictionaryInterface
         return $obj != null ? strval($obj) : null;
     }
 
+    public function getLong(string $key): int
+    {
+        return intval($this->get($key));
+    }
 
-//    public long getLong(String key) {
-//        Object obj = get(key);
-//        if (obj == null) {
-//            return 0L;
-//        }
-//
-//        if (obj instanceof Long) {
-//            return (Long) obj;
-//        }
-//
-//        return Long.parseLong(obj.toString());
-//    }
-//
-//    @Override
-//    public boolean getBoolean(String key) {
-//        Object obj = get(key);
-//        if (obj == null) {
-//            return false;
-//        }
-//
-//        if (obj instanceof Boolean) {
-//            return (boolean) obj;
-//        }
-//
-//        return Boolean.parseBoolean(obj.toString());
-//    }
-//
-//    @Override
-//    public double getDouble(String key) {
-//        Object obj = get(key);
-//        if (obj == null) {
-//            return 0;
-//        }
-//
-//        if (obj instanceof Double) {
-//            return (Double) obj;
-//        }
-//
-//        return Double.parseDouble(obj.toString());
-//    }
-//
-//    @Override
-//    public IMetadataDictionary getObject(String key) {
-//        Object obj = get(key);
-//        if (obj == null) {
-//            return null;
-//        }
-//
-//        return (IMetadataDictionary) obj;
-//    }
+    public function getBoolean(string $key): bool
+    {
+        $value = $this->get($key);
+        return is_string($value) ? filter_var($value, FILTER_VALIDATE_BOOLEAN) : boolval($value);
+    }
+
+    public function getDouble(string $key): float
+    {
+        return floatval($this->get($key));
+    }
+
+    public function getObject(string $key): ?MetadataDictionaryInterface
+    {
+        $value = $this->get($key);
+        if ($value === null || $value instanceof MetadataDictionaryInterface) {
+            return $value;
+        }
+
+        return $this->wrapNested($key, $value);
+    }
+
+    /**
+     * @return MetadataDictionaryInterface[]|null
+     */
+    public function getObjects(string $key): ?array
+    {
+        $values = $this->get($key);
+        if ($values === null) {
+            return null;
+        }
+
+        return array_map(fn($value) => $value instanceof MetadataDictionaryInterface ? $value : self::materializeFromJson($value), $values);
+    }
+
+    private function wrapNested(string $key, array $value): MetadataAsDictionary
+    {
+        $nested = self::fromObjectAndParent($value, $this, $key);
+        $nested->metadata = $value;
+        return $nested;
+    }
 }

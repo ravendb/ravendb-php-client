@@ -8,6 +8,7 @@ use DateTimeInterface;
 use Ds\Map as DSMap;
 use InvalidArgumentException;
 use Ramsey\Uuid\UuidInterface;
+use RavenDB\Constants\DocumentsIndexingFields;
 use RavenDB\Constants\DocumentsMetadata;
 use RavenDB\Constants\Headers;
 use RavenDB\Documents\Operations\OperationExecutor;
@@ -747,7 +748,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
      */
     public function isDeleted(string $id): bool
     {
-        return in_array($id, $this->knownMissingIds);
+        return $this->knownMissingIndex($id) !== false;
     }
 
     /**
@@ -977,14 +978,14 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
         $value = $this->documentsByEntity->get($entity);
 
         if ($value == null) {
-            throw new IllegalStateException(StringExtensions::stringFromEntity($entity) ?? 'Object' . ' is not associated with the session, cannot delete unknown entity instance');
+            throw new IllegalStateException((StringExtensions::stringFromEntity($entity) ?? get_class($entity)) . ' is not associated with the session, cannot delete unknown entity instance');
         }
 
         $this->deletedEntities->add($entity);
         $this->includedDocumentsById->remove($value->getId());
         if ($this->countersByDocId !== null) {
             if (array_key_exists($value->getId(), $this->countersByDocId)) {
-                unset($this->countersByDocId[$id]);
+                unset($this->countersByDocId[$value->getId()]);
             }
         }
         $this->knownMissingIds[] = $value->getId();
@@ -1405,7 +1406,9 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
                         $result->addIdAlreadyCheckedForConcurrency($documentInfo->getId());
                     }
 
-                    $this->onBeforeDeleteInvoke(new BeforeDeleteEventArgs($this, $documentInfo->getId(), $documentInfo->getEntity()));
+                    if ($deletedEntity->isExecuteOnBeforeDelete()) {
+                        $this->onBeforeDeleteInvoke(new BeforeDeleteEventArgs($this, $documentInfo->getId(), $documentInfo->getEntity()));
+                    }
                     $deleteCommandData = new DeleteCommandData($documentInfo->getId(), $changeVector, $documentInfo->getChangeVector());
                     $result->addSessionCommand($deleteCommandData);
                 }
@@ -1628,14 +1631,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
         $this->updateMetadataModifications($documentInfo->getMetadataInstance(), $documentInfo->getMetadata());
         $document = $this->entityToJson->convertEntityToJson($documentInfo->getEntity(), $documentInfo);
 
-        $changes = [];
-
-        $changes = $this->getEntityChanges($document, $documentInfo);
-        if (empty($changes)) {
-            return new DocumentsChangesArray();
-        }
-
-        return $changes[$documentInfo->getId()];
+        return $this->getEntityChanges($document, $documentInfo);
     }
 
     public function getTrackedEntities(): EntityInfoMap
@@ -2056,42 +2052,30 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
 
     public function registerMissingIncludes(array $results, array $includes, ?StringArray $includePaths): void
     {
-//        if (noTracking) {
-//            return;
-//        }
-//
-//        if (includePaths == null || includePaths.length == 0) {
-//            return;
-//        }
-//
-//        for (JsonNode result : results) {
-//            for (String include : includePaths) {
-//                if (Constants.Documents.Indexing.Fields.DOCUMENT_ID_FIELD_NAME.equals(include)) {
-//                    continue;
-//                }
-//
-//                IncludesUtil.include((ObjectNode) result, include, id -> {
-//                    if (id == null) {
-//                        return;
-//                    }
-//
-//                    if (isLoaded(id)) {
-//                        return;
-//                    }
-//
-//                    JsonNode document = includes.get(id);
-//                    if (document != null) {
-//                        JsonNode metadata = document.get(Constants.Documents.Metadata.KEY);
-//
-//                        if (JsonExtensions.tryGetConflict(metadata)) {
-//                            return;
-//                        }
-//                    }
-//
-//                    registerMissing(id);
-//                });
-//            }
-//        }
+        if ($this->noTracking || $includePaths == null || $includePaths->isEmpty()) {
+            return;
+        }
+
+        foreach ($results as $result) {
+            foreach ($includePaths as $include) {
+                if ($include == DocumentsIndexingFields::DOCUMENT_ID_FIELD_NAME) {
+                    continue;
+                }
+
+                IncludesUtil::include(is_array($result) ? $result : null, $include, function (string $id) use ($includes) {
+                    if ($this->isLoaded($id)) {
+                        return;
+                    }
+
+                    $metadata = $includes[$id][DocumentsMetadata::KEY] ?? null;
+                    if (is_array($metadata) && JsonExtensions::tryGetConflict($metadata)) {
+                        return;
+                    }
+
+                    $this->registerMissing($id);
+                }, $this->getConventions()->getIdentityPartsSeparator());
+            }
+        }
     }
 
     public function registerCounters(
@@ -2437,7 +2421,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
 
                 $result = new TimeSeriesRangeResultList();
                 $result->append($timeSeriesRangeResult);
-                $cache[$timeseries] = $result;
+                $cache[$timeseries] = $result->getArrayCopy();
 
                 return;
             }
@@ -2697,7 +2681,7 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
     public function checkIfIdAlreadyIncluded(?StringArray $ids, ?StringArray $includes): bool
     {
         foreach ($ids as $id) {
-            if (in_array($id, $this->knownMissingIds)) {
+            if ($this->knownMissingIndex($id) !== false) {
                 continue;
             }
 
@@ -3345,8 +3329,13 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
     private
     function removeIdFromKnownMissingIds(string $id): void
     {
-        if (($key = array_search($id, $this->knownMissingIds)) !== false) {
+        if (($key = $this->knownMissingIndex($id)) !== false) {
             unset($this->knownMissingIds[$key]);
         }
+    }
+
+    private function knownMissingIndex(string $id): int|false
+    {
+        return array_search(strtolower($id), array_map('strtolower', $this->knownMissingIds), true);
     }
 }

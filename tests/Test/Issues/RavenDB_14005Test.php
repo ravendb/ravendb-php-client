@@ -17,6 +17,62 @@ class RavenDB_14005Test extends RemoteTestBase
         $this->canGetCompareExchangeValuesLazily(false);
     }
 
+    public function testCanGetCompareExchangeValuesLazilyByPrefix(): void {
+        $store = $this->getDocumentStore();
+        try {
+            $sessionOptions = new SessionOptions();
+            $sessionOptions->setTransactionMode(TransactionMode::clusterWide());
+
+            $session = $store->openSession($sessionOptions);
+            try {
+                $hadera = new Address();
+                $hadera->setCity("Hadera");
+                $session->advanced()->clusterTransaction()->createCompareExchangeValue("companies/hr", $hadera);
+
+                $torun = new Address();
+                $torun->setCity("Torun");
+                $session->advanced()->clusterTransaction()->createCompareExchangeValue("companies/cf", $torun);
+
+                $haifa = new Address();
+                $haifa->setCity("Haifa");
+                $session->advanced()->clusterTransaction()->createCompareExchangeValue("employees/1", $haifa);
+
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession($sessionOptions);
+            try {
+                $lazyValues = $session->advanced()
+                        ->clusterTransaction()
+                        ->lazily()
+                        ->getCompareExchangeValues(Address::class, "companies/");
+
+                $this->assertFalse($lazyValues->isValueCreated());
+                $this->assertEquals(0, $session->advanced()->getNumberOfRequests());
+
+                $addresses = $lazyValues->getValue();
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $this->assertCount(2, $addresses);
+                $this->assertEquals("Hadera", $addresses["companies/hr"]->getValue()->getCity());
+                $this->assertEquals("Torun", $addresses["companies/cf"]->getValue()->getCity());
+
+                $page = $session->advanced()
+                        ->clusterTransaction()
+                        ->lazily()
+                        ->getCompareExchangeValues(Address::class, "companies/", null, 1, 1)
+                        ->getValue();
+                $this->assertCount(1, $page);
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
     public function canGetCompareExchangeValuesLazily(bool $noTracking): void {
         $store = $this->getDocumentStore();
         try {

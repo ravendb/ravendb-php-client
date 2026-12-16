@@ -20,8 +20,9 @@ class GetMultipleTimeSeriesCommand extends RavenCommand
     private ?int $start = null;
     private ?int $pageSize = null;
     private ?Closure $includes = null;
+    private bool $returnFullResults = false;
 
-    public function __construct(?string $docId, null|TimeSeriesRangeList|array $ranges, int $start, int $pageSize, ?Closure $includes = null)
+    public function __construct(?string $docId, null|TimeSeriesRangeList|array $ranges, int $start, int $pageSize, ?Closure $includes = null, bool $returnFullResults = false)
     {
         parent::__construct(TimeSeriesDetails::class);
 
@@ -36,6 +37,7 @@ class GetMultipleTimeSeriesCommand extends RavenCommand
         $this->start = $start;
         $this->pageSize = $pageSize;
         $this->includes = $includes;
+        $this->returnFullResults = $returnFullResults;
     }
 
     public function createUrl(ServerNode $serverNode): string
@@ -72,7 +74,7 @@ class GetMultipleTimeSeriesCommand extends RavenCommand
 
                 $pathBuilder
                         ->append("&name=")
-                        ->append($range->getName() ?? "")
+                        ->append(urlEncode($range->getName()))
                         ->append("&from=")
                         ->append($range->getFrom() == null ? "" : NetISO8601Utils::format($range->getFrom(), true))
                         ->append("&to=")
@@ -81,6 +83,10 @@ class GetMultipleTimeSeriesCommand extends RavenCommand
 
             if ($this->includes != null) {
                 $pathBuilder->append(GetTimeSeriesCommand::addIncludesToRequest($this->includes));
+            }
+
+            if ($this->returnFullResults) {
+                $pathBuilder->append("&full=true");
             }
 
             return $pathBuilder->__toString();

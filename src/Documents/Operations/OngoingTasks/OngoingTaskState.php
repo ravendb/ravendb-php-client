@@ -9,6 +9,7 @@ class OngoingTaskState implements ValueObjectInterface
     private const ENABLED = 'Enabled';
     private const DISABLED = 'Disabled';
     private const PARTIALLY_ENABLED = 'PartiallyEnabled';
+    private const NONE = 'None';
 
     private string $value;
 
@@ -60,5 +61,15 @@ class OngoingTaskState implements ValueObjectInterface
     public static function partiallyEnabled(): OngoingTaskState
     {
         return new OngoingTaskState(self::PARTIALLY_ENABLED);
+    }
+
+    public function isNone(): bool
+    {
+        return $this->value == self::NONE;
+    }
+
+    public static function none(): OngoingTaskState
+    {
+        return new OngoingTaskState(self::NONE);
     }
 }

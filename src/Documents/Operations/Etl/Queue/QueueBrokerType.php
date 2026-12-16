@@ -9,6 +9,9 @@ class QueueBrokerType implements ValueObjectInterface
     private const NONE = 'None';
     private const KAFKA = 'Kafka';
     private const RABBIT_MQ = 'RabbitMq';
+    private const AZURE_QUEUE_STORAGE = 'AzureQueueStorage';
+    private const AMAZON_SQS = 'AmazonSqs';
+    private const AZURE_SERVICE_BUS = 'AzureServiceBus';
 
     private string $value;
 
@@ -60,5 +63,35 @@ class QueueBrokerType implements ValueObjectInterface
     public static function rabbitMq(): QueueBrokerType
     {
         return new QueueBrokerType(self::RABBIT_MQ);
+    }
+
+    public function isAzureQueueStorage(): bool
+    {
+        return $this->value == self::AZURE_QUEUE_STORAGE;
+    }
+
+    public static function azureQueueStorage(): QueueBrokerType
+    {
+        return new QueueBrokerType(self::AZURE_QUEUE_STORAGE);
+    }
+
+    public function isAmazonSqs(): bool
+    {
+        return $this->value == self::AMAZON_SQS;
+    }
+
+    public static function amazonSqs(): QueueBrokerType
+    {
+        return new QueueBrokerType(self::AMAZON_SQS);
+    }
+
+    public function isAzureServiceBus(): bool
+    {
+        return $this->value == self::AZURE_SERVICE_BUS;
+    }
+
+    public static function azureServiceBus(): QueueBrokerType
+    {
+        return new QueueBrokerType(self::AZURE_SERVICE_BUS);
     }
 }

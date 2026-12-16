@@ -26,6 +26,7 @@ class DatabaseItemType implements ValueObjectInterface
     private const COMPARE_EXCHANGE_TOMBSTONES = 'CompareExchangeTombstones';
     private const TIME_SERIES = 'TimeSeries';
     private const REPLICATION_HUB_CERTIFICATES = 'ReplicationHubCertificates';
+    private const TIME_SERIES_DELETED_RANGES = 'TimeSeriesDeletedRanges';
 
     private string $value;
 
@@ -247,5 +248,15 @@ class DatabaseItemType implements ValueObjectInterface
     public static function replicationHubCertificates(): DatabaseItemType
     {
         return new DatabaseItemType(self::REPLICATION_HUB_CERTIFICATES);
+    }
+
+    public function isTimeSeriesDeletedRanges(): bool
+    {
+        return $this->value == self::TIME_SERIES_DELETED_RANGES;
+    }
+
+    public static function timeSeriesDeletedRanges(): DatabaseItemType
+    {
+        return new DatabaseItemType(self::TIME_SERIES_DELETED_RANGES);
     }
 }

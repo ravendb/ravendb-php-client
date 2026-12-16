@@ -588,9 +588,9 @@ class DocumentQuery extends AbstractDocumentQuery
      *
      * @return DocumentQueryInterface
      */
-    function orderBy(string $field, OrderingType|string|null $sorterNameOrOrdering = null): DocumentQueryInterface
+    function orderBy(string $field, OrderingType|string|null $sorterNameOrOrdering = null, ?NullsOrdering $nulls = null): DocumentQueryInterface
     {
-        $this->_orderBy($field, $sorterNameOrOrdering);
+        $this->_orderBy($field, $sorterNameOrOrdering, $nulls);
         return $this;
     }
 
@@ -611,9 +611,9 @@ class DocumentQuery extends AbstractDocumentQuery
      * @param string $field Field to use in order by
      * @param string|OrderingType|null $sorterNameOrOrdering Sorter to use
      */
-    function orderByDescending(string $field, OrderingType|string|null $sorterNameOrOrdering = null): DocumentQueryInterface
+    function orderByDescending(string $field, OrderingType|string|null $sorterNameOrOrdering = null, ?NullsOrdering $nulls = null): DocumentQueryInterface
     {
-        $this->_orderByDescending($field, $sorterNameOrOrdering ?? OrderingType::string());
+        $this->_orderByDescending($field, $sorterNameOrOrdering ?? OrderingType::string(), $nulls);
         return $this;
     }
 
@@ -806,23 +806,23 @@ class DocumentQuery extends AbstractDocumentQuery
         return $this;
     }
 
-    function orderByDistance(DynamicSpatialField|string $field, float|string $latitudeOrShapeWkt, ?float $longitude = null, float $roundFactor = 0): DocumentQueryInterface
+    function orderByDistance(DynamicSpatialField|string $field, float|string $latitudeOrShapeWkt, ?float $longitude = null, float $roundFactor = 0, ?NullsOrdering $nulls = null): DocumentQueryInterface
     {
         if (is_string($field)) {
             if (is_string($latitudeOrShapeWkt)) {
                 $shapeWkt = $latitudeOrShapeWkt;
-                $this->_orderByDistanceFromWkt($field, $shapeWkt);
+                $this->_orderByDistanceFromWkt($field, $shapeWkt, $roundFactor, $nulls);
             } else {
                 $latitude = $latitudeOrShapeWkt;
-                $this->_orderByDistanceFromPoint($field, $latitude, $longitude, $roundFactor);
+                $this->_orderByDistanceFromPoint($field, $latitude, $longitude, $roundFactor, $nulls);
             }
         } else {
             if (is_string($latitudeOrShapeWkt)) {
                 $shapeWkt = $latitudeOrShapeWkt;
-                $this->_orderByDistanceDSFFromWkt($field, $shapeWkt);
+                $this->_orderByDistanceDSFFromWkt($field, $shapeWkt, $nulls);
             } else {
                 $latitude = $latitudeOrShapeWkt;
-                $this->_orderByDistanceDSFFromPoint($field, $latitude, $longitude);
+                $this->_orderByDistanceDSFFromPoint($field, $latitude, $longitude, $nulls);
             }
         }
         return $this;
@@ -836,23 +836,23 @@ class DocumentQuery extends AbstractDocumentQuery
 
     //TBD expr IDocumentQuery<T> IDocumentQueryBase<T, IDocumentQuery<T>>.OrderByDistance<TValue>(Expression<Func<T, TValue>> propertySelector, string shapeWkt)
 
-    function orderByDistanceDescending(DynamicSpatialField|string $field, float|string $latitudeOrShapeWkt, ?float $longitude = null, float $roundFactor = 0): DocumentQueryInterface
+    function orderByDistanceDescending(DynamicSpatialField|string $field, float|string $latitudeOrShapeWkt, ?float $longitude = null, float $roundFactor = 0, ?NullsOrdering $nulls = null): DocumentQueryInterface
     {
         if (is_string($field)) {
             if (is_string($latitudeOrShapeWkt)) {
                 $shapeWkt = $latitudeOrShapeWkt;
-                $this->_orderByDistanceDescendingFromWkt($field, $shapeWkt);
+                $this->_orderByDistanceDescendingFromWkt($field, $shapeWkt, $roundFactor, $nulls);
             } else {
                 $latitude = $latitudeOrShapeWkt;
-                $this->_orderByDistanceDescendingFromPoint($field, $latitude, $longitude, $roundFactor);
+                $this->_orderByDistanceDescendingFromPoint($field, $latitude, $longitude, $roundFactor, $nulls);
             }
         } else {
             if (is_string($latitudeOrShapeWkt)) {
                 $shapeWkt = $latitudeOrShapeWkt;
-                $this->_orderByDistanceDescendingDSFFromWkt($field, $shapeWkt);
+                $this->_orderByDistanceDescendingDSFFromWkt($field, $shapeWkt, $nulls);
             } else {
                 $latitude = $latitudeOrShapeWkt;
-                $this->_orderByDistanceDescendingDSFFromPoint($field, $latitude, $longitude);
+                $this->_orderByDistanceDescendingDSFFromPoint($field, $latitude, $longitude, $nulls);
             }
         }
         return $this;

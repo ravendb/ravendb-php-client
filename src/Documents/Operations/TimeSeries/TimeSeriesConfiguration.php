@@ -71,6 +71,37 @@ class TimeSeriesConfiguration
         $this->namedValues->setKeysCaseInsensitive(true);
     }
 
+    public function addValueName(string $collection, string $timeSeries, array $names): void
+    {
+        $timeSeriesHolder = $this->namedValues[$collection] ?? [];
+        $existingKey = self::findKeyIgnoreCase($timeSeriesHolder, $timeSeries);
+        if ($existingKey !== null) {
+            unset($timeSeriesHolder[$existingKey]);
+        }
+        $timeSeriesHolder[$timeSeries] = $names;
+        $this->namedValues[$collection] = $timeSeriesHolder;
+    }
+
+    public function tryAddValueName(string $collection, string $timeSeries, array $names): bool
+    {
+        if (self::findKeyIgnoreCase($this->namedValues[$collection] ?? [], $timeSeries) !== null) {
+            return false;
+        }
+
+        $this->addValueName($collection, $timeSeries, $names);
+        return true;
+    }
+
+    private static function findKeyIgnoreCase(array $holder, string $key): ?string
+    {
+        foreach (array_keys($holder) as $existingKey) {
+            if (strcasecmp($existingKey, $key) === 0) {
+                return $existingKey;
+            }
+        }
+        return null;
+    }
+
     public function getNames(string $collection, string $timeSeries): ?array
     {
         if (empty($this->namedValues)) {

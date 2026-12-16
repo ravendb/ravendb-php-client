@@ -28,6 +28,9 @@ class OngoingTaskSubscription extends OngoingTask
     #[SerializedName("LastClientConnectionTime")]
     private ?DateTime $lastClientConnectionTime = null;
 
+    #[SerializedName("ChangeVectorForNextBatchStartingPointPerShard")]
+    private ?array $changeVectorForNextBatchStartingPointPerShard = null;
+
     public function __construct()
     {
         $this->setTaskType(OngoingTaskType::subscription());
@@ -101,5 +104,15 @@ class OngoingTaskSubscription extends OngoingTask
     public function setLastClientConnectionTime(?DateTime $lastClientConnectionTime): void
     {
         $this->lastClientConnectionTime = $lastClientConnectionTime;
+    }
+
+    public function getChangeVectorForNextBatchStartingPointPerShard(): ?array
+    {
+        return $this->changeVectorForNextBatchStartingPointPerShard;
+    }
+
+    public function setChangeVectorForNextBatchStartingPointPerShard(?array $changeVectorForNextBatchStartingPointPerShard): void
+    {
+        $this->changeVectorForNextBatchStartingPointPerShard = $changeVectorForNextBatchStartingPointPerShard;
     }
 }

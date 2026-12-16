@@ -278,4 +278,65 @@ class HiLoTest extends RemoteTestBase
             $store->close();
         }
     }
+
+    public function testGenerateNextIdAndGenerateDocumentIdUseTheSameHiLoRange(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $hiLo = $store->getHiLoIdGenerator();
+
+            $this->assertEquals(1, $hiLo->generateNextIdFor(null, new User()));
+            $this->assertEquals(2, $hiLo->generateNextIdFor(null, User::class));
+            $this->assertEquals(3, $hiLo->generateNextIdFor(null, "Users"));
+
+            $this->assertEquals("users/4-A", $hiLo->generateDocumentId(null, new User()));
+            $this->assertEquals("users/5-A", $hiLo->generateDocumentId(null, User::class));
+            $this->assertEquals("users/6-A", $hiLo->generateDocumentId(null, "Users"));
+
+            $session = $store->openSession();
+            try {
+                $user = new User();
+                $session->store($user);
+                $this->assertEquals("users/7-A", $session->advanced()->getDocumentId($user));
+            } finally {
+                $session->close();
+            }
+
+            $hiLo->generateNextIdFor(null, new User());
+            $hiLo->generateNextIdFor(null, User::class);
+            $this->assertEquals(10, $hiLo->generateNextIdFor(null, "Users"));
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testSequentialGenerationNoClashesOrGaps(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $generator = new HiLoIdGenerator("When_generating_lots_of_keys_concurrently_there_are_no_clashes", $store, $store->getDatabase(), $store->getConventions()->getIdentityPartsSeparator());
+
+            $ids = [];
+            for ($i = 0; $i < 2000; $i++) {
+                $ids[] = $generator->nextId();
+            }
+
+            $this->assertEquals(range(1, 2000), $ids);
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testHiLoKeyGeneratorWorksWithoutAggressiveCaching(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $generator = new HiLoIdGenerator("users", $store, $store->getDatabase(), $store->getConventions()->getIdentityPartsSeparator());
+
+            $this->assertEquals(1, $generator->nextId());
+            $this->assertEquals(2, $generator->nextId());
+        } finally {
+            $store->close();
+        }
+    }
 }

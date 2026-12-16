@@ -130,6 +130,33 @@ class SessionTimeSeriesBase
             $deletes = [ $op ];
             $this->session->defer(new TimeSeriesBatchCommandData($this->docId, $this->name, null, $deletes));
         }
+
+        $this->removeFromCacheIfNeeded($from, $to);
+    }
+
+    private function removeFromCacheIfNeeded(?DateTimeInterface $from, ?DateTimeInterface $to): void
+    {
+        if (!array_key_exists($this->docId, $this->session->getTimeSeriesByDocId())) {
+            return;
+        }
+        /** @var ExtendedArrayObject $cache */
+        $cache = $this->session->getTimeSeriesByDocId()[$this->docId];
+
+        if ($from == null && $to == null) {
+            $cache->offsetUnset($this->name);
+            return;
+        }
+
+        if (!$cache->offsetExists($this->name) || empty($cache[$this->name])) {
+            return;
+        }
+
+        $cache[$this->name] = array_values(array_filter(
+            $cache[$this->name],
+            fn(TimeSeriesRangeResult $range) =>
+                DatesComparator::compare(DatesComparator::leftDate($range->getFrom()), DatesComparator::leftDate($from)) > 0
+                || DatesComparator::compare(DatesComparator::rightDate($range->getTo()), DatesComparator::rightDate($to)) < 0
+        ));
     }
 
     /**
@@ -389,33 +416,11 @@ class SessionTimeSeriesBase
         $mergedValues = $this->mergeRangesWithResults($from, $to, $ranges, $fromRangeIndex, $toRangeIndex, $details->getValues()[$this->name], $resultToUser);
 
         if (!$this->session->noTracking) {
-            $from = array_reduce(
-                array_filter(
-                    array_map(function($x) { return $x->getFrom(); } ,$details->getValues()[$this->name]->getArrayCopy()),
-                    function($x) {return $x != null; }
-                ),
-                function($carry, $item) {
-                    if ($carry == null) {
-                        return $item;
-                    }
-                    return $carry < $item ? $carry : $item;
-                },
-                null
-            );
-
-            $to = array_reduce(
-                array_filter(
-                    array_map(function($x) { return $x->getTo(); } ,$details->getValues()[$this->name]->getArrayCopy()),
-                    function($x) {return $x != null; }
-                ),
-                function($carry, $item) {
-                    if ($carry == null) {
-                        return $item;
-                    }
-                    return $carry > $item ? $carry : $item;
-                },
-                null
-            );
+            $serverRanges = $details->getValues()[$this->name]->getArrayCopy();
+            $froms = array_map(fn(TimeSeriesRangeResult $x) => $x->getFrom(), $serverRanges);
+            $tos = array_map(fn(TimeSeriesRangeResult $x) => $x->getTo(), $serverRanges);
+            $from = in_array(null, $froms, true) ? null : min($froms);
+            $to = in_array(null, $tos, true) ? null : max($tos);
 
             $rangeList = TimeSeriesRangeResultList::fromArray($ranges);
             InMemoryDocumentSessionOperations::addToCacheInternal($this->name, $from, $to,
@@ -511,9 +516,10 @@ class SessionTimeSeriesBase
 
             // add current range from cache to the merged list.
             // in order to avoid duplication, skip first item in range if needed
-            $toAdd = $ranges[$i]->getEntries();
-            if (count($mergedValues) != 0) {
-                $toAdd->shift();
+            $toAdd = $ranges[$i]->getEntries()->getArrayCopy();
+            if (count($mergedValues) != 0 && count($toAdd) != 0
+                && DatesComparator::compare(DatesComparator::definedDate($toAdd[0]->getTimestamp()), DatesComparator::definedDate($mergedValues[count($mergedValues) - 1]->getTimestamp())) == 0) {
+                array_shift($toAdd);
             }
             $mergedValues->appendArrayValues($toAdd);
         }

@@ -93,15 +93,15 @@ class QueryIncludeBuilder extends IncludeBuilderBase implements QueryIncludeBuil
     {
         if (is_string($names)) {
             if (is_int($timeOrCount)) {
-//                $this->_includeTimeSeriesByRangeTypeAndCount("", $names, $type, $timeOrCount);
+                $this->_includeTimeSeriesByRangeTypeAndCount("", $names, $type, $timeOrCount);
             } else {
-//                $this->_includeTimeSeriesByRangeTypeAndTime("", $names, $type, $timeOrCount);
+                $this->_includeTimeSeriesByRangeTypeAndTime("", $names, $type, $timeOrCount);
             }
         } else {
             if (is_int($timeOrCount)) {
-//                $this->_includeArrayOfTimeSeriesByRangeTypeAndCount($names, $type, $timeOrCount);
+                $this->_includeArrayOfTimeSeriesByRangeTypeAndCount($names, $type, $timeOrCount);
             } else {
-//                $this->_includeArrayOfTimeSeriesByRangeTypeAndTime($names, $type, $timeOrCount);
+                $this->_includeArrayOfTimeSeriesByRangeTypeAndTime($names, $type, $timeOrCount);
             }
         }
 
@@ -111,10 +111,9 @@ class QueryIncludeBuilder extends IncludeBuilderBase implements QueryIncludeBuil
     public function includeAllTimeSeries(TimeSeriesRangeType $type, TimeValue | int $timeOrCount): QueryIncludeBuilder
     {
         if (is_int($timeOrCount)) {
-//          $this->_includeTimeSeriesByRangeTypeAndCount("", TimeSeries::ALL, $type, $timeOrCount);
-
+            $this->_includeTimeSeriesByRangeTypeAndCount("", TimeSeries::ALL, $type, $timeOrCount);
         } else {
-//            $this->_includeTimeSeriesByRangeTypeAndTime("", TimeSeries::ALL, $type, $timeOrCount);
+            $this->_includeTimeSeriesByRangeTypeAndTime("", TimeSeries::ALL, $type, $timeOrCount);
         }
 
         return $this;

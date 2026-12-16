@@ -6,6 +6,7 @@ use RavenDB\Documents\Operations\Etl\ElasticSearch\ElasticSearchConnectionString
 use RavenDB\Documents\Operations\Etl\Olap\OlapConnectionStringMap;
 use RavenDB\Documents\Operations\Etl\Queue\QueueConnectionStringMap;
 use RavenDB\Documents\Operations\Etl\RavenConnectionStringMap;
+use RavenDB\Documents\Operations\Etl\Snowflake\SnowflakeConnectionStringMap;
 use RavenDB\Documents\Operations\Etl\Sql\SqlConnectionStringMap;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
@@ -25,6 +26,9 @@ class GetConnectionStringsResult
 
     #[SerializedName("QueueConnectionStrings")]
     private ?QueueConnectionStringMap $queueConnectionStrings = null;
+
+    #[SerializedName("SnowflakeConnectionStrings")]
+    private ?SnowflakeConnectionStringMap $snowflakeConnectionStrings = null;
 
     public function getRavenConnectionStrings(): ?RavenConnectionStringMap
     {
@@ -74,5 +78,15 @@ class GetConnectionStringsResult
     public function setQueueConnectionStrings(?QueueConnectionStringMap $queueConnectionStrings): void
     {
         $this->queueConnectionStrings = $queueConnectionStrings;
+    }
+
+    public function getSnowflakeConnectionStrings(): ?SnowflakeConnectionStringMap
+    {
+        return $this->snowflakeConnectionStrings;
+    }
+
+    public function setSnowflakeConnectionStrings(?SnowflakeConnectionStringMap $snowflakeConnectionStrings): void
+    {
+        $this->snowflakeConnectionStrings = $snowflakeConnectionStrings;
     }
 }

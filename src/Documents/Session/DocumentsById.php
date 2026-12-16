@@ -9,6 +9,7 @@ class DocumentsById extends TypedMap
     public function __construct()
     {
         parent::__construct(DocumentInfo::class);
+        $this->useKeysCaseInsensitive();
     }
 
     public function add(DocumentInfo $documentInfo)
@@ -34,11 +35,6 @@ class DocumentsById extends TypedMap
         if ($this->offsetExists($id)) {
             parent::offsetUnset($id);
         }
-    }
-
-    public function clear(): void
-    {
-        $this->exchangeArray([]);
     }
 
     public function getTrackedEntities(?InMemoryDocumentSessionOperations $session): EntityInfoMap

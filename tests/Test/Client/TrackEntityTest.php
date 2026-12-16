@@ -5,6 +5,8 @@ namespace tests\RavenDB\Test\Client;
 use Exception;
 use RavenDB\Exceptions\Documents\Session\NonUniqueObjectException;
 use RavenDB\Exceptions\IllegalStateException;
+use tests\RavenDB\Infrastructure\Entity\Company;
+use tests\RavenDB\Infrastructure\Entity\Order;
 use tests\RavenDB\Infrastructure\Entity\User;
 use tests\RavenDB\RemoteTestBase;
 use Throwable;
@@ -228,4 +230,120 @@ class TrackEntityTest extends RemoteTestBase
 //            }
 //        }
 //    }
+
+    public function testGetTrackedEntities(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $session = $store->openSession();
+            try {
+                $user = new User();
+                $user->setName("Grisha");
+                $session->store($user);
+                $userId = $user->getId();
+
+                $company = new Company();
+                $company->setName("Hibernating Rhinos");
+                $session->store($company);
+                $companyId = $company->getId();
+
+                $order = new Order();
+                $order->setEmployee($company->getId());
+                $session->store($order);
+
+                $tracked = $session->advanced()->getTrackedEntities();
+
+                $value = $tracked[$userId] ?? null;
+                $this->assertNotNull($value);
+                $this->assertEquals($userId, $value->getId());
+                $this->assertInstanceOf(User::class, $value->getEntity());
+
+                $value = $tracked[$companyId] ?? null;
+                $this->assertNotNull($value);
+                $this->assertEquals($companyId, $value->getId());
+                $this->assertInstanceOf(Company::class, $value->getEntity());
+
+                $value = $tracked[$order->getId()] ?? null;
+                $this->assertNotNull($value);
+                $this->assertEquals($order->getId(), $value->getId());
+                $this->assertInstanceOf(Order::class, $value->getEntity());
+
+                $session->saveChanges();
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $session->delete($userId);
+                $session->delete($companyId);
+
+                $tracked = $session->advanced()->getTrackedEntities();
+                $this->assertCount(2, $tracked);
+                $this->assertTrue($tracked[$userId]->isDeleted());
+                $this->assertTrue($tracked[$companyId]->isDeleted());
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $session->delete($userId);
+                $session->delete($companyId);
+
+                $users = $session->advanced()->lazily()->loadStartingWith(User::class, "u")->getValue()->getArrayCopy();
+                $this->assertNull(reset($users));
+
+                $this->assertNull($session->load(Company::class, $companyId));
+
+                $tracked = $session->advanced()->getTrackedEntities();
+                $this->assertCount(2, $tracked);
+                $this->assertTrue($tracked[$userId]->isDeleted());
+                $this->assertTrue($tracked[$companyId]->isDeleted());
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $user = $session->load(User::class, $userId);
+                $session->delete($user->getId());
+
+                $tracked = $session->advanced()->getTrackedEntities();
+                $this->assertCount(1, $tracked);
+                $this->assertEquals($userId, array_key_first($tracked->getArrayCopy()));
+                $this->assertTrue($tracked[$userId]->isDeleted());
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $user = $session->load(User::class, $userId);
+                $session->delete(strtoupper($user->getId()));
+
+                $tracked = $session->advanced()->getTrackedEntities();
+                $this->assertCount(1, $tracked);
+                $this->assertEqualsIgnoringCase($userId, array_key_first($tracked->getArrayCopy()));
+                $this->assertTrue($tracked[$userId]->isDeleted());
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $user = $session->load(User::class, $userId);
+                $session->delete($user);
+
+                $tracked = $session->advanced()->getTrackedEntities();
+                $this->assertCount(1, $tracked);
+                $this->assertEquals($userId, array_key_first($tracked->getArrayCopy()));
+                $this->assertTrue($tracked[$userId]->isDeleted());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
 }
