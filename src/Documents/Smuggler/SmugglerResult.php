@@ -75,7 +75,7 @@ class SmugglerResult extends SmugglerProgressBase
 
     public function getProgress(): SmugglerProgress
     {
-        $progress = new SmugglerProgress();
+        $progress = $this->createProgress();
         $progress->setDatabaseRecord($this->getDatabaseRecord());
         $progress->setDocuments($this->getDocuments());
         $progress->setRevisionDocuments($this->getRevisionDocuments());
@@ -91,6 +91,11 @@ class SmugglerResult extends SmugglerProgressBase
         $progress->setCompareExchangeTombstones($this->getCompareExchangeTombstones());
         $progress->setTimeSeriesDeletedRanges($this->getTimeSeriesDeletedRanges());
         return $progress;
+    }
+
+    protected function createProgress(): SmugglerProgress
+    {
+        return new SmugglerProgress();
     }
 
     public function getLastEtag(): int
