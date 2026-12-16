@@ -2,9 +2,13 @@
 
 namespace RavenDB\ServerWide;
 
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
 class ConflictSolver
 {
+    #[SerializedName("ResolveByCollection")]
     private ?ScriptResolverArray $resolveByCollection = null;
+    #[SerializedName("ResolveToLatest")]
     private bool $resolveToLatest = false;
 
     public function getResolveByCollection(): ?ScriptResolverArray

@@ -19,7 +19,7 @@ class DotNetNamingConverter implements NameConverterInterface
         return $this->enabled;
     }
 
-    public function normalize(string $propertyName): string
+    public function normalize(string $propertyName, ?string $class = null, ?string $format = null, array $context = []): string
     {
         if (!$this->isEnabled()) {
             return $propertyName;
@@ -28,7 +28,7 @@ class DotNetNamingConverter implements NameConverterInterface
         return StringUtils::capitalize($propertyName);
     }
 
-    public function denormalize(string $propertyName): string
+    public function denormalize(string $propertyName, ?string $class = null, ?string $format = null, array $context = []): string
     {
         if (!$this->isEnabled()) {
             return $propertyName;

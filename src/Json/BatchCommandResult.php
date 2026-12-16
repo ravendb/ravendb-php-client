@@ -4,11 +4,11 @@ namespace RavenDB\Json;
 
 use RavenDB\Http\ResultInterface;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class BatchCommandResult implements ResultInterface
 {
-    /** @SerializedName("Results") */
+    #[SerializedName("Results")]
     private array $results = [];
     private int $transactionIndex = 0;
 

@@ -4,14 +4,19 @@ namespace RavenDB\Documents\Operations\Etl\Queue;
 
 use RavenDB\Documents\Operations\ConnectionStrings\ConnectionString;
 use RavenDB\ServerWide\ConnectionStringType;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class QueueConnectionString extends ConnectionString
 {
+    #[SerializedName("BrokerType")]
     private ?QueueBrokerType $brokerType = null;
 
+    #[SerializedName("KafkaConnectionSettings")]
     private ?KafkaConnectionSettings $kafkaConnectionSettings = null;
+    #[SerializedName("RabbitMqConnectionSettings")]
     private ?RabbitMqConnectionSettings $rabbitMqConnectionSettings = null;
 
+    #[SerializedName("Type")]
     public function getType(): ConnectionStringType
     {
         return ConnectionStringType::queue();

@@ -3,14 +3,14 @@
 namespace RavenDB\ServerWide\Operations\Certificates;
 
 use RavenDB\Http\ResultInterface;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class CertificateDefinition extends CertificateMetadata implements ResultInterface
 {
-    /** @SerializedName("Certificate") */
+    #[SerializedName("Certificate")]
     private ?string $certificate = null;
 
-    /** @SerializedName("Password") */
+    #[SerializedName("Password")]
     private ?string $password = null;
 
     public function getCertificate(): ?string

@@ -5,7 +5,7 @@ namespace RavenDB\Documents\Operations\TimeSeries;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Type\StringArray;
 use RavenDB\Utils\StringUtils;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class ConfigureTimeSeriesValueNamesParameters
 {

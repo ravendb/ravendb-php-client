@@ -2,11 +2,11 @@
 
 namespace RavenDB\Documents\Operations;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class IndexHasChangedResponse
 {
-    /** @SerializedName ("Changed") */
+    #[SerializedName("Changed")]
     private bool $changed = false;
 
     public function isChanged(): bool

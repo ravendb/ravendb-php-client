@@ -2,10 +2,15 @@
 
 namespace RavenDB\ServerWide;
 
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
 class LeaderStamp
 {
+    #[SerializedName("Index")]
     private ?int $index = null;
+    #[SerializedName("Term")]
     private ?int $term = null;
+    #[SerializedName("LeadersTicks")]
     private ?int $leadersTicks = null;
 
     public function getIndex(): ?int

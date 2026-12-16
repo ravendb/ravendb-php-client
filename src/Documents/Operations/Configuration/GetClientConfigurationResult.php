@@ -4,14 +4,14 @@ namespace RavenDB\Documents\Operations\Configuration;
 
 use RavenDB\Http\ResultInterface;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class GetClientConfigurationResult implements ResultInterface
 {
-    /** @SerializedName ("Etag") */
+    #[SerializedName("Etag")]
     private ?int $etag = null;
 
-    /** @SerializedName ("Configuration") */
+    #[SerializedName("Configuration")]
     private ?ClientConfiguration $configuration;
 
     public function getEtag(): ?int

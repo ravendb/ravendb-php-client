@@ -2,11 +2,11 @@
 
 namespace tests\RavenDB\Test\Client\_HiLoTest;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class HiloDoc
 {
-    /** @SerializedName ("Max")  */
+    #[SerializedName("Max")]
     private ?int $max = null;
 
     public function getMax(): ?int

@@ -2,14 +2,14 @@
 
 namespace RavenDB\Documents\Operations\Refresh;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class RefreshConfiguration
 {
-    /** @SerializedName ("Disabled") */
+    #[SerializedName("Disabled")]
     private bool $disabled = false;
 
-    /** @SerializedName ("RefreshFrequencyInSec") */
+    #[SerializedName("RefreshFrequencyInSec")]
     private ?int $refreshFrequencyInSec = null;
 
     public function isDisabled(): bool

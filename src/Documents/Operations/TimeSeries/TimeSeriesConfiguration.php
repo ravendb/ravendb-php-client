@@ -7,19 +7,19 @@ use RavenDB\Type\Duration;
 use RavenDB\Type\ExtendedArrayObject;
 use RavenDB\Type\StringArray;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class TimeSeriesConfiguration
 {
     public const TIME_SERIES_ROLLUP_SEPARATOR = '@';
 
-    /** @SerializedName("Collections") */
+    #[SerializedName("Collections")]
     private ?TimeSeriesCollectionConfigurationMap $collections = null;
 
-    /** @SerializedName("PolicyCheckFrequency") */
+    #[SerializedName("PolicyCheckFrequency")]
     private ?Duration $policyCheckFrequency = null;
 
-    /** @SerializedName("NamedValues") */
+    #[SerializedName("NamedValues")]
     private ?ExtendedArrayObject $namedValues = null;
 
     public function __construct(

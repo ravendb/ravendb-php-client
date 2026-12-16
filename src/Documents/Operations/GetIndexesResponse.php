@@ -4,11 +4,11 @@ namespace RavenDB\Documents\Operations;
 
 use RavenDB\Documents\Indexes\IndexDefinitionArray;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class GetIndexesResponse
 {
-    /** @SerializedName ("Results") */
+    #[SerializedName("Results")]
     private ?IndexDefinitionArray $results;
 
     public function getResults(): ?IndexDefinitionArray

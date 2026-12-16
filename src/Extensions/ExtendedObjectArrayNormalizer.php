@@ -24,7 +24,7 @@ class ExtendedObjectArrayNormalizer implements
 //        $this->denormalizer = $denormalizer;
 //    }
 
-    public function denormalize($data, string $type, ?string $format = null, array $context = [])
+    public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
         $object = new $type();
 
@@ -38,17 +38,17 @@ class ExtendedObjectArrayNormalizer implements
         return $object;
     }
 
-    public function supportsDenormalization($data, string $type, ?string $format = null): bool
+    public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
     {
         return is_a($type, ExtendedArrayObject::class);
     }
 
-    public function setNormalizer(NormalizerInterface $normalizer)
+    public function setNormalizer(NormalizerInterface $normalizer): void
     {
         $this->normalizer = $normalizer;
     }
 
-    public function normalize($object, ?string $format = null, array $context = [])
+    public function normalize(mixed $object, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
         if (count($object) == 0) {
             return null;
@@ -61,8 +61,13 @@ class ExtendedObjectArrayNormalizer implements
         return $result;
     }
 
-    public function supportsNormalization($data, ?string $format = null)
+    public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
         return is_a($data, ExtendedArrayObject::class);
+    }
+
+    public function getSupportedTypes(?string $format): array
+    {
+        return ['*' => false];
     }
 }

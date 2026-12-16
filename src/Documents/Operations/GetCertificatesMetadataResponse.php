@@ -4,11 +4,11 @@ namespace RavenDB\Documents\Operations;
 
 use RavenDB\Http\ResultInterface;
 use RavenDB\ServerWide\Operations\Certificates\CertificateMetadataArray;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class GetCertificatesMetadataResponse implements ResultInterface
 {
-    /** @SerializedName("Results") */
+    #[SerializedName("Results")]
     private CertificateMetadataArray $results;
 
     public function getResults(): CertificateMetadataArray

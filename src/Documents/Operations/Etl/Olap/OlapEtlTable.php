@@ -2,9 +2,13 @@
 
 namespace RavenDB\Documents\Operations\Etl\Olap;
 
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
 class OlapEtlTable
 {
+    #[SerializedName("TableName")]
     private ?string $tableName = null;
+    #[SerializedName("DocumentIdColumn")]
     private ?string $documentIdColumn = null;
 
     public function getTableName(): ?string

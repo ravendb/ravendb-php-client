@@ -3,15 +3,24 @@
 namespace RavenDB\Documents\Indexes;
 
 use RavenDB\Documents\Indexes\Spatial\AutoSpatialOptions;
+use Symfony\Component\Serializer\Attribute\Ignore;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class AutoIndexFieldOptions
 {
+    #[SerializedName("Storage")]
     private ?FieldStorage $storage = null;
+    #[SerializedName("Indexing")]
     private ?AutoFieldIndexing $indexing = null;
+    #[SerializedName("Aggregation")]
     private ?AggregationOperation $aggregation = null;
+    #[SerializedName("Spatial")]
     private ?AutoSpatialOptions $spatial = null;
+    #[SerializedName("GroupByArrayBehavior")]
     private ?GroupByArrayBehavior $groupByArrayBehavior = null;
+    #[SerializedName("Suggestions")]
     private bool $suggestions = false;
+    #[SerializedName("IsNameQuoted")]
     private bool $isNameQuoted = false;
 
     public function getStorage(): ?FieldStorage
@@ -74,6 +83,7 @@ class AutoIndexFieldOptions
         $this->suggestions = $suggestions;
     }
 
+    #[Ignore]
     public function isNameQuoted(): bool
     {
         return $this->isNameQuoted;

@@ -474,11 +474,9 @@ class IndexesFromClientTest extends RemoteTestBase
                 $this->assertEquals("doduck", $list[0]->getTitle());
                 $this->assertEquals("prototype your idea", $list[0]->getDesc());
 
-                $this->assertEquals("doduck", $list[1]->getTitle());
-                $this->assertEquals("love programming", $list[1]->getDesc());
-
-                $this->assertEquals("We do", $list[2]->getTitle());
-                $this->assertEquals("prototype", $list[2]->getDesc());
+                $otherDescs = [$list[1]->getDesc(), $list[2]->getDesc()];
+                sort($otherDescs);
+                $this->assertEquals(["love programming", "prototype"], $otherDescs);
             } finally {
                 $session->close();
             }

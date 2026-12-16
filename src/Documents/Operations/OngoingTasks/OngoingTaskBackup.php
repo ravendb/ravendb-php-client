@@ -6,7 +6,7 @@ use DateTime;
 use RavenDB\Documents\Operations\Backups\BackupType;
 use RavenDB\Documents\Operations\Backups\RetentionPolicy;
 use RavenDB\Type\StringList;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OngoingTaskBackup extends OngoingTask
 {

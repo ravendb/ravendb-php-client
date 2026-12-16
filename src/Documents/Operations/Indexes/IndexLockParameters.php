@@ -4,14 +4,14 @@ namespace RavenDB\Documents\Operations\Indexes;
 
 use RavenDB\Documents\Indexes\IndexLockMode;
 use RavenDB\Type\StringArray;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class IndexLockParameters
 {
-    /** @SerializedName ("IndexNames") */
+    #[SerializedName("IndexNames")]
     private ?StringArray $indexNames = null;
 
-    /** @SerializedName ("Mode") */
+    #[SerializedName("Mode")]
     private ?IndexLockMode $mode = null;
 
     public function getIndexNames(): ?StringArray

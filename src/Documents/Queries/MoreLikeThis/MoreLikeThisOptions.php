@@ -3,7 +3,8 @@
 namespace RavenDB\Documents\Queries\MoreLikeThis;
 
 use RavenDB\Constants\PhpClient;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\Ignore;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class MoreLikeThisOptions
 {
@@ -44,6 +45,7 @@ class MoreLikeThisOptions
 
     private static ?MoreLikeThisOptions $defaultOptions = null;
 
+    #[Ignore]
     public static function defaultOptions(): MoreLikeThisOptions
     {
         if (self::$defaultOptions == null) {

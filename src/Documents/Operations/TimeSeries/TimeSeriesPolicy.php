@@ -4,7 +4,7 @@ namespace RavenDB\Documents\Operations\TimeSeries;
 
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Primitives\TimeValue;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class TimeSeriesPolicy
 {

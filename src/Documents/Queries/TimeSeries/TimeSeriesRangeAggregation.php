@@ -4,7 +4,7 @@ namespace RavenDB\Documents\Queries\TimeSeries;
 
 use DateTime;
 use RavenDB\Documents\Session\TimeSeries\TimeSeriesValuesHelper;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class TimeSeriesRangeAggregation
 {

@@ -4,11 +4,11 @@ namespace RavenDB\Documents\Queries\Facets;
 
 use Closure;
 use RavenDB\Documents\Session\Tokens\FacetToken;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class Facet extends FacetBase
 {
-    /** @SerializedName("FieldName") */
+    #[SerializedName("FieldName")]
     private ?string $fieldName = null;
 
     public function __construct(?string $fieldName = null)

@@ -5,7 +5,7 @@ namespace RavenDB\Documents\Operations\OngoingTasks;
 
 use RavenDB\Type\Duration;
 use RavenDB\Type\StringArray;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OngoingTaskReplication extends OngoingTask
 {

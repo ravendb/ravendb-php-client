@@ -2,17 +2,17 @@
 
 namespace RavenDB\Documents\Indexes;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class IndexDefinitionBase
 {
-    /** @SerializedName ("Name") */
+    #[SerializedName("Name")]
     private ?string $name = null;
 
-    /** @SerializedName ("Priority") */
+    #[SerializedName("Priority")]
     private ?IndexPriority $priority = null;
 
-    /** @SerializedName ("State") */
+    #[SerializedName("State")]
     private ?IndexState $state = null;
 
     public function __construct()

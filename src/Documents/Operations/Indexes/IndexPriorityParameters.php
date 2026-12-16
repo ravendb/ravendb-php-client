@@ -4,14 +4,14 @@ namespace RavenDB\Documents\Operations\Indexes;
 
 use RavenDB\Documents\Indexes\IndexPriority;
 use RavenDB\Type\StringArray;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class IndexPriorityParameters
 {
-    /** @SerializedName ("IndexNames") */
+    #[SerializedName("IndexNames")]
     private ?StringArray $indexNames = null;
 
-    /** @SerializedName ("Priority") */
+    #[SerializedName("Priority")]
     private ?IndexPriority $priority = null;
 
     public function getIndexNames(): ?StringArray

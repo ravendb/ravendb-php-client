@@ -3,11 +3,14 @@
 namespace RavenDB\Documents\Indexes\Spatial;
 
 use RavenDB\Type\StringArray;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class AutoSpatialOptions extends SpatialOptions
 {
+    #[SerializedName("MethodType")]
     private ?AutoSpatialMethodType $methodType = null;
 
+    #[SerializedName("MethodArguments")]
     private ?StringArray $methodArguments = null;
 
     public function getMethodType(): ?AutoSpatialMethodType

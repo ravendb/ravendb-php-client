@@ -5,101 +5,101 @@ namespace RavenDB\Documents\Indexes;
 use DateTimeInterface;
 
 use RavenDB\Http\ResultInterface;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class IndexStats implements ResultInterface
 {
-    /** @SerializedName ("Name") */
+    #[SerializedName("Name")]
     private ?string $name = null;
 
-    /** @SerializedName ("MapAttempts") */
+    #[SerializedName("MapAttempts")]
     private ?int $mapAttempts = null;
 
-    /** @SerializedName ("MapSuccesses") */
+    #[SerializedName("MapSuccesses")]
     private ?int $mapSuccesses = null;
 
-    /** @SerializedName ("MapErrors") */
+    #[SerializedName("MapErrors")]
     private ?int $mapErrors = null;
 
-    /** @SerializedName ("MapReferenceAttempts") */
+    #[SerializedName("MapReferenceAttempts")]
     private ?int $mapReferenceAttempts = null;
 
-    /** @SerializedName ("MapReferenceSuccesses") */
+    #[SerializedName("MapReferenceSuccesses")]
     private ?int $mapReferenceSuccesses = null;
 
-    /** @SerializedName ("MapReferenceErrors") */
+    #[SerializedName("MapReferenceErrors")]
     private ?int $mapReferenceErrors = null;
 
-    /** @SerializedName ("ReduceAttempts") */
+    #[SerializedName("ReduceAttempts")]
     private ?int $reduceAttempts = null;
 
-    /** @SerializedName ("ReduceSuccesses") */
+    #[SerializedName("ReduceSuccesses")]
     private ?int $reduceSuccesses = null;
 
-    /** @SerializedName ("ReduceErrors") */
+    #[SerializedName("ReduceErrors")]
     private ?int $reduceErrors = null;
 
-    /** @SerializedName ("ReduceOutputCollection") */
+    #[SerializedName("ReduceOutputCollection")]
     private ?string $reduceOutputCollection = null;
 
-    /** @SerializedName ("ReduceOutputReferencePattern") */
+    #[SerializedName("ReduceOutputReferencePattern")]
     private ?string $reduceOutputReferencePattern = null;
 
-    /** @SerializedName ("PatternReferencesCollectionName") */
+    #[SerializedName("PatternReferencesCollectionName")]
     private ?string $patternReferencesCollectionName = null;
 
-    /** @SerializedName ("MappedPerSecondRate") */
+    #[SerializedName("MappedPerSecondRate")]
     private ?float $mappedPerSecondRate = null;
 
-    /** @SerializedName ("ReducedPerSecondRate") */
+    #[SerializedName("ReducedPerSecondRate")]
     private ?float $reducedPerSecondRate = null;
 
-    /** @SerializedName ("MaxNumberOfOutputsPerDocument") */
+    #[SerializedName("MaxNumberOfOutputsPerDocument")]
     private ?int $maxNumberOfOutputsPerDocument = null;
 
-    /** @SerializedName ("Collections") */
+    #[SerializedName("Collections")]
     private ?CollectionStatsArray $collections = null;
 
-    /** @SerializedName ("LastQueryingTime") */
+    #[SerializedName("LastQueryingTime")]
     private ?DateTimeInterface $lastQueryingTime = null;
 
-    /** @SerializedName ("State") */
+    #[SerializedName("State")]
     private ?IndexState $state = null;
 
-    /** @SerializedName ("Priority") */
+    #[SerializedName("Priority")]
     private ?IndexPriority $priority = null;
 
-    /** @SerializedName ("CreatedTimestamp") */
+    #[SerializedName("CreatedTimestamp")]
     private ?DateTimeInterface $createdTimestamp = null;
 
-    /** @SerializedName ("LastIndexingTime") */
+    #[SerializedName("LastIndexingTime")]
     private ?DateTimeInterface $lastIndexingTime = null;
 
-    /** @SerializedName ("Stale") */
+    #[SerializedName("Stale")]
     private bool $stale = false;
 
-    /** @SerializedName ("LockMode") */
+    #[SerializedName("LockMode")]
     private ?IndexLockMode $lockMode = null;
 
-    /** @SerializedName ("Type") */
+    #[SerializedName("Type")]
     private ?IndexType $type = null;
 
-    /** @SerializedName ("SearchEngineType") */
+    #[SerializedName("SearchEngineType")]
     private ?SearchEngineType $searchEngineType = null;
 
-    /** @SerializedName ("Status") */
+    #[SerializedName("Status")]
     private ?IndexRunningStatus $status = null;
 
-    /** @SerializedName ("EntriesCount") */
+    #[SerializedName("EntriesCount")]
     private ?int $entriesCount = null;
 
-    /** @SerializedName ("ErrorsCount") */
+    #[SerializedName("ErrorsCount")]
     private ?int $errorsCount = null;
 
-    /** @SerializedName ("SourceType") */
+    #[SerializedName("SourceType")]
     private ?IndexSourceType $sourceType = null;
 
-    /** @SerializedName ("IsTestIndex") */
+    #[SerializedName("IsTestIndex")]
     private bool $isTestIndex = false;
 
     public function getName(): ?string

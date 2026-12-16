@@ -2,7 +2,7 @@
 
 namespace RavenDB\Documents\Operations\Etl;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class RavenEtlConfiguration extends EtlConfiguration
 {

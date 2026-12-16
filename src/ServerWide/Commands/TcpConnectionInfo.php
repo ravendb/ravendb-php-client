@@ -2,21 +2,21 @@
 
 namespace RavenDB\ServerWide\Commands;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class TcpConnectionInfo
 {
-    /** @SerializedName ("Port")  */
+    #[SerializedName("Port")]
     private int $port = 0;
-    /** @SerializedName ("Url")  */
+    #[SerializedName("Url")]
     private ?string $url = null;
-    /** @SerializedName ("Certificate")  */
+    #[SerializedName("Certificate")]
     private ?string $certificate = null;
-    /** @SerializedName ("Urls")  */
+    #[SerializedName("Urls")]
     private ?array $urls = null;
-    /** @SerializedName ("NodeTag")  */
+    #[SerializedName("NodeTag")]
     private ?string $nodeTag = null;
-    /** @SerializedName ("ServerId")  */
+    #[SerializedName("ServerId")]
     private ?string $serverId = null;
 
 

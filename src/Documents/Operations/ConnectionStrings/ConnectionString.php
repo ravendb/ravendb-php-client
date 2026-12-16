@@ -3,7 +3,7 @@
 namespace RavenDB\Documents\Operations\ConnectionStrings;
 
 use RavenDB\ServerWide\ConnectionStringType;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 abstract class ConnectionString
 {

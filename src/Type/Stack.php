@@ -2,51 +2,54 @@
 
 namespace RavenDB\Type;
 
-use Ds\Stack as DSStack;
+use UnderflowException;
 
 class Stack
 {
-    private ?DSStack $stack = null;
-
-    public function __construct()
-    {
-        $this->stack = new DSStack();
-    }
+    private array $items = [];
 
     public function push(mixed $value): void
     {
-        $this->stack->push($value);
+        $this->items[] = $value;
     }
 
     public function pop(): mixed
     {
-        return $this->stack->pop();
+        if ($this->isEmpty()) {
+            throw new UnderflowException('Unexpected empty state');
+        }
+
+        return array_pop($this->items);
     }
 
     public function isEmpty(): bool
     {
-        return $this->stack->isEmpty();
+        return empty($this->items);
     }
 
     public function peek(): mixed
     {
-        return $this->stack->peek();
+        if ($this->isEmpty()) {
+            throw new UnderflowException('Unexpected empty state');
+        }
+
+        return $this->items[array_key_last($this->items)];
     }
 
     public function toArray(): array
     {
-        return $this->stack->toArray();
+        return array_reverse($this->items);
     }
 
     public function addAll(Stack|array $stack): void
     {
         if (is_array($stack)) {
-            $this->stack->push($stack);
+            $this->push($stack);
             return ;
         }
 
         foreach ($stack->toArray() as $value) {
-            $this->stack->push($value);
+            $this->push($value);
         }
     }
 }

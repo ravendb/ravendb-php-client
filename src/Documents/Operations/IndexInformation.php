@@ -8,32 +8,32 @@ use RavenDB\Documents\Indexes\IndexSourceType;
 use RavenDB\Documents\Indexes\IndexState;
 use RavenDB\Documents\Indexes\IndexType;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class IndexInformation
 {
-    /** @SerializedName("Name") */
+    #[SerializedName("Name")]
     private ?string $name = null;
 
-    /** @SerializedName("IsStale") */
+    #[SerializedName("IsStale")]
     private bool $stale = false;
 
-    /** @SerializedName("State") */
+    #[SerializedName("State")]
     private ?IndexState $state = null;
 
-    /** @SerializedName("LockMode") */
+    #[SerializedName("LockMode")]
     private ?IndexLockMode $lockMode = null;
 
-    /** @SerializedName("Priority") */
+    #[SerializedName("Priority")]
     private ?IndexPriority $priority = null;
 
-    /** @SerializedName("Type") */
+    #[SerializedName("Type")]
     private ?IndexType $type = null;
 
-    /** @SerializedName("LastIndexingTime") */
+    #[SerializedName("LastIndexingTime")]
     private ?\DateTimeInterface $lastIndexingTime = null;
 
-    /** @SerializedName("SourceType") */
+    #[SerializedName("SourceType")]
     private ?IndexSourceType $sourceType = null;
 
     public function getName(): ?string

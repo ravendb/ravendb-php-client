@@ -5,11 +5,11 @@ namespace RavenDB\Documents\Operations;
 use RavenDB\Type\StringArray;
 use RavenDB\Type\StringArrayResult;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class StringResultResponse
 {
-    /** @SerializedName ("Results") */
+    #[SerializedName("Results")]
     private ?StringArrayResult $results;
 
     public function getResults(): ?StringArray

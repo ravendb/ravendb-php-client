@@ -3,7 +3,7 @@
 namespace RavenDB\ServerWide;
 
 use RavenDB\Type\StringArray;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class CompactSettings
 {

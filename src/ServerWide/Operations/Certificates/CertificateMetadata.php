@@ -5,35 +5,35 @@ namespace RavenDB\ServerWide\Operations\Certificates;
 use RavenDB\Http\ResultInterface;
 use RavenDB\Type\StringArray;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class CertificateMetadata implements ResultInterface
 {
-    /** @SerializedName("Name") */
+    #[SerializedName("Name")]
     private ?string $name = null;
 
-    /** @SerializedName("SecurityClearance") */
+    #[SerializedName("SecurityClearance")]
     private ?SecurityClearance $securityClearance = null;
 
-    /** @SerializedName("Thumbprint") */
+    #[SerializedName("Thumbprint")]
     private ?string $thumbprint = null;
 
-    /** @SerializedName("NotAfter") */
+    #[SerializedName("NotAfter")]
     private ?\DateTimeInterface $notAfter = null;
 
-    /** @SerializedName("NotBefore") */
+    #[SerializedName("NotBefore")]
     private ?\DateTimeInterface $notBefore = null;
 
-    /** @SerializedName("Permissions") */
+    #[SerializedName("Permissions")]
     protected ?DatabaseAccessArray $permissions = null;
 
-    /** @SerializedName("CollectionSecondaryKeys") */
+    #[SerializedName("CollectionSecondaryKeys")]
     private StringArray $collectionSecondaryKeys;
 
-    /** @SerializedName("CollectionPrimaryKey") */
+    #[SerializedName("CollectionPrimaryKey")]
     private string $collectionPrimaryKey = "";
 
-    /** @SerializedName("PublicKeyPinningHash") */
+    #[SerializedName("PublicKeyPinningHash")]
     private ?string $publicKeyPinningHash = null;
 
     public function __construct()

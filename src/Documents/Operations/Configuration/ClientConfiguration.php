@@ -6,23 +6,23 @@ use RavenDB\Http\ReadBalanceBehavior;
 use RavenDB\Http\LoadBalanceBehavior;
 use RavenDB\Exceptions\IllegalArgumentException;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class ClientConfiguration
 {
-    /** @SerializedName ("IdentityPartsSeparator") */
+    #[SerializedName("IdentityPartsSeparator")]
     private ?string $identityPartsSeparator = null;
-    /** @SerializedName ("Etag") */
+    #[SerializedName("Etag")]
     private ?int $etag = null;
-    /** @SerializedName ("Disabled") */
+    #[SerializedName("Disabled")]
     private bool $disabled = false;
-    /** @SerializedName ("MaxNumberOfRequestsPerSession") */
+    #[SerializedName("MaxNumberOfRequestsPerSession")]
     private ?int $maxNumberOfRequestsPerSession = null;
-    /** @SerializedName ("ReadBalanceBehavior") */
+    #[SerializedName("ReadBalanceBehavior")]
     private ?ReadBalanceBehavior $readBalanceBehavior = null;
-    /** @SerializedName ("LoadBalanceBehavior") */
+    #[SerializedName("LoadBalanceBehavior")]
     private ?LoadBalanceBehavior $loadBalanceBehavior = null;
-    /** @SerializedName ("LoadBalancerContextSeed") */
+    #[SerializedName("LoadBalancerContextSeed")]
     private ?int $loadBalancerContextSeed = null;
 
     public function getIdentityPartsSeparator(): ?string

@@ -3,7 +3,7 @@
 namespace RavenDB\Documents\Indexes\Spatial;
 
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class SpatialOptions
 {
@@ -63,6 +63,7 @@ class SpatialOptions
     private float $maxY;
 
     // Circle radius units, only used for geography  indexes
+    #[SerializedName("Units")]
     private SpatialUnits $units;
 
     public function getType(): SpatialFieldType

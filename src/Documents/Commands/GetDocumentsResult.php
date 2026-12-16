@@ -3,29 +3,29 @@
 namespace RavenDB\Documents\Commands;
 
 use RavenDB\Http\ResultInterface;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class GetDocumentsResult implements ResultInterface
 {
-    /** @SerializedName ("Includes") */
+    #[SerializedName("Includes")]
     private array $includes = [];
 
-    /** @SerializedName ("Results") */
+    #[SerializedName("Results")]
     private array $results = [];
 
-    /** @SerializedName ("CounterIncludes") */
+    #[SerializedName("CounterIncludes")]
     private array $counterIncludes = [];
 
-    /** @SerializedName ("RevisionIncludes") */
+    #[SerializedName("RevisionIncludes")]
     private array $revisionIncludes = [];
 
-    /** @SerializedName ("TimeSeriesIncludes") */
+    #[SerializedName("TimeSeriesIncludes")]
     private array $timeSeriesIncludes = [];
 
-    /** @SerializedName ("CompareExchangeValueIncludes") */
+    #[SerializedName("CompareExchangeValueIncludes")]
     private array $compareExchangeValueIncludes = [];
 
-    /** @SerializedName ("NextPageStart") */
+    #[SerializedName("NextPageStart")]
     private int $nextPageStart = 0;
 
     public function getResults(): array

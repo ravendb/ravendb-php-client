@@ -184,9 +184,7 @@ class DateUtils
         $second =intval($new->format('s'));
         $microsecond = intval($new->format('u'));
         $microsecond -= $microsecond % 1000;
-        $new->setTime($hour, $minute, $second, $microsecond);
-
-        return $new;
+        return $new->setTime($hour, $minute, $second, $microsecond);
     }
 
     public static function intervalToMilliseconds(DateInterval $interval): int

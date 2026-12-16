@@ -1,20 +1,20 @@
 <?php
 
 namespace RavenDB\ServerWide\Operations;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class BuildNumber
 {
-    /** @SerializedName ("ProductVersion")  */
+    #[SerializedName("ProductVersion")]
     private ?string $productVersion = null;
 
-    /** @SerializedName ("BuildVersion")  */
+    #[SerializedName("BuildVersion")]
     private ?int $buildVersion = null;
 
-    /** @SerializedName ("CommitHash")  */
+    #[SerializedName("CommitHash")]
     private ?string $commitHash = null;
 
-    /** @SerializedName ("FullVersion")  */
+    #[SerializedName("FullVersion")]
     private ?string $fullVersion = null;
 
     public function getProductVersion(): ?string

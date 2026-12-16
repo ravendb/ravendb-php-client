@@ -4,7 +4,7 @@ namespace RavenDB\Documents\Operations\Etl\Sql;
 
 use RavenDB\Documents\Operations\Etl\EtlConfiguration;
 use RavenDB\Documents\Operations\Etl\EtlType;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class SqlEtlConfiguration extends EtlConfiguration
 {

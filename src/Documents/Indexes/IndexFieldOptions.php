@@ -4,26 +4,26 @@ namespace RavenDB\Documents\Indexes;
 
 use RavenDB\Documents\Indexes\Spatial\SpatialOptions;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class IndexFieldOptions
 {
-    /** @SerializedName ("Storage") */
+    #[SerializedName("Storage")]
     private ?FieldStorage $storage = null;
 
-    /** @SerializedName ("Indexing") */
+    #[SerializedName("Indexing")]
     private ?FieldIndexing $indexing = null;
 
-    /** @SerializedName ("TermVector") */
+    #[SerializedName("TermVector")]
     private ?FieldTermVector $termVector = null;
 
-    /** @SerializedName ("Spatial") */
+    #[SerializedName("Spatial")]
     private ?SpatialOptions $spatial = null;
 
-    /** @SerializedName ("Analyzer") */
+    #[SerializedName("Analyzer")]
     private ?string $analyzer = null;
 
-    /** @SerializedName ("Suggestions") */
+    #[SerializedName("Suggestions")]
     private bool $suggestions = false;
 
     public function getStorage(): ?FieldStorage

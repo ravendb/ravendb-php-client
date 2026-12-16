@@ -2,7 +2,7 @@
 
 namespace RavenDB\Documents\Operations\Counters;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class DocumentCountersOperation
 {

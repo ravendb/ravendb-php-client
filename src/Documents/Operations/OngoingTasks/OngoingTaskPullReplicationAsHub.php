@@ -3,7 +3,7 @@
 namespace RavenDB\Documents\Operations\OngoingTasks;
 
 use RavenDB\Type\Duration;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OngoingTaskPullReplicationAsHub extends OngoingTask
 {

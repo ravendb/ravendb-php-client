@@ -23,6 +23,7 @@ class DatabasesTest extends RemoteTestBase
         $store = $this->getDocumentStore();
         try {
             $dbRecord = new DatabaseRecord("enableDisable");
+            $dbRecord->setSettings(["Indexing.MapTimeoutInSec" => "77"]);
             $databaseOperation = new CreateDatabaseOperation($dbRecord);
             $store->maintenance()->server()->send($databaseOperation);
 
@@ -36,6 +37,7 @@ class DatabasesTest extends RemoteTestBase
             $disabledDatabaseRecord = $store->maintenance()->server()->send(new GetDatabaseRecordOperation("enableDisable"));
 
             $this->assertTrue($disabledDatabaseRecord->isDisabled());
+            $this->assertSame("77", $disabledDatabaseRecord->getSettings()["Indexing.MapTimeoutInSec"] ?? null);
 
             // now enable database
 

@@ -4,20 +4,20 @@ namespace RavenDB\ServerWide\Operations;
 
 use RavenDB\Type\StringArray;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class DeleteDatabaseCommandParameters
 {
-        /** @SerializedName("DatabaseNames") */
+        #[SerializedName("DatabaseNames")]
         private StringArray $databaseNames;
 
-        /** @SerializedName("HardDelete") */
+        #[SerializedName("HardDelete")]
         private bool $hardDelete = false;
 
-        /** @SerializedName("FromNodes") */
+        #[SerializedName("FromNodes")]
         private StringArray $fromNodes;
 
-        /** @SerializedName("TimeToWaitForConfirmation") */
+        #[SerializedName("TimeToWaitForConfirmation")]
         private ?\DateInterval $timeToWaitForConfirmation = null;
 
         public function __construct()

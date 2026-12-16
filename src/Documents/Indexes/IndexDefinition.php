@@ -8,7 +8,7 @@ use RavenDB\Http\ResultInterface;
 use RavenDB\Type\StringArray;
 use RavenDB\Type\StringSet;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class IndexDefinition extends IndexDefinitionBase implements ResultInterface
 {
@@ -19,46 +19,46 @@ class IndexDefinition extends IndexDefinitionBase implements ResultInterface
         $this->configuration = new IndexConfiguration();
     }
 
-    /** @SerializedName ("LockMode") */
+    #[SerializedName("LockMode")]
     private ?IndexLockMode $lockMode = null;
 
-    /** @SerializedName ("AdditionalSources") */
+    #[SerializedName("AdditionalSources")]
     private ?AdditionalSourcesArray $additionalSources = null;
 
-    /** @SerializedName ("AdditionalAssemblies") */
+    #[SerializedName("AdditionalAssemblies")]
     private ?AdditionalAssemblySet $additionalAssemblies = null;
 
-    /** @SerializedName ("Maps") */
+    #[SerializedName("Maps")]
     private ?StringSet $maps = null;
 
-    /** @SerializedName ("Reduce") */
+    #[SerializedName("Reduce")]
     private ?string $reduce = null;
 
-    /** @SerializedName ("Fields") */
+    #[SerializedName("Fields")]
     private ?IndexFieldOptionsArray $fields = null;
 
-    /** @SerializedName ("Configuration") */
+    #[SerializedName("Configuration")]
     private ?IndexConfiguration $configuration = null;
 
-    /** @SerializedName ("SourceType") */
+    #[SerializedName("SourceType")]
     private ?IndexSourceType $sourceType = null;
 
-    /** @SerializedName ("Type") */
+    #[SerializedName("Type")]
     private ?IndexType $type = null;
 
-    /** @SerializedName ("OutputReduceToCollection") */
+    #[SerializedName("OutputReduceToCollection")]
     private ?string $outputReduceToCollection = null;
 
-    /** @SerializedName ("ReduceOutputIndex") */
+    #[SerializedName("ReduceOutputIndex")]
     private ?int $reduceOutputIndex = null;
 
-    /** @SerializedName ("PatternForOutputReduceToCollectionReferences") */
+    #[SerializedName("PatternForOutputReduceToCollectionReferences")]
     private ?string $patternForOutputReduceToCollectionReferences = null;
 
-    /** @SerializedName ("PatternReferencesCollectionName") */
+    #[SerializedName("PatternReferencesCollectionName")]
     private ?string $patternReferencesCollectionName = null;
 
-    /** @SerializedName ("DeploymentMode") */
+    #[SerializedName("DeploymentMode")]
     private ?IndexDeploymentMode $deploymentMode = null;
 
     /**

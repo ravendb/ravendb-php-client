@@ -2,11 +2,11 @@
 
 namespace tests\RavenDB\Test\Client\_QueryTest\Entity;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class Dog
 {
-    /** @SerializedName ("Id") */
+    #[SerializedName("Id")]
     private ?string $id = null;
     private ?string $name = null;
     private ?string $breed = null;

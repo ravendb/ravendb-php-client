@@ -5,14 +5,14 @@ namespace RavenDB\ServerWide\Operations\OngoingTasks;
 use RavenDB\Type\StringArray;
 use RavenDB\ServerWide\DatabaseLockMode;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class SetDatabasesLockParameters
 {
-    /** @SerializedName ("DatabaseNames") */
+    #[SerializedName("DatabaseNames")]
     private ?StringArray $databaseNames = null;
 
-    /** @SerializedName ("Mode") */
+    #[SerializedName("Mode")]
     private ?DatabaseLockMode $mode = null;
 
     public function getDatabaseNames(): ?StringArray

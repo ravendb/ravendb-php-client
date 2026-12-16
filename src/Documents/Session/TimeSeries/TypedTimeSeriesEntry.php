@@ -9,16 +9,16 @@ use DateTime;
  */
 class TypedTimeSeriesEntry
 {
-    /** @SerializedName( "Timestamp" )  */
+    #[SerializedName("Timestamp")]
     private ?DateTime $timestamp = null;
 
-    /** @SerializedName( "Tag" )  */
+    #[SerializedName("Tag")]
     private ?string $tag = null;
 
-    /** @SerializedName( "Values" )  */
+    #[SerializedName("Values")]
     private ?array $values = null;
 
-    /** @SerializedName( "IsRollup" )  */
+    #[SerializedName("IsRollup")]
     private bool $rollup = false;
 
     /** @var ?T  */

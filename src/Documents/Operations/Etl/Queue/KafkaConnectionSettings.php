@@ -2,12 +2,17 @@
 
 namespace RavenDB\Documents\Operations\Etl\Queue;
 
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
 class KafkaConnectionSettings
 {
+    #[SerializedName("BootstrapServers")]
     private ?string $bootstrapServers = null;
 
+    #[SerializedName("ConnectionOptions")]
     private ?array $connectionOptions = null;
 
+    #[SerializedName("UseRavenCertificate")]
     private bool $useRavenCertificate = false;
 
     public function getBootstrapServers(): ?string

@@ -5,13 +5,17 @@ namespace RavenDB\Documents\Operations\Etl\ElasticSearch;
 use RavenDB\Documents\Operations\Etl\ElasticSearch\Authentication\ElasticSearchAuthentication;
 use RavenDB\ServerWide\ConnectionStringType;
 use RavenDB\Type\StringArray;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class ElasticSearchConnectionString
 {
+    #[SerializedName("Nodes")]
     private ?StringArray $nodes = null;
 
+    #[SerializedName("Authentication")]
     private ?ElasticSearchAuthentication $authentication = null;
 
+    #[SerializedName("Type")]
     public function getType(): ConnectionStringType
     {
         return ConnectionStringType::elasticSearch();

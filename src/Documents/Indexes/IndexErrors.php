@@ -2,14 +2,14 @@
 
 namespace RavenDB\Documents\Indexes;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class IndexErrors
 {
-    /** @SerializedName ("Name") */
+    #[SerializedName("Name")]
     private ?string $name = null;
 
-    /** @SerializedName ("Errors") */
+    #[SerializedName("Errors")]
     private ?IndexingErrorArray $errors = null;
 
     public function __construct()

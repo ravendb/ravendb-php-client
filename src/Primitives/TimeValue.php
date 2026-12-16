@@ -5,7 +5,7 @@ namespace RavenDB\Primitives;
 use RavenDB\Constants\PhpClient;
 use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Exceptions\IllegalStateException;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class TimeValue
 {

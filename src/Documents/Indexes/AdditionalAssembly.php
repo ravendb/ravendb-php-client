@@ -6,21 +6,21 @@ use RavenDB\Exceptions\IllegalArgumentException;
 use RavenDB\Type\StringSet;
 use RavenDB\Utils\StringUtils;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class AdditionalAssembly
 {
-    /** @SerializedName ("AssemblyName")  */
+    #[SerializedName("AssemblyName")]
     private ?string $assemblyName = null;
-    /** @SerializedName ("AssemblyPath")  */
+    #[SerializedName("AssemblyPath")]
     private ?string $assemblyPath = null;
-    /** @SerializedName ("PackageName")  */
+    #[SerializedName("PackageName")]
     private ?string $packageName = null;
-    /** @SerializedName ("PackageVersion")  */
+    #[SerializedName("PackageVersion")]
     private ?string $packageVersion = null;
-    /** @SerializedName ("PackageSourceUrl")  */
+    #[SerializedName("PackageSourceUrl")]
     private ?string $packageSourceUrl = null;
-    /** @SerializedName ("Usings")  */
+    #[SerializedName("Usings")]
     private ?StringSet $usings = null;
 
     private function __construct()

@@ -4,14 +4,14 @@ namespace RavenDB\Documents\Commands;
 
 use RavenDB\Http\ResultInterface;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class ExplainQueryResult implements ResultInterface
 {
-    /** @SerializedName ("Index") */
+    #[SerializedName("Index")]
     private ?string $index = null;
 
-    /** @SerializedName ("Reason") */
+    #[SerializedName("Reason")]
     private ?string $reason = null;
 
     public function getIndex(): ?string

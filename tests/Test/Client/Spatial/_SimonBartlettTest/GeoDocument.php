@@ -2,7 +2,7 @@
 
 namespace tests\RavenDB\Test\Client\Spatial\_SimonBartlettTest;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class GeoDocument
 {

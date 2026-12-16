@@ -2,7 +2,7 @@
 
 namespace RavenDB\Documents\Queries\TimeSeries;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class TimeSeriesQueryResult
 {

@@ -4,18 +4,18 @@ namespace RavenDB\Documents\Queries\Facets;
 
 use Closure;
 use RavenDB\Documents\Session\Tokens\FacetToken;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 
 abstract class FacetBase
 {
-    /** @SerializedName("DisplayFieldName") */
+    #[SerializedName("DisplayFieldName")]
     private ?string $displayFieldName = null;
 
-    /** @SerializedName("Options") */
+    #[SerializedName("Options")]
     private ?FacetOptions $options = null;
 
-    /** @SerializedName("Aggregations") */
+    #[SerializedName("Aggregations")]
     private ?AggregationArray $aggregations = null;
 
     public function __construct()

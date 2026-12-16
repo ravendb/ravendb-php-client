@@ -3,14 +3,20 @@
 namespace RavenDB\Documents\Operations\Etl\Olap;
 
 use RavenDB\Documents\Operations\Etl\EtlType;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OlapEtlConfiguration
 {
+    #[SerializedName("RunFrequency")]
     private ?string $runFrequency = null;
+    #[SerializedName("Format")]
     private ?OlapEtlFileFormat $format = null;
+    #[SerializedName("CustomPartitionValue")]
     private ?string $customPartitionValue = null;
+    #[SerializedName("OlapTables")]
     private ?OlapEtlTableList $olapTables = null;
 
+    #[SerializedName("EtlType")]
     public function getEtlType(): EtlType
     {
         return EtlType::olap();

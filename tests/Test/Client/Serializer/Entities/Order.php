@@ -4,27 +4,25 @@ namespace tests\RavenDB\Test\Client\Serializer\Entities;
 
 use DateTimeInterface;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class Order
 {
-    /** @SerializedName("OrderDate") */
+    #[SerializedName("OrderDate")]
     public ?DateTimeInterface $orderDate = null;
 
-    /** @SerializedName("Id") */
+    #[SerializedName("Id")]
     public int $id = 0;
 
-    /** @SerializedName("Name") */
+    #[SerializedName("Name")]
     public string $name = '';
 
-    /** @SerializedName("SingleItem") */
+    #[SerializedName("SingleItem")]
     public ?OrderLine $singleItem = null;
 
-    /** @SerializedName("ItemsArray") */
+    #[SerializedName("ItemsArray")]
     public ?OrderLineArray $itemsArray = null;
 
-    /**
-     * @SerializedName("ItemsAsMap")
-     */
+    #[SerializedName("ItemsAsMap")]
     public ?OrderLineMap $itemsAsMap = null;
 }

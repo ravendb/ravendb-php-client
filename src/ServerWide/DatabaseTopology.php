@@ -7,7 +7,7 @@ use RavenDB\ServerWide\Operations\DatabasePromotionStatusMap;
 use RavenDB\Type\StringList;
 use RavenDB\Type\StringMap;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class DatabaseTopology
 {

@@ -3,7 +3,7 @@
 namespace RavenDB\ServerWide\Operations\Logs;
 
 use RavenDB\Type\Duration;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class SetLogsConfigurationParameters
 {

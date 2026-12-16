@@ -3,20 +3,20 @@
 namespace RavenDB\Documents\Indexes;
 
 use DateTimeInterface;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class IndexingError
 {
-    /** @SerializedName ("Error") */
+    #[SerializedName("Error")]
     private ?string $error = null;
 
-    /** @SerializedName ("Timestamp") */
+    #[SerializedName("Timestamp")]
     private ?DateTimeInterface $timestamp = null;
 
-    /** @SerializedName ("Document") */
+    #[SerializedName("Document")]
     private ?string $document = null;
 
-    /** @SerializedName ("Action") */
+    #[SerializedName("Action")]
     private ?string $action = null;
 
     public function getError(): ?string

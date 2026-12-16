@@ -2,10 +2,13 @@
 
 namespace RavenDB\Documents\Queries\Suggestions;
 
+use Symfony\Component\Serializer\Attribute\Ignore;
+
 class SuggestionOptions
 {
     private static ?SuggestionOptions $defaultOptions = null;
 
+    #[Ignore]
     public static function & defaultOptions(): SuggestionOptions
     {
         if (self::$defaultOptions == null) {

@@ -16,17 +16,17 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 class CurrencyNormalizer implements NormalizerInterface, DenormalizerInterface
 {
 
-    public function normalize($object, string $format = null, array $context = [])
+    public function normalize(mixed $object, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
         return $object->__toString();
     }
 
-    public function supportsNormalization($data, string $format = null)
+    public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
         return $data instanceof Money;
     }
 
-    public function denormalize($data, string $type, string $format = null, array $context = [])
+    public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
         $s = explode(' ', $data);
 
@@ -37,8 +37,13 @@ class CurrencyNormalizer implements NormalizerInterface, DenormalizerInterface
         return $money;
     }
 
-    public function supportsDenormalization($data, string $type, string $format = null)
+    public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
     {
-        return is_a($type, Money::class);
+        return is_a($type, Money::class, true);
+    }
+
+    public function getSupportedTypes(?string $format): array
+    {
+        return ['*' => false];
     }
 }

@@ -15,12 +15,12 @@ class RavenArrayNormalizer implements
 {
     private ?NormalizerInterface $normalizer = null;
 
-    public function setNormalizer(NormalizerInterface $normalizer)
+    public function setNormalizer(NormalizerInterface $normalizer): void
     {
         $this->normalizer = $normalizer;
     }
 
-    public function normalize($object, ?string $format = null, array $context = [])
+    public function normalize(mixed $object, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
         if ($object instanceof AdditionalAssemblySet) {
             if (count($object) == 0) {
@@ -43,12 +43,17 @@ class RavenArrayNormalizer implements
         return $result;
     }
 
-    public function supportsNormalization($data, ?string $format = null)
+    public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
         return
             ($data instanceof AdditionalAssemblySet) ||
             ($data instanceof AdditionalSourcesArray) ||
             ($data instanceof IndexFieldOptionsArray) ||
             ($data instanceof IndexConfiguration);
+    }
+
+    public function getSupportedTypes(?string $format): array
+    {
+        return ['*' => false];
     }
 }

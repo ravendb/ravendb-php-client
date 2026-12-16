@@ -3,7 +3,7 @@
 namespace RavenDB\Documents\Operations\OngoingTasks;
 
 use RavenDB\ServerWide\Operations\NodeId;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OngoingTask
 {

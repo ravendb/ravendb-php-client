@@ -4,7 +4,7 @@ namespace RavenDB\Documents\Operations\Etl\Olap;
 
 use RavenDB\Documents\Operations\ConnectionStrings\ConnectionString;
 use RavenDB\ServerWide\ConnectionStringType;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OlapConnectionString extends ConnectionString
 {

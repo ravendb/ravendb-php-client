@@ -7,56 +7,56 @@ use RavenDB\Documents\Queries\Timings\QueryTimings;
 use RavenDB\Http\ResultInterface;
 use RavenDB\Type\StringArray;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 /**
  * @template TInclude
  */
 class QueryResultBase
 {
-    /** @SerializedName ("Results") */
+    #[SerializedName("Results")]
     private ?array $results = null;
 
     /**
-     * @SerializedName ("Includes")
      * @var TInclude[]|null $includes
      */
+    #[SerializedName("Includes")]
     private ?array $includes = null;
 
-    /** @SerializedName ("CounterIncludes") */
+    #[SerializedName("CounterIncludes")]
     private array $counterIncludes = [];
 
-    /** @SerializedName ("RevisionIncludes") */
+    #[SerializedName("RevisionIncludes")]
     private array $revisionIncludes = [];
 
-    /** @SerializedName ("IncludedCounterNames") */
+    #[SerializedName("IncludedCounterNames")]
     private array $includedCounterNames = [];
 
-    /** @SerializedName ("TimeSeriesIncludes") */
+    #[SerializedName("TimeSeriesIncludes")]
     private array $timeSeriesIncludes = [];
 
-    /** @SerializedName ("CompareExchangeValueIncludes") */
+    #[SerializedName("CompareExchangeValueIncludes")]
     private array $compareExchangeValueIncludes = [];
 
-    /** @SerializedName ("IncludedPaths") */
+    #[SerializedName("IncludedPaths")]
     private StringArray $includedPaths;
 
-    /** @SerializedName ("IsStale") */
+    #[SerializedName("IsStale")]
     private bool $isStale = false;
 
-    /** @SerializedName ("IndexTimestamp") */
+    #[SerializedName("IndexTimestamp")]
     private ?DateTimeInterface $indexTimestamp = null;
 
-    /** @SerializedName ("IndexName") */
+    #[SerializedName("IndexName")]
     private string $indexName;
 
-    /** @SerializedName ("ResultEtag") */
+    #[SerializedName("ResultEtag")]
     private int $resultEtag = 0;
 
-    /** @SerializedName ("LastQueryTime") */
+    #[SerializedName("LastQueryTime")]
     private ?DateTimeInterface $lastQueryTime = null;
 
-    /** @SerializedName ("NodeTag") */
+    #[SerializedName("NodeTag")]
     private string $nodeTag;
 
     private ?QueryTimings $timings = null;

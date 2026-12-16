@@ -2,17 +2,17 @@
 
 namespace RavenDB\Documents\Queries\Facets;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class FacetSetup
 {
-    /** @SerializedName ("Id") */
+    #[SerializedName("Id")]
     private ?string $id;
 
-    /** @SerializedName ("Facets") */
+    #[SerializedName("Facets")]
     private ?FacetList $facets = null;
 
-    /** @SerializedName ("RangeFacets") */
+    #[SerializedName("RangeFacets")]
     private ?RangeFacetList $rangeFacets = null;
 
     public function getId(): ?string

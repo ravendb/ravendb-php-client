@@ -2,13 +2,13 @@
 
 namespace RavenDB\Documents\Queries\Sorting;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class SorterDefinition
 {
-    /** @SerializedName ("Name") */
+    #[SerializedName("Name")]
     private ?string $name = null;
-    /** @SerializedName ("Code") */
+    #[SerializedName("Code")]
     private ?string $code = null;
 
     public function getName(): ?string

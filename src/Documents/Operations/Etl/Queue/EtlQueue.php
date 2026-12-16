@@ -2,9 +2,13 @@
 
 namespace RavenDB\Documents\Operations\Etl\Queue;
 
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
 class EtlQueue
 {
+    #[SerializedName("Name")]
     private ?string $name = null;
+    #[SerializedName("DeleteProcessedDocuments")]
     private bool $deleteProcessedDocuments = false;
 
     public function getName(): ?string

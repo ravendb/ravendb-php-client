@@ -2,22 +2,22 @@
 
 namespace RavenDB\Documents\Queries\Facets;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class FacetOptions
 {
     private static ?FacetOptions $defaultOptions = null;
 
-    /** @SerializedName("TermSortMode") */
+    #[SerializedName("TermSortMode")]
     private FacetTermSortMode $termSortMode;
 
-    /** @SerializedName("IncludeRemainingTerms") */
+    #[SerializedName("IncludeRemainingTerms")]
     private bool $includeRemainingTerms = false;
 
-    /** @SerializedName("Start") */
+    #[SerializedName("Start")]
     private int $start = 0;
 
-    /** @SerializedName("PageSize") */
+    #[SerializedName("PageSize")]
     private int $pageSize = 0;
 
     private const INT_32_MAX = 2147483647;

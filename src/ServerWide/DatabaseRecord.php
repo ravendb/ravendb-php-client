@@ -10,50 +10,57 @@ use RavenDB\Documents\Operations\Revisions\RevisionsCollectionConfiguration;
 use RavenDB\Documents\Operations\Revisions\RevisionsConfiguration;
 use RavenDB\Documents\Operations\TimeSeries\TimeSeriesConfiguration;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 // @todo: Add serialized names to properties
 
 // !status: IN PROGRESS
 class DatabaseRecord
 {
-    /** @SerializedName("DatabaseName") */
+    #[SerializedName("DatabaseName")]
     private string $databaseName = '';
 
-    /** @SerializedName("Disabled") */
+    #[SerializedName("Disabled")]
     private bool $disabled = false;
 
-    /** @SerializedName("Encrypted") */
+    #[SerializedName("Encrypted")]
     private bool $encrypted = false;
+    #[SerializedName("EtagForBackup")]
     private int $etagForBackup = 0;
 
-    /** @SerializedName("DeletionInProgress") */
+    #[SerializedName("DeletionInProgress")]
     private ?DeletionInProgressStatusArray $deletionInProgress = null;
 
-    /** @SerializedName("RollingIndexes") */
+    #[SerializedName("RollingIndexes")]
     private RollingIndexArray $rollingIndexes;
 
-    /** @SerializedName("DatabaseState") */
+    #[SerializedName("DatabaseState")]
     private DatabaseStateStatus $databaseState;
 
-    /** @SerializedName("LockMode") */
+    #[SerializedName("LockMode")]
     private DatabaseLockMode $lockMode;
 
-    /** @SerializedName("Topology") */
+    #[SerializedName("Topology")]
     private ?DatabaseTopology $topology = null;
 
+    #[SerializedName("ConflictSolverConfig")]
     private ConflictSolver $conflictSolverConfig;
+    #[SerializedName("DocumentsCompression")]
     private DocumentsCompressionConfiguration $documentsCompression;
 //    private Map<String, SorterDefinition> sorters = new HashMap<>();
 //    private Map<String, AnalyzerDefinition> analyzers = new HashMap<>();
 //    private Map<String, IndexDefinition> indexes;
 //    private Map<String, List<IndexHistoryEntry>> indexesHistory;
 
-    /** @SerializedName("AutoIndexes") */
+    #[SerializedName("AutoIndexes")]
     private ?AutoIndexDefinitionMap $autoIndexes =  null;
+    #[SerializedName("Settings")]
     private array $settings = [];
+    #[SerializedName("Revisions")]
     private RevisionsConfiguration $revisions;
+    #[SerializedName("TimeSeries")]
     private TimeSeriesConfiguration $timeSeries;
+    #[SerializedName("RevisionsForConflicts")]
     private RevisionsCollectionConfiguration $revisionsForConflicts;
 //    private ExpirationConfiguration expiration;
 //    private RefreshConfiguration refresh;

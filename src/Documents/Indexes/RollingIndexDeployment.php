@@ -3,12 +3,16 @@
 namespace RavenDB\Documents\Indexes;
 
 use DateTimeInterface;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class RollingIndexDeployment
 {
+    #[SerializedName("State")]
     private RollingIndexState $state;
+    #[SerializedName("CreatedAt")]
     private ?DateTimeInterface $createdAt = null;
     private ?DateTimeInterface $startedAt = null;
+    #[SerializedName("FinishedAt")]
     private ?DateTimeInterface $finishedAt = null;
 
     public function getState(): RollingIndexState

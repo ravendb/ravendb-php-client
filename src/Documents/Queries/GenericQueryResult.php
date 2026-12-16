@@ -2,7 +2,7 @@
 
 namespace RavenDB\Documents\Queries;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 /**
  * @template TInclude
@@ -11,19 +11,19 @@ use Symfony\Component\Serializer\Annotation\SerializedName;
  */
 class GenericQueryResult extends QueryResultBase
 {
-    /** @SerializedName("TotalResults"); */
+    #[SerializedName("TotalResults")]
     private int $totalResults = 0;
 
-    /** @SerializedName("LongTotalResults"); */
+    #[SerializedName("LongTotalResults")]
     private int $longTotalResults = 0;
 
-    /** @SerializedName("CappedMaxResults"); */
+    #[SerializedName("CappedMaxResults")]
     private int $cappedMaxResults = 0;
 
-    /** @SerializedName("SkippedResults"); */
+    #[SerializedName("SkippedResults")]
     private int $skippedResults = 0;
 
-    /** @SerializedName("ScannedResults"); */
+    #[SerializedName("ScannedResults")]
     private int $scannedResults = 0;
 
     /** @var array<array<array<string>>>|null  */
@@ -32,7 +32,7 @@ class GenericQueryResult extends QueryResultBase
     /** @var array<array<string>>|null  */
     private ?array $explanations = null;
 
-    /** @SerializedName("DurationInMs"); */
+    #[SerializedName("DurationInMs")]
     private int $durationInMs;
 
     /** @ SerializedName("ResultSize"); */

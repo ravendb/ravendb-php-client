@@ -3,7 +3,7 @@
 namespace RavenDB\Documents\Operations\OngoingTasks;
 
 use DateTime;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OngoingTaskSubscription extends OngoingTask
 {

@@ -3,9 +3,11 @@
 namespace RavenDB\ServerWide;
 
 use DateTimeInterface;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class ScriptResolver
 {
+    #[SerializedName("Script")]
     private string $script;
     private DateTimeInterface $lastModifiedTime;
 

@@ -4,7 +4,7 @@ namespace RavenDB\Documents\Operations\OngoingTasks;
 
 use RavenDB\Documents\Operations\Replication\PullReplicationMode;
 use RavenDB\Type\StringArray;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OngoingTaskPullReplicationAsSink extends OngoingTask
 {

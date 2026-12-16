@@ -2,10 +2,15 @@
 
 namespace RavenDB\Documents\Operations\Etl\ElasticSearch;
 
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
 class ElasticSearchIndex
 {
+    #[SerializedName("IndexName")]
     private ?string $indexName = null;
+    #[SerializedName("DocumentIdProperty")]
     private ?string $documentIdProperty = null;
+    #[SerializedName("InsertOnlyMode")]
     private bool $insertOnlyMode = false;
 
     public function getIndexName(): ?string

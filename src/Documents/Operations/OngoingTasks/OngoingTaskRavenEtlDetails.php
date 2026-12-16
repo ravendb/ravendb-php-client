@@ -3,7 +3,7 @@
 namespace RavenDB\Documents\Operations\OngoingTasks;
 
 use RavenDB\Documents\Operations\Etl\RavenEtlConfiguration;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OngoingTaskRavenEtlDetails extends OngoingTask
 {

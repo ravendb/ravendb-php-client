@@ -22,18 +22,17 @@
         "ext-json": "*",
         "ext-zip": "*",
         "ext-fileinfo": "*",
-        "doctrine/annotations": "^1.13",
         "doctrine/inflector": "^2.0",
         "ramsey/uuid": "^4.2",
-        "symfony/http-client": "^7.1 || ^6.1",
-        "symfony/mime": "^6.1",
-        "symfony/property-access": "^7.1.4 || ^6.1",
-        "symfony/serializer": "^6.1"
+        "symfony/http-client": "^6.4.51 || ^7.4.24 || ^8.1.12",
+        "symfony/mime": "^6.4.49 || ^7.4.22 || ^8.1.10",
+        "symfony/property-access": "^6.4.51 || ^7.4.24 || ^8.1.12",
+        "symfony/serializer": "^6.4.51 || ^7.4.24 || ^8.1.12"
     },
     "require-dev": {
         "phpstan/phpstan": "^0.12.98",
-        "phpunit/phpunit": "~9.6",
-        "squizlabs/php_codesniffer": "^3.0"
+        "phpunit/phpunit": "^9.6.33",
+        "squizlabs/php_codesniffer": "^3.13.6"
     },
     "autoload": {
         "psr-4": {
@@ -53,6 +52,9 @@
         "psalm": "psalm"
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.2.0"
+        }
     }
 }

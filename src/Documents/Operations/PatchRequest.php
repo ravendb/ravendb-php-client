@@ -11,10 +11,10 @@ use RavenDB\Type\ObjectMap;
 
 class PatchRequest
 {
-    /** @SerializedName ("Script") */
+    #[SerializedName("Script")]
     private ?string $script = null;
 
-    /** @SerializedName ("Values") */
+    #[SerializedName("Values")]
     private ?ObjectMap $values = null;
 
     /**

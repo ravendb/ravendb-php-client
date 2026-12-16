@@ -3,7 +3,7 @@
 namespace RavenDB\Documents\Queries\Suggestions;
 
 use RavenDB\Type\StringList;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class SuggestionResult
 {

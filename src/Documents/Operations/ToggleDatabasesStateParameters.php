@@ -4,11 +4,11 @@ namespace RavenDB\Documents\Operations;
 
 use RavenDB\Type\StringArray;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class ToggleDatabasesStateParameters
 {
-    /** @SerializedName ("DatabaseNames") */
+    #[SerializedName("DatabaseNames")]
     private StringArray $databaseNames;
 
     /**

@@ -7,20 +7,20 @@ use DateTime;
 use RavenDB\Exceptions\IllegalStateException;
 use RavenDB\Primitives\NetISO8601Utils;
 use RavenDB\Utils\StringUtils;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class TimeSeriesEntry
 {
-    /** @SerializedName( "Timestamp" )  */
+    #[SerializedName("Timestamp")]
     private ?DateTime $timestamp = null;
 
-    /** @SerializedName( "Tag" )  */
+    #[SerializedName("Tag")]
     private ?string $tag = null;
 
-    /** @SerializedName( "Values" )  */
+    #[SerializedName("Values")]
     private ?array $values = null;
 
-    /** @SerializedName( "IsRollup" )  */
+    #[SerializedName("IsRollup")]
     private bool $rollup = false;
 
     private ?array $nodeValues = null; // Map<String, Double[]>

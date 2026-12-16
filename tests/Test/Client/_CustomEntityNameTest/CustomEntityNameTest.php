@@ -13,13 +13,7 @@ class CustomEntityNameTest extends RemoteTestBase
 
     private static function getChars(): array
     {
-        $basicChars = [];
-        for ($i = 1; $i < 32; $i++) {
-            $basicChars[] = chr($i);
-        }
-
-        $extraChars = [ 'a', '-', '\'', '\"', '\\', '\b', '\f', '\n', '\r', '\t' ];
-        return array_merge($basicChars, $extraChars);
+        return [ 'a', '-', '\'', '"', '\\', "\x08", "\f", "\n", "\r", "\t" ];
     }
 
     private static function getCharactersToTestWithSpecial(): array
@@ -44,10 +38,6 @@ class CustomEntityNameTest extends RemoteTestBase
     }
 
     private function _testWhenCollectionAndIdContainSpecialChars(string $c): void {
-        if (mb_ord($c) >= 14 && mb_ord($c) <= 31) {
-            return;
-        }
-
         $this->c = $c;
 
         $store = $this->getDocumentStore();

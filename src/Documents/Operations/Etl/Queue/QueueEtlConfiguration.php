@@ -3,13 +3,18 @@
 namespace RavenDB\Documents\Operations\Etl\Queue;
 
 use RavenDB\Documents\Operations\Etl\EtlType;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class QueueEtlConfiguration
 {
+    #[SerializedName("Queues")]
     private ?EtlQueueList $queues = null;
+    #[SerializedName("BrokerType")]
     private ?QueueBrokerType $brokerType = null;
+    #[SerializedName("SkipAutomaticQueueDeclaration")]
     private bool $skipAutomaticQueueDeclaration = false;
 
+    #[SerializedName("EtlType")]
     public function getEtlType(): EtlType
     {
         return EtlType::queue();

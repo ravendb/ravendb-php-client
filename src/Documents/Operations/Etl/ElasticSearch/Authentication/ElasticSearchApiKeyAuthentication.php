@@ -2,9 +2,13 @@
 
 namespace RavenDB\Documents\Operations\Etl\ElasticSearch\Authentication;
 
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
 class ElasticSearchApiKeyAuthentication
 {
+    #[SerializedName("ApiKeyId")]
     private ?string $apiKeyId = null;
+    #[SerializedName("ApiKey")]
     private ?string $apiKey = null;
 
     public function getApiKeyId(): ?string

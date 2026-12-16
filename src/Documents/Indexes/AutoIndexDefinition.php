@@ -2,12 +2,18 @@
 
 namespace RavenDB\Documents\Indexes;
 
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
 class AutoIndexDefinition extends IndexDefinitionBase
 {
+    #[SerializedName("Type")]
     private ?IndexType $type = null;
 
+    #[SerializedName("Collection")]
     private ?string $collection = null;
+    #[SerializedName("MapFields")]
     private ?AutoIndexFieldOptionsMap $mapFields = null;
+    #[SerializedName("GroupByFields")]
     private ?AutoIndexFieldOptionsMap $groupByFields = null;
 
     public function __construct()

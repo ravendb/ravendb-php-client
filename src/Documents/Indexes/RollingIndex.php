@@ -2,10 +2,14 @@
 
 namespace RavenDB\Documents\Indexes;
 
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
 class RollingIndex
 {
+    #[SerializedName("ActiveDeployments")]
     private RollingIndexDeploymentArray $activeDeployments;
 
+    #[SerializedName("RaftCommandIndex")]
     private ?int $raftCommandIndex = null;
 
     public function __construct()

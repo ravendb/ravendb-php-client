@@ -3,7 +3,7 @@
 namespace RavenDB\Documents\Operations\Replication;
 
 use RavenDB\Type\Duration;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class PullReplicationDefinition
 {

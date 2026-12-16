@@ -3,7 +3,7 @@
 namespace RavenDB\Documents\Operations\Etl;
 
 use RavenDB\Type\StringList;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class Transformation
 {
@@ -22,6 +22,7 @@ class Transformation
     #[SerializedName("Script")]
     private ?string $script = null;
 
+    #[SerializedName("DocumentIdPostfix")]
     private ?string $documentIdPostfix = null;
 
     public function __construct()

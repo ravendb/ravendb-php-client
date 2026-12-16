@@ -4,11 +4,11 @@ namespace RavenDB\Documents\Operations;
 
 use RavenDB\Documents\Indexes\IndexStatsArray;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class GetIndexStatisticsResponse
 {
-    /** @SerializedName ("Results") */
+    #[SerializedName("Results")]
     private ?IndexStatsArray $results;
 
     public function getResults(): ?IndexStatsArray

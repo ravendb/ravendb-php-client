@@ -3,11 +3,11 @@
 namespace RavenDB\Documents\Operations;
 
 use RavenDB\Documents\Indexes\IndexErrorsArray;
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class GetIndexErrorsResponse
 {
-    /** @SerializedName ("Results") */
+    #[SerializedName("Results")]
     private ?IndexErrorsArray $results;
 
     public function getResults(): ?IndexErrorsArray

@@ -2,9 +2,13 @@
 
 namespace RavenDB\Documents\Operations\Expiration;
 
+use Symfony\Component\Serializer\Attribute\SerializedName;
+
 class ExpirationConfiguration
 {
+    #[SerializedName("Disabled")]
     private bool $disabled = false;
+    #[SerializedName("DeleteFrequencyInSec")]
     private ?int $deleteFrequencyInSec = null;
 
     public function isDisabled(): bool

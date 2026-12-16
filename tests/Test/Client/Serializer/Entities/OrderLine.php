@@ -2,10 +2,10 @@
 
 namespace tests\RavenDB\Test\Client\Serializer\Entities;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OrderLine
 {
-    /** @SerializedName("Id") */
+    #[SerializedName("Id")]
     public string $id;
 }

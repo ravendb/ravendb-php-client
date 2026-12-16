@@ -5,15 +5,13 @@ namespace RavenDB\Documents\Queries\Facets;
 use RavenDB\Documents\Session\Tokens\FacetToken;
 use RavenDB\Type\StringArray;
 
-use Symfony\Component\Serializer\Annotation\SerializedName;
+use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class RangeFacet extends FacetBase
 {
     private ?FacetBase $parent = null;
 
-    /**
-     * @SerializedName("Ranges")
-     */
+    #[SerializedName("Ranges")]
     private StringArray $ranges;
 
     public function __construct(?FacetBase $parent = null, StringArray|array|null $ranges = null)
