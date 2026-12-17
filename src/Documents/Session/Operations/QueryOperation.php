@@ -249,12 +249,12 @@ class QueryOperation
             }
 
             if (!$className) {
-                return $document[$projectionField];
+                return $document[$projectionField] ?? null;
             }
 
             $isTimeSeriesField = str_starts_with($fieldsToFetch->projections[0], TimeSeries::QUERY_FUNCTION);
             if (!$isProjectInto || $isTimeSeriesField) {
-                $inner = $document[$projectionField];
+                $inner = $document[$projectionField] ?? null;
                 if ($inner == null) {
                     return null;
                 }

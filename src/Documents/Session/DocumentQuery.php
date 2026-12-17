@@ -41,8 +41,10 @@ use RavenDB\Documents\Session\Loaders\QueryIncludeBuilder;
 use RavenDB\Documents\Session\Tokens\DeclareTokenArray;
 use RavenDB\Documents\Session\Tokens\FieldsToFetchToken;
 use RavenDB\Documents\Session\Tokens\LoadTokenList;
+use RavenDB\Documents\Session\Tokens\QueryToken;
 use RavenDB\Documents\Session\Tokens\QueryTokenList;
 use RavenDB\Exceptions\IllegalArgumentException;
+use RavenDB\Exceptions\IllegalStateException;
 use RavenDB\Parameters;
 use RavenDB\Type\Collection;
 use RavenDB\Type\Duration;
@@ -111,14 +113,20 @@ class DocumentQuery extends AbstractDocumentQuery
 
     private function _selectFieldsByClass(string $projectionClass, ProjectionBehavior $projectionBehavior): DocumentQueryInterface
     {
-        $ref = new ReflectionClass(new $projectionClass());
-        $allProperties = $ref->getProperties(ReflectionProperty::IS_PUBLIC | ReflectionProperty::IS_PRIVATE | ReflectionProperty::IS_PROTECTED);
+        if ($this->isProjectInto || ($this->fieldsToFetchToken?->projections !== null && $this->fieldsToFetchToken->projections->isNotEmpty())) {
+            throw new IllegalStateException("Projection is already done. You should not project your result twice.");
+        }
+
+        $allProperties = [];
+        for ($ref = new ReflectionClass($projectionClass); $ref !== false; $ref = $ref->getParentClass()) {
+            $allProperties = array_merge($ref->getProperties(ReflectionProperty::IS_PUBLIC | ReflectionProperty::IS_PRIVATE | ReflectionProperty::IS_PROTECTED), $allProperties);
+        }
 
         // !!! extract only getter and setter properties that use default conventions getProperty - setProperty
         $projections = array_filter(
-            array_map(function ($item) {
+            array_unique(array_map(function ($item) {
                 return $item->name;
-            }, $allProperties),
+            }, $allProperties)),
             function ($item) use ($projectionClass) {
                 return method_exists($projectionClass, 'set' . ucfirst($item));
             });
@@ -131,8 +139,15 @@ class DocumentQuery extends AbstractDocumentQuery
         }
 
         $fields = $projections;
+        $fromAlias = null;
 
-        $queryData = new QueryData($fields, $projections);
+        if (!empty(array_filter($fields, fn($field) => QueryToken::isKeyword($field)))) {
+            $fromAlias = "__alias0";
+            $fields = array_map(fn($field) => $fromAlias . "." . (QueryToken::isKeyword($field) ? "'" . $field . "'" : $field), $fields);
+            $projections = $fields;
+        }
+
+        $queryData = new QueryData($fields, $projections, $fromAlias);
         $queryData->setProjectInto(true);
         $queryData->setProjectionBehavior($projectionBehavior);
 
@@ -702,7 +717,7 @@ class DocumentQuery extends AbstractDocumentQuery
         $query->timeSeriesIncludesTokens = $this->timeSeriesIncludesTokens;
         $query->revisionsIncludesTokens = $this->revisionsIncludesTokens;
         $query->compareExchangeValueIncludesTokens = $this->compareExchangeValueIncludesTokens;
-        $query->rootTypes = StringSet::fromArray([$this->className]);
+        $query->rootTypes = StringSet::fromArray($this->className !== null ? [$this->className] : []);
         $query->beforeQueryExecutedCallback = $this->beforeQueryExecutedCallback;
         $query->afterQueryExecutedCallback = $this->afterQueryExecutedCallback;
         $query->afterStreamExecutedCallback = $this->afterStreamExecutedCallback;

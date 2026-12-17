@@ -118,6 +118,74 @@ class RavenDB_14272Test extends RemoteTestBase
         }
     }
 
+    public function testProjection_With_A_Single_Primitive_Field(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $userTalk = $this->saveUserTalk($store);
+
+            $session = $store->openSession();
+            try {
+                $result = $session->query(UserTalk::class)
+                    ->selectFields(null, "name")
+                    ->toList();
+
+                $this->assertCount(1, $result);
+                $this->assertEquals($userTalk->getName(), $result[0]);
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testProjection_With_A_Single_Field(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $userTalk = $this->saveUserTalk($store);
+
+            $session = $store->openSession();
+            try {
+                $result = $session->query(UserTalk::class)
+                    ->selectFields(null, "userDefs")
+                    ->toList();
+
+                $this->assertCount(1, $result);
+                $this->assertEquals(array_keys($userTalk->getUserDefs()->getArrayCopy()), array_keys($result[0]));
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testProject_Into(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $userTalk = $this->saveUserTalk($store);
+
+            $session = $store->openSession();
+            try {
+                /** @var array<TalkUserIds> $result */
+                $result = $session->query(UserTalk::class)
+                    ->selectFields(TalkUserIds::class)
+                    ->toList();
+
+                $this->assertCount(1, $result);
+                $this->assertCount(2, $result[0]->getUserDefs());
+                $this->assertEquals(array_keys($userTalk->getUserDefs()->getArrayCopy()), array_keys($result[0]->getUserDefs()->getArrayCopy()));
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
     public function testStreaming_Query_Projection(): void
     {
         $this->assertStreamedProjections(fn($session) => $session->query(UserTalk::class)

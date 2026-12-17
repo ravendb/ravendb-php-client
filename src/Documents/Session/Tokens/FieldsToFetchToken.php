@@ -69,7 +69,7 @@ class FieldsToFetchToken extends QueryToken
 
             $projection = $this->projections != null ? $this->projections[$i] : null;
 
-            if ($projection == null || strcmp($projection, $fieldToFetch) == 0) {
+            if ($projection == null || $projection === $fieldToFetch) {
                 continue;
             }
 
