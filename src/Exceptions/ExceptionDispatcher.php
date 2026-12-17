@@ -11,6 +11,7 @@ use RavenDB\Exceptions\Documents\Compilation\IndexCompilationException;
 use RavenDB\Exceptions\Documents\DocumentConflictException;
 use RavenDB\Extensions\JsonExtensions;
 use RavenDB\Http\HttpResponse;
+use RavenDB\Type\Duration;
 use Throwable;
 
 class ExceptionDispatcher
@@ -143,6 +144,38 @@ class ExceptionDispatcher
         if ($exception instanceof LicenseLimitException) {
             $exception->setLimitType(LimitType::tryFrom($json['LimitType'] ?? ''));
         }
+
+        if ($exception instanceof RateLimitException) {
+            $retryAfter = $json['RetryAfter'] ?? null;
+            if (is_string($retryAfter) && substr_count($retryAfter, ':') == 2) {
+                $exception->setRetryAfter(Duration::fromString($retryAfter));
+            }
+        } elseif ($exception instanceof UnsuccessfulAiRequestException) {
+            $statusCode = self::parseStatusCode($json['StatusCode'] ?? null);
+            if ($statusCode !== null) {
+                $exception->setStatusCode($statusCode);
+            }
+        }
+
+        if ($exception instanceof RefusedToAnswerException) {
+            $exception->setRefusal($json['Refusal'] ?? null);
+            $exception->setFinishReason($json['FinishReason'] ?? null);
+        }
+    }
+
+    private static function parseStatusCode(mixed $statusCode): ?int
+    {
+        if (is_int($statusCode) || (is_string($statusCode) && ctype_digit($statusCode))) {
+            return intval($statusCode);
+        }
+
+        if (!is_string($statusCode) || $statusCode === '') {
+            return null;
+        }
+
+        $constant = HttpStatusCode::class . '::' . strtoupper(preg_replace('/(?<=[a-z])(?=[A-Z])/', '_', $statusCode));
+
+        return defined($constant) ? constant($constant) : null;
     }
 
     /**
