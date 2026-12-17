@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Operations\ConnectionStrings;
 
+use RavenDB\Documents\Operations\AI\AiConnectionStringMap;
 use RavenDB\Documents\Operations\Etl\ElasticSearch\ElasticSearchConnectionStringMap;
 use RavenDB\Documents\Operations\Etl\Olap\OlapConnectionStringMap;
 use RavenDB\Documents\Operations\Etl\Queue\QueueConnectionStringMap;
@@ -29,6 +30,9 @@ class GetConnectionStringsResult
 
     #[SerializedName("SnowflakeConnectionStrings")]
     private ?SnowflakeConnectionStringMap $snowflakeConnectionStrings = null;
+
+    #[SerializedName("AiConnectionStrings")]
+    private ?AiConnectionStringMap $aiConnectionStrings = null;
 
     public function getRavenConnectionStrings(): ?RavenConnectionStringMap
     {
@@ -88,5 +92,15 @@ class GetConnectionStringsResult
     public function setSnowflakeConnectionStrings(?SnowflakeConnectionStringMap $snowflakeConnectionStrings): void
     {
         $this->snowflakeConnectionStrings = $snowflakeConnectionStrings;
+    }
+
+    public function getAiConnectionStrings(): ?AiConnectionStringMap
+    {
+        return $this->aiConnectionStrings;
+    }
+
+    public function setAiConnectionStrings(?AiConnectionStringMap $aiConnectionStrings): void
+    {
+        $this->aiConnectionStrings = $aiConnectionStrings;
     }
 }

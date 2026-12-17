@@ -2,12 +2,16 @@
 
 namespace RavenDB\Documents\Operations\OngoingTasks;
 
+use RavenDB\Documents\Operations\AI\GenAiConfiguration;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class GenAi extends OngoingTask
 {
     #[SerializedName("ConnectionStringName")]
     private ?string $connectionStringName = null;
+
+    #[SerializedName("Configuration")]
+    private ?GenAiConfiguration $configuration = null;
 
     #[SerializedName("ChangeVector")]
     private ?string $changeVector = null;
@@ -35,5 +39,15 @@ class GenAi extends OngoingTask
     public function setChangeVector(?string $changeVector): void
     {
         $this->changeVector = $changeVector;
+    }
+
+    public function getConfiguration(): ?GenAiConfiguration
+    {
+        return $this->configuration;
+    }
+
+    public function setConfiguration(?GenAiConfiguration $configuration): void
+    {
+        $this->configuration = $configuration;
     }
 }
