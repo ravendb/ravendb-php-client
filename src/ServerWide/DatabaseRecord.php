@@ -13,6 +13,8 @@ use RavenDB\Documents\Operations\Revisions\RevisionsCollectionConfiguration;
 use RavenDB\Documents\Operations\Revisions\RevisionsConfiguration;
 use RavenDB\Documents\Operations\TimeSeries\TimeSeriesConfiguration;
 use RavenDB\Documents\Queries\Sorting\SorterDefinitionArray;
+use RavenDB\ServerWide\Sharding\ShardingConfiguration;
+
 use Symfony\Component\Serializer\Attribute\Ignore;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
@@ -43,6 +45,9 @@ class DatabaseRecord
 
     #[SerializedName("Topology")]
     private ?DatabaseTopology $topology = null;
+
+    #[SerializedName("Sharding")]
+    private ?ShardingConfiguration $sharding = null;
 
     #[SerializedName("ConflictSolverConfig")]
     private ?ConflictSolver $conflictSolverConfig = null;
@@ -80,9 +85,6 @@ class DatabaseRecord
 
     #[SerializedName("Client")]
     private ?ClientConfiguration $client = null;
-
-    #[SerializedName("Sharding")]
-    private ?array $sharding = null;
 
     #[SerializedName("SchemaValidation")]
     private ?array $schemaValidation = null;
@@ -309,6 +311,22 @@ class DatabaseRecord
         $this->topology = $topology;
     }
 
+    public function getSharding(): ?ShardingConfiguration
+    {
+        return $this->sharding;
+    }
+
+    public function setSharding(?ShardingConfiguration $sharding): void
+    {
+        $this->sharding = $sharding;
+    }
+
+    #[Ignore]
+    public function isSharded(): bool
+    {
+        return count($this->sharding?->getShards() ?? []) > 0;
+    }
+
     public function getAutoIndexes(): ?AutoIndexDefinitionMap
     {
         return $this->autoIndexes;
@@ -434,16 +452,6 @@ class DatabaseRecord
     public function setClient(?ClientConfiguration $client): void
     {
         $this->client = $client;
-    }
-
-    public function getSharding(): ?array
-    {
-        return $this->sharding;
-    }
-
-    public function setSharding(?array $sharding): void
-    {
-        $this->sharding = $sharding ?: null;
     }
 
     public function getSchemaValidation(): ?array
@@ -754,12 +762,6 @@ class DatabaseRecord
     public function setSupportedFeatures(?array $supportedFeatures): void
     {
         $this->supportedFeatures = $supportedFeatures;
-    }
-
-    #[Ignore]
-    public function isSharded(): bool
-    {
-        return !empty($this->sharding['Shards']);
     }
 
     #[Ignore]

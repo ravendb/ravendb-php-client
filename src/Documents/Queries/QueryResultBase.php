@@ -57,7 +57,7 @@ class QueryResultBase
     private ?DateTimeInterface $lastQueryTime = null;
 
     #[SerializedName("NodeTag")]
-    private string $nodeTag;
+    private ?string $nodeTag = null;
 
     private ?QueryTimings $timings = null;
 
@@ -294,15 +294,15 @@ class QueryResultBase
     /**
      * @return string Tag of a cluster node which responded to the query
      */
-    public function getNodeTag(): string
+    public function getNodeTag(): ?string
     {
         return $this->nodeTag;
     }
 
     /**
-     * @param string $nodeTag Tag of a cluster node which responded to the query
+     * @param ?string $nodeTag Tag of a cluster node which responded to the query
      */
-    public function setNodeTag(string $nodeTag): void
+    public function setNodeTag(?string $nodeTag): void
     {
         $this->nodeTag = $nodeTag;
     }

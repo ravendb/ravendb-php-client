@@ -88,6 +88,8 @@ class DocumentConventions
 
     private bool $disableTcpCompression = true;
 
+    private ShardingConventions $sharding;
+
     private ?Closure $shouldIgnoreEntityChanges = null;
     private ?Closure $findIdentityProperty = null;
 
@@ -169,6 +171,7 @@ class DocumentConventions
 
     public function __construct()
     {
+        $this->sharding = new ShardingConventions($this);
         $this->loadBalanceBehavior = LoadBalanceBehavior::none();
 
         $this->listOfRegisteredIdConventions = new ClosureArray();
@@ -1363,6 +1366,11 @@ class DocumentConventions
     public function freeze(): void
     {
         $this->frozen = true;
+    }
+
+    public function getSharding(): ShardingConventions
+    {
+        return $this->sharding;
     }
 
     /**

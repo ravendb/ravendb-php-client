@@ -78,6 +78,11 @@ interface DocumentQueryCustomizationInterface
     function withTag(?string $tag): DocumentQueryCustomizationInterface;
 
     /**
+     * Limits a query on a sharded database to the shards holding the given document ids or prefixes.
+     */
+    function shardContext(Closure $builder): DocumentQueryCustomizationInterface;
+
+    /**
      * Disables tracking for queried entities by Raven's Unit of Work.
      * Usage of this option will prevent holding query results in memory.
      * @return DocumentQueryCustomizationInterface customization object

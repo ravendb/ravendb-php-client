@@ -122,6 +122,11 @@ interface DocumentQueryInterface
 
     function noCaching(): DocumentQueryInterface;
     function withTag(?string $tag): DocumentQueryInterface;
+
+    /**
+     * Limits a query on a sharded database to the shards holding the given document ids or prefixes.
+     */
+    function shardContext(Closure $builder): DocumentQueryInterface;
     function noTracking(): DocumentQueryInterface;
     function timings(QueryTimings &$timings): DocumentQueryInterface;
     function statistics(QueryStatistics &$stats): DocumentQueryInterface;

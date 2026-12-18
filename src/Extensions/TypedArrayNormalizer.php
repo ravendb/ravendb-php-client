@@ -63,6 +63,10 @@ class TypedArrayNormalizer implements
 
     public function normalize(mixed $object, ?string $format = null, array $context = []): array|string|int|float|bool|\ArrayObject|null
     {
+        if ($object instanceof NormalizedJsonObject) {
+            return $object;
+        }
+
         if (count($object) == 0) {
             return null;
         }
@@ -71,6 +75,12 @@ class TypedArrayNormalizer implements
         foreach ($object as $key => $item) {
             $result[$key] = $this->normalizer->normalize($item, $format, $context);
         }
+
+        // int keys 0..n-1 would encode as a JSON list, but a map must stay a JSON object
+        if ($object instanceof TypedMap && array_is_list($result)) {
+            return new NormalizedJsonObject($result);
+        }
+
         return $result;
     }
 
@@ -78,7 +88,8 @@ class TypedArrayNormalizer implements
     {
         return
             is_a($data, TypedArray::class) ||
-            is_a($data, TypedMap::class)
+            is_a($data, TypedMap::class) ||
+            $data instanceof NormalizedJsonObject
             ;
     }
 

@@ -9,6 +9,7 @@ class BatchOptions
     private ?Duration $requestTimeout = null;
     private ?ReplicationBatchOptions $replicationOptions = null;
     private ?IndexBatchOptions $indexOptions = null;
+    private ?ShardedBatchOptions $shardedOptions = null;
 
     public function getRequestTimeout(): ?Duration
     {
@@ -38,5 +39,15 @@ class BatchOptions
     public function setIndexOptions(IndexBatchOptions $indexOptions): void
     {
         $this->indexOptions = $indexOptions;
+    }
+
+    public function getShardedOptions(): ?ShardedBatchOptions
+    {
+        return $this->shardedOptions;
+    }
+
+    public function setShardedOptions(?ShardedBatchOptions $shardedOptions): void
+    {
+        $this->shardedOptions = $shardedOptions;
     }
 }

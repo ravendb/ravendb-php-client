@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Session;
 
+use RavenDB\Documents\Session\Querying\Sharding\QueryShardedContextBuilderInterface;
 use Closure;
 use RavenDB\Documents\Queries\Vector\VectorEmbeddingFieldFactory;
 use RavenDB\Documents\Queries\Vector\VectorFieldValueFactory;
@@ -343,6 +344,15 @@ class DocumentQuery extends AbstractDocumentQuery
     public function withTag(?string $tag): DocumentQueryInterface
     {
         $this->_withTag($tag);
+        return $this;
+    }
+
+    /**
+     * @param Closure(QueryShardedContextBuilderInterface): void $builder
+     */
+    public function shardContext(Closure $builder): DocumentQueryInterface
+    {
+        $this->_shardContext($builder);
         return $this;
     }
 
