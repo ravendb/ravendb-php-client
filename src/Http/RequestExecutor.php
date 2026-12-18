@@ -291,14 +291,16 @@ class RequestExecutor implements CleanCloseable
     }
 
     private  ClosureArray $onTopologyUpdated;
-//
-//    public void addOnTopologyUpdatedListener(EventHandler<TopologyUpdatedEventArgs> handler) {
-//        _onTopologyUpdated.add(handler);
-//    }
-//
-//    public void removeOnTopologyUpdatedListener(EventHandler<TopologyUpdatedEventArgs> handler) {
-//        _onTopologyUpdated.remove(handler);
-//    }
+
+    public function addOnTopologyUpdatedListener(Closure $handler): void
+    {
+        $this->onTopologyUpdated->append($handler);
+    }
+
+    public function removeOnTopologyUpdatedListener(Closure $handler): void
+    {
+        $this->onTopologyUpdated->removeValue($handler);
+    }
 
     private function onFailedRequestInvoke(
         string $url,
@@ -571,7 +573,7 @@ class RequestExecutor implements CleanCloseable
 
                 $this->topologyEtag = $this->nodeSelector->getTopology()->getEtag();
 
-                $this->onTopologyUpdatedInvoke($topology);
+                $this->onTopologyUpdatedInvoke($topology, $parameters->getDebugTag());
             } catch (Throwable $e) {
                 if (!$this->disposed) {
                     throw $e;
@@ -598,11 +600,7 @@ class RequestExecutor implements CleanCloseable
             return;
         }
 
-        if ($this->_firstTopologyUpdate !== null && !$this->disableTopologyUpdates) {
-            $topologyUpdate = $this->_firstTopologyUpdate;
-            $topologyUpdate();
-            $this->_firstTopologyUpdate = null;
-        }
+        $this->ensureFirstTopologyUpdate();
 
         $this->runDueTimers();
 
@@ -614,6 +612,15 @@ class RequestExecutor implements CleanCloseable
         $executeOptions->setShouldRetry(true);
 
         $this->executeOnSpecificNode($command, $sessionInfo, $executeOptions);
+    }
+
+    public function ensureFirstTopologyUpdate(): void
+    {
+        if ($this->_firstTopologyUpdate !== null && !$this->disableTopologyUpdates) {
+            $topologyUpdate = $this->_firstTopologyUpdate;
+            $topologyUpdate();
+            $this->_firstTopologyUpdate = null;
+        }
     }
 
     public function chooseNodeForRequest(?RavenCommand $cmd, ?SessionInfo $sessionInfo): CurrentIndexAndNode
@@ -2195,11 +2202,12 @@ class RequestExecutor implements CleanCloseable
 //        }
 //    }
 //
-//    public CurrentIndexAndNode getRequestedNode(String nodeTag) {
-//        ensureNodeSelector();
-//
-//        return _nodeSelector.getRequestedNode(nodeTag);
-//    }
+    public function getRequestedNode(string $nodeTag): CurrentIndexAndNode
+    {
+        $this->ensureNodeSelector();
+
+        return $this->nodeSelector->getRequestedNode($nodeTag);
+    }
 //
 //   public CurrentIndexAndNode getRequestedNode(String nodeTag, boolean throwIfContainsFailures) {
 //        CurrentIndexAndNode currentIndexAndNode = getRequestedNode(nodeTag);
@@ -2464,9 +2472,9 @@ class RequestExecutor implements CleanCloseable
         }
     }
 
-    protected function onTopologyUpdatedInvoke(Topology $newTopology): void
+    protected function onTopologyUpdatedInvoke(Topology $newTopology, ?string $reason): void
     {
-        EventHelper::invoke($this->onTopologyUpdated, $this, new TopologyUpdatedEventArgs($newTopology));
+        EventHelper::invoke($this->onTopologyUpdated, $this, new TopologyUpdatedEventArgs($newTopology, $reason));
     }
 
 //    public static class IndexAndResponse {

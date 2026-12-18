@@ -30,6 +30,7 @@ use RavenDB\Documents\Operations\OperationIdResult;
 use RavenDB\Exceptions\IllegalStateException;
 use RavenDB\ServerWide\Operations\DeleteDatabasesOperation;
 use RavenDB\ServerWide\Operations\RestoreBackupOperation;
+use RavenDB\ServerWide\Operations\RestoreResult;
 use RavenDB\Type\Duration;
 use Throwable;
 use tests\RavenDB\Infrastructure\Entity\User;
@@ -67,7 +68,11 @@ class BackupOperationsTest extends RemoteTestBase
             $restoreConfiguration = new RestoreBackupConfiguration();
             $restoreConfiguration->setBackupLocation($config->getLocalSettings()->getFolderPath() . '/' . $backupResult->getLocalBackup()->getBackupDirectory());
 
-            $this->restoreAndAssert($store, $restoreConfiguration, function (string $database) use ($store) {
+            $this->restoreAndAssert($store, $restoreConfiguration, function (string $database, RestoreResult $restoreResult) use ($store) {
+                $this->assertEquals(1, $restoreResult->getDocuments()->getReadCount());
+                $this->assertEquals(1, $restoreResult->getCompareExchange()->getReadCount());
+                $this->assertEquals(1, $restoreResult->getFiles()->getFileCount());
+
                 $session = $store->openSession($database);
                 try {
                     $this->assertEquals('EGR', $session->load(User::class, 'users/1')->getName());
@@ -293,9 +298,9 @@ class BackupOperationsTest extends RemoteTestBase
         $restoreConfiguration->setDisableOngoingTasks(true);
 
         try {
-            $store->maintenance()->server()->sendAsync(new RestoreBackupOperation($restoreConfiguration))->waitForCompletion(60);
+            $restoreResult = $store->maintenance()->server()->sendAsync(new RestoreBackupOperation($restoreConfiguration))->waitForCompletion(60);
 
-            $assert($databaseName);
+            $assert($databaseName, $restoreResult);
         } finally {
             $store->maintenance()->server()->send(new DeleteDatabasesOperation($databaseName, true));
         }

@@ -154,8 +154,10 @@ class SingleNodeBatchCommand extends RavenCommand implements CleanCloseable
 
         $indexOptions = $this->options->getIndexOptions();
         if ($indexOptions != null) {
-            $options .= '&waitForIndexesTimeout=';
-            $options .= TimeUtils::durationToTimeSpan($indexOptions->getWaitForIndexesTimeout() ?? new Duration());
+            if ($indexOptions->getWaitForIndexesTimeout() != null) {
+                $options .= '&waitForIndexesTimeout=';
+                $options .= TimeUtils::durationToTimeSpan($indexOptions->getWaitForIndexesTimeout());
+            }
 
             $options .= '&waitForIndexThrow=';
             $options .= $indexOptions->isThrowOnTimeoutInWaitForIndexes() ? 'true' : 'false';

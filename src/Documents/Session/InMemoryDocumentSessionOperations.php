@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Session;
 
+use ArrayObject;
 use Closure;
 use DateTime;
 use DateTimeInterface;
@@ -24,7 +25,7 @@ use RavenDB\Documents\Commands\Batches\DeleteCommandData;
 use RavenDB\Documents\Commands\Batches\ForceRevisionCommandData;
 use RavenDB\Documents\Commands\Batches\IdAndChangeVector;
 use RavenDB\Documents\Commands\Batches\PutCommandDataWithJson;
-use RavenDB\Documents\Commands\GetDocumentsResult;
+use RavenDB\Documents\Commands\GetDocumentsCommand;
 use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Documents\DocumentStoreBase;
 use RavenDB\Documents\DocumentStoreInterface;
@@ -41,7 +42,6 @@ use RavenDB\Exceptions\NotImplementedException;
 use RavenDB\Extensions\EntityMapper;
 use RavenDB\Extensions\JsonExtensions;
 use RavenDB\Extensions\StringExtensions;
-use RavenDB\Http\RavenCommand;
 use RavenDB\Http\RequestExecutor;
 use RavenDB\Http\ServerNode;
 use RavenDB\Json\BatchCommandResult;
@@ -206,14 +206,12 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
     //Entities whose id we already know do not exist, because they are a missing include, or a missing load, etc.
     protected array $knownMissingIds = [];
 
-//    private Map<String, Object> externalState;
-//
-//    public Map<String, Object> getExternalState() {
-//        if (externalState == null) {
-//            externalState = new HashMap<>();
-//        }
-//        return externalState;
-//    }
+    private ?ArrayObject $externalState = null;
+
+    public function getExternalState(): ArrayObject
+    {
+        return $this->externalState ??= new ArrayObject();
+    }
 
     public function getCurrentSessionNode(): ServerNode
     {
@@ -2802,19 +2800,50 @@ abstract class InMemoryDocumentSessionOperations implements CleanCloseable
 //    }
 
     /**
-     * @template T
-     *
-     * @param T $entity
-     * @param RavenCommand<GetDocumentsResult> $cmd
-     * @param DocumentInfo $documentInfo
+     * @return array<string, array{object, DocumentInfo}>
+     */
+    protected function buildEntityDocInfoByIdHolder(array $entities): array
+    {
+        $idsEntitiesPairs = [];
+        foreach ($entities as $entity) {
+            $documentInfo = $this->documentsByEntity->get($entity);
+            if ($documentInfo == null) {
+                throw new IllegalStateException("Cannot refresh a transient instance");
+            }
+            $idsEntitiesPairs[$documentInfo->getId()] = [$entity, $documentInfo];
+        }
+        return $idsEntitiesPairs;
+    }
+
+    /**
+     * @param array<string, array{object, DocumentInfo}> $idsEntitiesPairs
      *
      * @throws ExceptionInterface
      */
-    protected function refreshInternal($entity, RavenCommand $cmd, DocumentInfo $documentInfo): void
+    protected function refreshEntities(GetDocumentsCommand $command, array $idsEntitiesPairs): void
     {
-        /** @var GetDocumentsResult $result */
-        $result = $cmd->getResult();
-        $document = $result->getResults()[0];
+        $toRefresh = [];
+        foreach ($command->getResult()->getResults() as $document) {
+            if ($document == null) {
+                throw new IllegalStateException("Some of the requested documents are no longer exists and were probably deleted");
+            }
+            $id = $document[DocumentsMetadata::KEY][DocumentsMetadata::ID] ?? null;
+            if ($id === null || !array_key_exists($id, $idsEntitiesPairs)) {
+                throw new IllegalStateException("Could not refresh an entity, the server returned an invalid id: '$id'. Should not happen!");
+            }
+            $toRefresh[] = [$idsEntitiesPairs[$id][0], $idsEntitiesPairs[$id][1], $document];
+        }
+
+        foreach ($toRefresh as [$entity, $documentInfo, $document]) {
+            $this->refreshInternal($entity, $document, $documentInfo);
+        }
+    }
+
+    /**
+     * @throws ExceptionInterface
+     */
+    protected function refreshInternal(object $entity, ?array $document, DocumentInfo $documentInfo): void
+    {
         if ($document == null) {
             throw new IllegalStateException("Document '" . $documentInfo->getId() . "' no longer exists and was probably deleted");
         }

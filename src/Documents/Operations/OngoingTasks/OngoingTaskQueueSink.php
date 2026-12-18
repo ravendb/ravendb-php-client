@@ -3,10 +3,14 @@
 namespace RavenDB\Documents\Operations\OngoingTasks;
 
 use RavenDB\Documents\Operations\Etl\Queue\QueueBrokerType;
+use RavenDB\Documents\Operations\QueueSink\QueueSinkConfiguration;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OngoingTaskQueueSink extends OngoingTask
 {
+    #[SerializedName("Configuration")]
+    private ?QueueSinkConfiguration $configuration = null;
+
     #[SerializedName("BrokerType")]
     private ?QueueBrokerType $brokerType = null;
 
@@ -49,5 +53,15 @@ class OngoingTaskQueueSink extends OngoingTask
     public function setUrl(?string $url): void
     {
         $this->url = $url;
+    }
+
+    public function getConfiguration(): ?QueueSinkConfiguration
+    {
+        return $this->configuration;
+    }
+
+    public function setConfiguration(?QueueSinkConfiguration $configuration): void
+    {
+        $this->configuration = $configuration;
     }
 }

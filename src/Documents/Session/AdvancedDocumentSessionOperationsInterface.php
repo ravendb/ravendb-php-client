@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Session;
 
+use ArrayObject;
 use Closure;
 use DateTimeInterface;
 use RavenDB\Http\ServerNode;
@@ -19,11 +20,10 @@ interface AdvancedDocumentSessionOperationsInterface
      */
     function getDocumentStore(): DocumentStoreInterface;
 
-//    /**
-//     * Allow extensions to provide additional state per session
-//     * @return External state
-//     */
-//    Map<String, Object> getExternalState();
+    /**
+     * Allow extensions to provide additional state per session
+     */
+    function getExternalState(): ArrayObject;
 
     function getCurrentSessionNode(): ServerNode;
 

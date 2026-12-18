@@ -2,6 +2,7 @@
 
 namespace RavenDB\Documents\Operations;
 
+use RavenDB\Documents\DataArchival\ArchivedDataProcessingBehavior;
 use RavenDB\Documents\Indexes\IndexLockMode;
 use RavenDB\Documents\Indexes\IndexPriority;
 use RavenDB\Documents\Indexes\IndexSourceType;
@@ -24,6 +25,9 @@ class EssentialIndexInformation
 
     #[SerializedName("SourceType")]
     private ?IndexSourceType $sourceType = null;
+
+    #[SerializedName("ArchivedDataProcessingBehavior")]
+    private ?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior = null;
 
     public function getName(): ?string
     {
@@ -73,5 +77,15 @@ class EssentialIndexInformation
     public function setSourceType(?IndexSourceType $sourceType): void
     {
         $this->sourceType = $sourceType;
+    }
+
+    public function getArchivedDataProcessingBehavior(): ?ArchivedDataProcessingBehavior
+    {
+        return $this->archivedDataProcessingBehavior;
+    }
+
+    public function setArchivedDataProcessingBehavior(?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior): void
+    {
+        $this->archivedDataProcessingBehavior = $archivedDataProcessingBehavior;
     }
 }

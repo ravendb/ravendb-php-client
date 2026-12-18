@@ -142,6 +142,7 @@ class QueueSinkTest extends RemoteTestBase
             /** @var OngoingTaskQueueSink $taskInfo */
             $taskInfo = $store->maintenance()->send(new GetOngoingTaskInfoOperation($updateResult->getTaskId(), OngoingTaskType::queueSink()));
             $this->assertEquals("renamed", $taskInfo->getTaskName());
+            $this->assertEquals("renamed", $taskInfo->getConfiguration()->getName());
         } finally {
             $store->close();
         }

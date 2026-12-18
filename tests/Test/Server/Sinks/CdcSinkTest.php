@@ -235,6 +235,7 @@ class CdcSinkTest extends RemoteTestBase
             $taskInfo = $store->maintenance()->send(new GetOngoingTaskInfoOperation($updateResult->getTaskId(), OngoingTaskType::cdcSink()));
             $this->assertEquals("Renamed", $taskInfo->getTaskName());
             $this->assertEquals("TestSql", $taskInfo->getConnectionStringName());
+            $this->assertEquals("Renamed", $taskInfo->getConfiguration()->getName());
         } finally {
             $store->close();
         }

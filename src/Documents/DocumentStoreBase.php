@@ -3,6 +3,8 @@
 namespace RavenDB\Documents;
 
 use Closure;
+use RavenDB\Documents\Session\SessionCreatedEventArgs;
+use RavenDB\Primitives\EventHelper;
 use InvalidArgumentException;
 use RavenDB\Auth\AuthOptions;
 use RavenDB\Documents\Conventions\DocumentConventions;
@@ -88,12 +90,6 @@ abstract class DocumentStoreBase implements DocumentStoreInterface
     }
 
 
-//    public abstract IDatabaseChanges changes();
-//
-//    public abstract IDatabaseChanges changes(String database);
-//
-//    public abstract IDatabaseChanges changes(String database, String nodeTag);
-//
 //    @Override
 //    public abstract CleanCloseable aggressivelyCacheFor(Duration cacheDuration);
 //
@@ -402,6 +398,19 @@ abstract class DocumentStoreBase implements DocumentStoreInterface
         $this->onBeforeQuery->removeValue($handler);
     }
 
+    /**
+     * @param Closure $handler with args: SessionCreatedEventArgs
+     */
+    public function addOnSessionCreatedListener(Closure $handler): void
+    {
+        $this->onSessionCreated->append($handler);
+    }
+
+    public function removeOnSessionCreatedListener(Closure $handler): void
+    {
+        $this->onSessionCreated->removeValue($handler);
+    }
+
     public function addOnSessionClosingListener(Closure $handler): void
     {
         $this->onSessionClosing->append($handler);
@@ -485,15 +494,20 @@ abstract class DocumentStoreBase implements DocumentStoreInterface
         $this->onFailedRequest->removeValue($handler);
     }
 
-//    public function addOnTopologyUpdatedListener(EventHandler<TopologyUpdatedEventArgs> handler) {
-//        assertNotInitialized("onTopologyUpdated");
-//        $this->onTopologyUpdated->append($handler);
-//    }
-//
-//    public function removeOnTopologyUpdatedListener(EventHandler<TopologyUpdatedEventArgs> handler) {
-//        assertNotInitialized("onTopologyUpdated");
-//        $this->onTopologyUpdated->removeValue($handler);
-//    }
+    /**
+     * @param Closure $handler with args: TopologyUpdatedEventArgs
+     */
+    public function addOnTopologyUpdatedListener(Closure $handler): void
+    {
+        $this->assertNotInitialized("onTopologyUpdated");
+        $this->onTopologyUpdated->append($handler);
+    }
+
+    public function removeOnTopologyUpdatedListener(Closure $handler): void
+    {
+        $this->assertNotInitialized("onTopologyUpdated");
+        $this->onTopologyUpdated->removeValue($handler);
+    }
 
     protected ?string $database = null;
 
@@ -634,9 +648,9 @@ abstract class DocumentStoreBase implements DocumentStoreInterface
             $requestExecutor->addOnFailedRequestListener($handler);
         }
 
-//        foreach ($this->onTopologyUpdated as $handler) {
-//            $requestExecutor->addOnTopologyUpdatedListener($handler);
-//        }
+        foreach ($this->onTopologyUpdated as $handler) {
+            $requestExecutor->addOnTopologyUpdatedListener($handler);
+        }
 
         foreach ($this->onBeforeRequest as $handler) {
             $requestExecutor->addOnBeforeRequestListener($handler);
@@ -649,8 +663,7 @@ abstract class DocumentStoreBase implements DocumentStoreInterface
 
     protected function afterSessionCreated(InMemoryDocumentSessionOperations $session): void
     {
-        // @todo: implement this
-//        EventHelper::invoke($this->onSessionCreated, $this, new SessionCreatedEventArgs($session));
+        EventHelper::invoke($this->onSessionCreated, $this, new SessionCreatedEventArgs($session));
     }
 
 //    public abstract MaintenanceOperationExecutor maintenance();

@@ -3,10 +3,14 @@
 namespace RavenDB\Documents\Operations\OngoingTasks;
 
 use DateTime;
+use RavenDB\Documents\Operations\CdcSink\CdcSinkConfiguration;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OngoingTaskCdcSink extends OngoingTask
 {
+    #[SerializedName("Configuration")]
+    private ?CdcSinkConfiguration $configuration = null;
+
     #[SerializedName("ConnectionStringName")]
     private ?string $connectionStringName = null;
 
@@ -114,5 +118,15 @@ class OngoingTaskCdcSink extends OngoingTask
     public function setHealthIssue(?string $healthIssue): void
     {
         $this->healthIssue = $healthIssue;
+    }
+
+    public function getConfiguration(): ?CdcSinkConfiguration
+    {
+        return $this->configuration;
+    }
+
+    public function setConfiguration(?CdcSinkConfiguration $configuration): void
+    {
+        $this->configuration = $configuration;
     }
 }

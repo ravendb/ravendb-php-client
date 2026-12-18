@@ -3,6 +3,7 @@
 namespace RavenDB\Documents\Operations;
 
 use RavenDB\Extensions\JsonExtensions;
+use RavenDB\ServerWide\Operations\RestoreProgress;
 
 class OperationState
 {
@@ -10,6 +11,7 @@ class OperationState
         'Raven.Client.Documents.Operations.DeterminateProgress, Raven.Client' => DeterminateProgress::class,
         'Raven.Client.Documents.Operations.IndeterminateProgress, Raven.Client' => IndeterminateProgress::class,
         'Raven.Client.Documents.Operations.IndeterminateProgressCount, Raven.Client' => IndeterminateProgressCount::class,
+        'Raven.Client.ServerWide.Operations.RestoreProgress, Raven.Client' => RestoreProgress::class,
     ];
 
     private const RESULT_TYPES = [

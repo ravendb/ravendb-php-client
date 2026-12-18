@@ -45,11 +45,11 @@ interface AdvancedSessionOperationsInterface extends
     function clusterTransaction(): ClusterTransactionOperationsInterface;
 
     /**
-     * Updates entity with the latest changes from server
+     * Updates entity, or entities in one request, with the latest changes from server
      *
-     * @param object $entity
+     * @param object|array $entityOrEntities
      */
-    public function refresh(object $entity): void;
+    public function refresh(object|array $entityOrEntities): void;
 
     /**
      * Query the specified index using provided raw query

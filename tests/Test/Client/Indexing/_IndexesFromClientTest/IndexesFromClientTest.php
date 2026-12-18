@@ -8,11 +8,13 @@ use RavenDB\Documents\Indexes\AbstractIndexCreationTaskArray;
 use RavenDB\Documents\Indexes\IndexCreation;
 use RavenDB\Documents\Indexes\IndexDefinition;
 use RavenDB\Documents\Indexes\IndexDefinitionArray;
+use RavenDB\Documents\Indexes\IndexingPerformanceOperation;
 use RavenDB\Documents\Indexes\IndexingStatus;
 use RavenDB\Documents\Indexes\IndexLockMode;
 use RavenDB\Documents\Indexes\IndexPerformanceStats;
 use RavenDB\Documents\Indexes\IndexPriority;
 use RavenDB\Documents\Indexes\IndexStats;
+use RavenDB\Documents\Indexes\MapRunDetails;
 use RavenDB\Documents\Operations\DatabaseStatistics;
 use RavenDB\Documents\Operations\GetStatisticsCommand;
 use RavenDB\Documents\Operations\Indexes\DeleteIndexOperation;
@@ -410,12 +412,37 @@ class IndexesFromClientTest extends RemoteTestBase
             $this->assertEquals($indexName2, $performanceStats[1]->getName());
             $this->assertNotEmpty($performanceStats[1]->getPerformance());
 
+            $mapDetails = null;
+            foreach ($performanceStats[0]->getPerformance() as $batch) {
+                $this->assertInstanceOf(IndexingPerformanceOperation::class, $batch->getDetails());
+                $mapDetails ??= $this->findMapDetails($batch->getDetails());
+            }
+            $this->assertInstanceOf(MapRunDetails::class, $mapDetails);
+            $this->assertNotNull($mapDetails->getBatchCompleteReason());
+
             $performanceStats = $store->maintenance()->send(new GetIndexPerformanceStatisticsOperation([$indexName1]));
             $this->assertCount(1, $performanceStats);
             $this->assertEquals($indexName1, $performanceStats[0]->getName());
         } finally {
             $store->close();
         }
+    }
+
+    private function findMapDetails(IndexingPerformanceOperation $operation): ?MapRunDetails
+    {
+        if ($operation->getMapDetails() !== null) {
+            return $operation->getMapDetails();
+        }
+
+        foreach ($operation->getOperations() ?? [] as $child) {
+            $this->assertInstanceOf(IndexingPerformanceOperation::class, $child);
+            $found = $this->findMapDetails($child);
+            if ($found !== null) {
+                return $found;
+            }
+        }
+
+        return null;
     }
 
     public function testCanExplain(): void

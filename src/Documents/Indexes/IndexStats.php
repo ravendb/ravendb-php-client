@@ -113,6 +113,9 @@ class IndexStats implements ResultInterface
     #[SerializedName("IsTestIndex")]
     private bool $testIndex = false;
 
+    #[SerializedName("LastBatchStats")]
+    private ?IndexingPerformanceBasicStats $lastBatchStats = null;
+
     public function getName(): ?string
     {
         return $this->name;
@@ -464,5 +467,15 @@ class IndexStats implements ResultInterface
     public function setTestIndex(bool $testIndex): void
     {
         $this->testIndex = $testIndex;
+    }
+
+    public function getLastBatchStats(): ?IndexingPerformanceBasicStats
+    {
+        return $this->lastBatchStats;
+    }
+
+    public function setLastBatchStats(?IndexingPerformanceBasicStats $lastBatchStats): void
+    {
+        $this->lastBatchStats = $lastBatchStats;
     }
 }

@@ -3,6 +3,7 @@
 namespace RavenDB\Documents\Operations\OngoingTasks;
 
 use DateTime;
+use RavenDB\Documents\DataArchival\ArchivedDataProcessingBehavior;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
 class OngoingTaskSubscription extends OngoingTask
@@ -15,6 +16,9 @@ class OngoingTaskSubscription extends OngoingTask
 
     #[SerializedName("SubscriptionId")]
     private ?int $subscriptionId = null;
+
+    #[SerializedName("ArchivedDataProcessingBehavior")]
+    private ?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior = null;
 
     #[SerializedName("ChangeVectorForNextBatchStartingPoint")]
     private ?string $changeVectorForNextBatchStartingPoint = null;
@@ -114,5 +118,15 @@ class OngoingTaskSubscription extends OngoingTask
     public function setChangeVectorForNextBatchStartingPointPerShard(?array $changeVectorForNextBatchStartingPointPerShard): void
     {
         $this->changeVectorForNextBatchStartingPointPerShard = $changeVectorForNextBatchStartingPointPerShard;
+    }
+
+    public function getArchivedDataProcessingBehavior(): ?ArchivedDataProcessingBehavior
+    {
+        return $this->archivedDataProcessingBehavior;
+    }
+
+    public function setArchivedDataProcessingBehavior(?ArchivedDataProcessingBehavior $archivedDataProcessingBehavior): void
+    {
+        $this->archivedDataProcessingBehavior = $archivedDataProcessingBehavior;
     }
 }

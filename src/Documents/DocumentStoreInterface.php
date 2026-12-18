@@ -6,6 +6,8 @@ use Closure;
 use RavenDB\Auth\AuthOptions;
 use RavenDB\Documents\BulkInsert\BulkInsertOperation;
 use RavenDB\Documents\BulkInsert\BulkInsertOptions;
+use RavenDB\Documents\Changes\DatabaseChangesInterface;
+use RavenDB\Documents\Changes\SingleNodeDatabaseChangesInterface;
 use RavenDB\Documents\Identity\HiLoIdGeneratorInterface;
 use RavenDB\Documents\Operations\OperationExecutor;
 use RavenDB\Documents\Indexes\AbstractIndexCreationTaskArray;
@@ -88,8 +90,17 @@ interface DocumentStoreInterface
      */
     function removeOnFailedRequestListener(Closure $handler): void;
 
-//    void addOnTopologyUpdatedListener(EventHandler<TopologyUpdatedEventArgs> handler);
-//    void removeOnTopologyUpdatedListener(EventHandler<TopologyUpdatedEventArgs> handler);
+    /**
+     * @param Closure $handler with args: TopologyUpdatedEventArgs
+     */
+    function addOnTopologyUpdatedListener(Closure $handler): void;
+    function removeOnTopologyUpdatedListener(Closure $handler): void;
+
+    /**
+     * @param Closure $handler with args: SessionCreatedEventArgs
+     */
+    function addOnSessionCreatedListener(Closure $handler): void;
+    function removeOnSessionCreatedListener(Closure $handler): void;
 //
 //    void addOnSessionClosingListener(EventHandler<SessionClosingEventArgs> handler);
 //    void removeOnSessionClosingListener(EventHandler<SessionClosingEventArgs> handler);
@@ -161,6 +172,11 @@ interface DocumentStoreInterface
     public function getRequestExecutor(?string $database = null): RequestExecutor;
 
     public function maintenance(): MaintenanceOperationExecutor;
+
+    /**
+     * @return ($nodeTag is null ? DatabaseChangesInterface : SingleNodeDatabaseChangesInterface)
+     */
+    public function changes(?string $database = null, ?string $nodeTag = null): DatabaseChangesInterface;
 
     public function operations(): OperationExecutor;
 

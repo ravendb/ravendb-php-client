@@ -27,6 +27,8 @@ use RavenDB\Http\Topology;
 use RavenDB\ServerWide\Operations\GetDatabaseNamesOperation;
 use RuntimeException;
 use tests\RavenDB\RemoteTestBase;
+use RavenDB\Documents\Session\TopologyUpdatedEventArgs;
+use RavenDB\Http\UpdateTopologyParameters;
 
 class RequestExecutorTest extends RemoteTestBase
 {
@@ -359,5 +361,27 @@ class RequestExecutorTest extends RemoteTestBase
     private static function nodeTags(array $requests): array
     {
         return array_map(fn (HttpRequestInterface $request) => strtoupper(substr(parse_url($request->getUrl(), PHP_URL_HOST), 5)), $requests);
+    }
+
+    public function testTopologyUpdatedEventCarriesReason(): void
+    {
+        $store = $this->getDocumentStore();
+        try {
+            $executor = $store->getRequestExecutor();
+
+            $reasons = [];
+            $executor->addOnTopologyUpdatedListener(function ($sender, TopologyUpdatedEventArgs $event) use (&$reasons) {
+                $this->assertNotNull($event->getTopology());
+                $reasons[] = $event->getReason();
+            });
+
+            $parameters = new UpdateTopologyParameters($executor->getPreferredNode()->currentNode);
+            $parameters->setDebugTag("test-reason");
+            $executor->updateTopologyAsync($parameters);
+
+            $this->assertEquals(["test-reason"], $reasons);
+        } finally {
+            $store->close();
+        }
     }
 }

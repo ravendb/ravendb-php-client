@@ -4,7 +4,6 @@ namespace RavenDB\Documents\Session\Loaders;
 
 use DateTime;
 use DateTimeInterface;
-use RavenDB\Constants\TimeSeries;
 use RavenDB\Documents\Conventions\DocumentConventions;
 use RavenDB\Documents\Operations\TimeSeries\TimeSeriesRangeType;
 use RavenDB\Primitives\TimeValue;
@@ -72,15 +71,11 @@ class IncludeBuilder extends IncludeBuilderBase implements IncludeBuilderInterfa
         return $this;
     }
 
-    public function includeAllTimeSeries(TimeSeriesRangeType $type, TimeValue | int $timeOrCount): IncludeBuilderInterface
-    {
-        if (is_int($timeOrCount)) {
-          $this->_includeTimeSeriesByRangeTypeAndCount("", TimeSeries::ALL, $type, $timeOrCount);
-
-        } else {
-            $this->_includeTimeSeriesByRangeTypeAndTime("", TimeSeries::ALL, $type, $timeOrCount);
-        }
-
+    public function includeAllTimeSeries(
+        TimeSeriesRangeType|DateTimeInterface|null $typeOrFrom = null,
+        TimeValue|int|DateTimeInterface|null $timeOrCountOrTo = null
+    ): IncludeBuilderInterface {
+        $this->_includeAllTimeSeries($typeOrFrom, $timeOrCountOrTo);
         return $this;
     }
 

@@ -15,8 +15,11 @@ use RavenDB\Documents\Operations\GetDetailedStatisticsOperation;
 use RavenDB\Documents\Operations\GetStatisticsCommand;
 use RavenDB\Documents\Operations\GetStatisticsOperation;
 use RavenDB\Documents\Operations\IndexInformation;
+use RavenDB\Documents\Operations\Replication\GetReplicationPerformanceStatisticsCommand;
 use RavenDB\Documents\Operations\Replication\GetReplicationPerformanceStatisticsOperation;
+use RavenDB\Documents\Replication\ReplicationError;
 use RavenDB\Documents\Replication\ReplicationPerformance;
+use RavenDB\Documents\Replication\ReplicationPerformanceOperation;
 use RavenDB\Documents\Session\SessionDocumentTimeSeriesInterface;
 use RavenDB\Documents\Smuggler\DatabaseItemType;
 use RavenDB\Documents\Smuggler\DatabaseItemTypeSet;
@@ -240,6 +243,36 @@ class GetStatisticsCommandTest extends RemoteTestBase
             $this->assertCount(0, $stats->getIncoming());
         } finally {
             $store->close();
+        }
+    }
+
+    public function testReplicationPerformanceStatisticsDeserializeDetailsAndErrors(): void
+    {
+        $performance = '{"Id":1,"Started":"2026-01-01T10:00:00.0000000Z","DurationInMs":12.5,'
+            . '"Details":{"Name":"Replication","DurationInMs":12.5,"Operations":[{"Name":"Storage/Read","DurationInMs":3.25,"Operations":[]}]},'
+            . '"Errors":[{"Error":"Connection refused","Timestamp":"2026-01-01T10:00:01.0000000Z"}]}';
+
+        $command = new GetReplicationPerformanceStatisticsCommand();
+        $command->setResponse(
+            '{"Outgoing":[{"Destination":"http://destination","Performance":[' . $performance . ']}],'
+            . '"Incoming":[{"Source":"http://source","Performance":[' . $performance . ']}]}',
+            false
+        );
+
+        /** @var ReplicationPerformance $stats */
+        $stats = $command->getResult();
+        foreach ([$stats->getOutgoing()[0]->getPerformance()[0], $stats->getIncoming()[0]->getPerformance()[0]] as $batch) {
+            $details = $batch->getDetails();
+            $this->assertInstanceOf(ReplicationPerformanceOperation::class, $details);
+            $this->assertEquals("Replication", $details->getName());
+            $this->assertInstanceOf(ReplicationPerformanceOperation::class, $details->getOperations()[0]);
+            $this->assertEquals("Storage/Read", $details->getOperations()[0]->getName());
+            $this->assertEquals(3.25, $details->getOperations()[0]->getDurationInMs());
+
+            $this->assertCount(1, $batch->getErrors());
+            $this->assertInstanceOf(ReplicationError::class, $batch->getErrors()[0]);
+            $this->assertEquals("Connection refused", $batch->getErrors()[0]->getError());
+            $this->assertNotNull($batch->getErrors()[0]->getTimestamp());
         }
     }
 }

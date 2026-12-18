@@ -22,6 +22,12 @@ abstract class ReplicationPerformanceBase
     #[SerializedName("BatchSizeInBytes")]
     protected ?int $batchSizeInBytes = null;
 
+    #[SerializedName("Details")]
+    protected ?ReplicationPerformanceOperation $details = null;
+
+    #[SerializedName("Errors")]
+    protected ?ReplicationErrorArray $errors = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -70,5 +76,25 @@ abstract class ReplicationPerformanceBase
     public function setBatchSizeInBytes(?int $batchSizeInBytes): void
     {
         $this->batchSizeInBytes = $batchSizeInBytes;
+    }
+
+    public function getDetails(): ?ReplicationPerformanceOperation
+    {
+        return $this->details;
+    }
+
+    public function setDetails(?ReplicationPerformanceOperation $details): void
+    {
+        $this->details = $details;
+    }
+
+    public function getErrors(): ?ReplicationErrorArray
+    {
+        return $this->errors;
+    }
+
+    public function setErrors(?ReplicationErrorArray $errors): void
+    {
+        $this->errors = $errors;
     }
 }

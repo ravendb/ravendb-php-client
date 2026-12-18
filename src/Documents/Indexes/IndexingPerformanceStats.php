@@ -13,6 +13,9 @@ class IndexingPerformanceStats extends IndexingPerformanceBasicStats
     #[SerializedName("Completed")]
     protected ?DateTimeInterface $completed = null;
 
+    #[SerializedName("Details")]
+    protected ?IndexingPerformanceOperation $details = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -31,5 +34,15 @@ class IndexingPerformanceStats extends IndexingPerformanceBasicStats
     public function setCompleted(?DateTimeInterface $completed): void
     {
         $this->completed = $completed;
+    }
+
+    public function getDetails(): ?IndexingPerformanceOperation
+    {
+        return $this->details;
+    }
+
+    public function setDetails(?IndexingPerformanceOperation $details): void
+    {
+        $this->details = $details;
     }
 }

@@ -207,26 +207,37 @@ class DocumentSession extends InMemoryDocumentSessionOperations implements
     }
 
     /**
-     * Refreshes the specified entity from Raven server.
+     * Refreshes the specified entity, or entities in one request, from Raven server.
      *
-     * @template T extends object
-     * @param T $entity
+     * @param object|array $entityOrEntities
      *
      * @throws ExceptionInterface
      */
-    public function refresh($entity): void
+    public function refresh(object|array $entityOrEntities): void
     {
-        $documentInfo = $this->documentsByEntity->get($entity);
-        if ($documentInfo == null) {
-            throw new IllegalStateException("Cannot refresh a transient instance");
+        if (is_object($entityOrEntities)) {
+            $documentInfo = $this->documentsByEntity->get($entityOrEntities);
+            if ($documentInfo == null) {
+                throw new IllegalStateException("Cannot refresh a transient instance");
+            }
+
+            $this->incrementRequestCount();
+
+            $command = GetDocumentsCommand::forSingleDocument($documentInfo->getId());
+            $this->requestExecutor->execute($command, $this->sessionInfo);
+
+            $this->refreshInternal($entityOrEntities, $command->getResult()->getResults()[0], $documentInfo);
+            return;
         }
+
+        $idsEntitiesPairs = $this->buildEntityDocInfoByIdHolder($entityOrEntities);
 
         $this->incrementRequestCount();
 
-        $command = GetDocumentsCommand::forSingleDocument($documentInfo->getId());
+        $command = GetDocumentsCommand::forMultipleDocuments(array_map('strval', array_keys($idsEntitiesPairs)), null);
         $this->requestExecutor->execute($command, $this->sessionInfo);
 
-        $this->refreshInternal($entity, $command, $documentInfo);
+        $this->refreshEntities($command, $idsEntitiesPairs);
     }
 
     /**

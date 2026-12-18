@@ -3,7 +3,9 @@
 namespace tests\RavenDB\Test\Issues\RavenDB_18648Test;
 
 use RavenDB\Documents\Operations\EssentialDatabaseStatistics;
+use RavenDB\Documents\Operations\EssentialIndexInformation;
 use RavenDB\Documents\Operations\GetEssentialStatisticsOperation;
+use RavenDB\Extensions\JsonExtensions;
 use RavenDB\Utils\DateUtils;
 use tests\RavenDB\Infrastructure\Entity\Company;
 use tests\RavenDB\RemoteTestBase;
@@ -62,5 +64,18 @@ class RavenDB_18648Test extends RemoteTestBase
         } finally {
             $store->close();
         }
+    }
+
+    public function testEssentialIndexInformationReadsArchivedDataProcessingBehavior(): void
+    {
+        /** @var EssentialIndexInformation $information */
+        $information = JsonExtensions::getDefaultMapper()->deserialize(
+            '{"Name":"Orders/ByCompany","LockMode":"Unlock","Priority":"Normal","Type":"Map","SourceType":"Documents","ArchivedDataProcessingBehavior":"IncludeArchived"}',
+            EssentialIndexInformation::class,
+            'json'
+        );
+
+        $this->assertEquals("Orders/ByCompany", $information->getName());
+        $this->assertTrue($information->getArchivedDataProcessingBehavior()->isIncludeArchived());
     }
 }

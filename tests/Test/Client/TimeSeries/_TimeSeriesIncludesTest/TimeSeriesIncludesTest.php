@@ -2041,4 +2041,156 @@ class TimeSeriesIncludesTest extends RemoteTestBase
             $store->close();
         }
     }
+
+    public function testSessionLoadWithIncludeAllTimeSeriesByRange(): void
+    {
+        $baseTime = new DateTime("2024-01-01T01:30:00Z");
+        $tags = ["watches/apple", "watches/galaxy", "watches/fitbit", "watches/garmin"];
+
+        $store = $this->getDocumentStore();
+        try {
+            $this->storeUsersWithTimeSeries($store, ["users/1"], $tags, $baseTime);
+
+            $from = DateUtils::addHours($baseTime, 12);
+            $to = DateUtils::addHours($baseTime, 60);
+
+            $session = $store->openSession();
+            try {
+                $users = $session->query(User::class)
+                    ->whereEquals("id()", "users/1")
+                    ->include(function ($i) use ($from, $to) {
+                        $i->includeAllTimeSeries($from, $to);
+                    })
+                    ->toList();
+
+                $this->assertCount(1, $users);
+                $this->assertTimeSeriesTagsInRange($session, $users[0], $from, $to, [$tags[1], $tags[2]]);
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $user = $session->load(User::class, "users/1", function ($i) use ($from, $to) {
+                    $i->includeAllTimeSeries($from, $to);
+                });
+
+                $this->assertTimeSeriesTagsInRange($session, $user, $from, $to, [$tags[1], $tags[2]]);
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $users = $session->query(User::class)
+                    ->whereEquals("id()", "users/1")
+                    ->include(function ($i) {
+                        $i->includeAllTimeSeries();
+                    })
+                    ->toList();
+
+                $this->assertCount(1, $users);
+                $this->assertTimeSeriesTagsInRange($session, $users[0], null, null, $tags);
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+
+            $session = $store->openSession();
+            try {
+                $user = $session->load(User::class, "users/1", function ($i) {
+                    $i->includeAllTimeSeries();
+                });
+
+                $this->assertTimeSeriesTagsInRange($session, $user, null, null, $tags);
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    public function testSessionLoadWithIncludeAllTimeSeriesByRangeWithMultipleDocs(): void
+    {
+        $baseTime = new DateTime("2024-01-01T01:30:00Z");
+        $ids = ["users/1", "users/2", "users/3", "users/4"];
+        $tags = ["watches/apple", "watches/galaxy", "watches/fitbit", "watches/garmin"];
+
+        $store = $this->getDocumentStore();
+        try {
+            $this->storeUsersWithTimeSeries($store, $ids, $tags, $baseTime);
+
+            $from = DateUtils::addHours($baseTime, 12);
+            $to = DateUtils::addHours($baseTime, 60);
+
+            $session = $store->openSession();
+            try {
+                $users = $session->query(User::class)
+                    ->whereEquals("name", "Shahar")
+                    ->include(function ($i) use ($from, $to) {
+                        $i->includeAllTimeSeries($from, $to);
+                    })
+                    ->toList();
+
+                $this->assertCount(2, $users);
+                foreach ($users as $user) {
+                    $this->assertTimeSeriesTagsInRange($session, $user, $from, $to, [$tags[1], $tags[2]]);
+                }
+                $this->assertEquals(1, $session->advanced()->getNumberOfRequests());
+
+                $users = $session->query(User::class)
+                    ->whereEquals("name", "Omer")
+                    ->toList();
+
+                foreach ($users as $user) {
+                    $this->assertTimeSeriesTagsInRange($session, $user, $from, $to, [$tags[1], $tags[2]]);
+                }
+                $this->assertEquals(8, $session->advanced()->getNumberOfRequests());
+            } finally {
+                $session->close();
+            }
+        } finally {
+            $store->close();
+        }
+    }
+
+    private function storeUsersWithTimeSeries($store, array $ids, array $tags, DateTime $baseTime): void
+    {
+        $session = $store->openSession();
+        try {
+            foreach ($ids as $index => $id) {
+                $user = new User();
+                $user->setName($index % 2 == 0 ? "Shahar" : "Omer");
+                $session->store($user, $id);
+            }
+
+            foreach ($tags as $day => $tag) {
+                for ($t = 1; $t <= 3; $t++) {
+                    foreach ($ids as $id) {
+                        $session->timeSeriesFor($id, "TimeSeries" . $t)
+                            ->append(DateUtils::addDays($baseTime, $day), $t * 10 + $day, $tag);
+                    }
+                }
+            }
+
+            $session->saveChanges();
+        } finally {
+            $session->close();
+        }
+    }
+
+    private function assertTimeSeriesTagsInRange($session, User $user, ?DateTime $from, ?DateTime $to, array $expectedTags): void
+    {
+        for ($t = 1; $t <= 3; $t++) {
+            $entries = $session->timeSeriesFor($user, "TimeSeries" . $t)->get($from, $to);
+            $this->assertCount(count($expectedTags), $entries);
+            foreach ($expectedTags as $index => $tag) {
+                $this->assertEquals($tag, $entries[$index]->getTag());
+            }
+        }
+    }
 }

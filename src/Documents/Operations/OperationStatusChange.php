@@ -2,7 +2,9 @@
 
 namespace RavenDB\Documents\Operations;
 
-class OperationStatusChange
+use RavenDB\Documents\Changes\DatabaseChange;
+
+class OperationStatusChange extends DatabaseChange
 {
     private int $operationId = 0;
     private ?OperationState $state = null;
@@ -33,5 +35,13 @@ class OperationStatusChange
             'OperationId' => $this->operationId,
             'State' => $this->state?->toJson(),
         ];
+    }
+
+    public static function fromJson(array $value): OperationStatusChange
+    {
+        $change = new OperationStatusChange();
+        $change->setOperationId($value['OperationId'] ?? 0);
+        $change->setState(isset($value['State']) ? OperationState::fromArray($value['State']) : null);
+        return $change;
     }
 }

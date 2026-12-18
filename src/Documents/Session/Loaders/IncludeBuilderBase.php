@@ -330,6 +330,27 @@ class IncludeBuilderBase
         }
     }
 
+    protected function _includeAllTimeSeries(
+        TimeSeriesRangeType|DateTimeInterface|null $typeOrFrom,
+        TimeValue|int|DateTimeInterface|null $timeOrCountOrTo
+    ): void {
+        if (!$typeOrFrom instanceof TimeSeriesRangeType) {
+            if ($timeOrCountOrTo !== null && !$timeOrCountOrTo instanceof DateTimeInterface) {
+                throw new IllegalArgumentException("Time range type is required when time or count is specified.");
+            }
+            $this->_includeTimeSeriesFromTo("", TimeSeries::ALL, $typeOrFrom, $timeOrCountOrTo);
+            return;
+        }
+
+        if (is_int($timeOrCountOrTo)) {
+            $this->_includeTimeSeriesByRangeTypeAndCount("", TimeSeries::ALL, $typeOrFrom, $timeOrCountOrTo);
+        } elseif ($timeOrCountOrTo instanceof TimeValue) {
+            $this->_includeTimeSeriesByRangeTypeAndTime("", TimeSeries::ALL, $typeOrFrom, $timeOrCountOrTo);
+        } else {
+            throw new IllegalArgumentException("Time or count is required when time range type is specified.");
+        }
+    }
+
     protected function _includeArrayOfTimeSeriesByRangeTypeAndTime(?array $names, TimeSeriesRangeType $type, TimeValue $time): void
     {
         if ($names == null) {

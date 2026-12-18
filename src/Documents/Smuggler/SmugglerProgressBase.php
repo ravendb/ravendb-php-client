@@ -2,9 +2,12 @@
 
 namespace RavenDB\Documents\Smuggler;
 
+use RavenDB\Documents\Operations\OperationProgressInterface;
+use RavenDB\Exceptions\UnsupportedOperationException;
+use RavenDB\Extensions\JsonExtensions;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 
-abstract class SmugglerProgressBase
+abstract class SmugglerProgressBase implements OperationProgressInterface
 {
     #[SerializedName('DatabaseRecord')]
     private ?DatabaseRecordProgress $databaseRecord = null;
@@ -173,5 +176,25 @@ abstract class SmugglerProgressBase
     public function setTimeSeriesDeletedRanges(?CountsWithSkippedCountAndLastEtag $timeSeriesDeletedRanges): void
     {
         $this->timeSeriesDeletedRanges = $timeSeriesDeletedRanges;
+    }
+
+    public function toJson(): array
+    {
+        return JsonExtensions::getDefaultMapper()->normalize($this);
+    }
+
+    public function clone(): OperationProgressInterface
+    {
+        throw new UnsupportedOperationException();
+    }
+
+    public function canMerge(): bool
+    {
+        return false;
+    }
+
+    public function mergeWith(OperationProgressInterface $progress): void
+    {
+        throw new UnsupportedOperationException();
     }
 }
